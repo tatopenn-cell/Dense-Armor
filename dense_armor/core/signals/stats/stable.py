@@ -73,6 +73,17 @@ import numpy as np
 
 __all__ = ["stable_var", "stable_moments"]
 
+_FLOAT8_NAMES = (
+    "float8_e4m3fn",
+    "float8_e5m2",
+    "float8_e4m3fnuz",
+    "float8_e5m2fnuz",
+    "float8_e4m3b11fnuz",
+    "float8_e3m4",
+    "float8_e8m0fnu",
+)
+_LOW_PREC_FLOATS = (jnp.float16, jnp.bfloat16) + tuple(getattr(jnp, n) for n in _FLOAT8_NAMES if hasattr(jnp, n))
+
 
 def _as_float_array(x):
     """Return ``x`` as a JAX array with a float dtype.
@@ -83,16 +94,15 @@ def _as_float_array(x):
     """
     a = jnp.asarray(x)
     kind = a.dtype.kind
-    if a.dtype == jnp.bfloat16:
-        kind = "f"
+    if a.dtype in _LOW_PREC_FLOATS:
+        return a.astype(jnp.float32)
     if kind == "c":
         raise TypeError(
             "stable_var: complex input is handled by stable_var and "
             "stable_moments directly, not by _as_float_array"
         )
     if kind == "f":
-        if a.dtype in (jnp.float16, jnp.bfloat16):
-            a = a.astype(jnp.float32)
+        pass
     elif kind in ("i", "u", "b"):
         a = a.astype(jnp.float32)
     else:
@@ -107,7 +117,7 @@ def _result_dtype(original):
         d = np.asarray(original).dtype
     else:
         d = np.dtype(d)
-    if d.kind == "f" or d == jnp.bfloat16:
+    if d.kind == "f" or d in _LOW_PREC_FLOATS:
         return d
     return np.float32
 
@@ -250,8 +260,9 @@ def stable_var(x, axis=None, ddof=0, keepdims=False):
     ``TwoSum`` (``log2(n)`` vectorised levels).
     The result is exactly ``0.0`` on identical values up to ``1e38``, in
     eager mode and under ``jax.jit``. Complex input gives ``E|z -
-    mean(z)|**2``, a real number. Integers, ``float16`` and ``bfloat16``
-    are computed in ``float32``.
+    mean(z)|**2``, a real number. Integers are computed in ``float32``;
+    ``float16``, ``bfloat16`` and the ``float8`` types are computed in
+    ``float32`` and returned in the input dtype.
 
     Args:
         x: array-like. numpy and JAX arrays are accepted.
@@ -311,7 +322,9 @@ def stable_moments(x, axis=None, ddof=0, keepdims=False):
     Returns ``(mean, var)`` with the same conventions as
     :func:`stable_var` for dtype, empty axis and ``ddof``. The mean is
     ``x[0]`` plus the mean of the shifted values. For complex input the
-    mean is complex and the variance is real.
+    mean is complex and the variance is real. ``float16``, ``bfloat16`` and
+    ``float8`` input is computed in ``float32`` and returned in the input
+    dtype.
 
     Args:
         x: array-like.
