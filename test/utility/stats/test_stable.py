@@ -326,6 +326,41 @@ def test_stable_var_float16_promotes_to_float32():
     assert out.dtype == np.float16
 
 
+_F8_OK = [
+    ("float8_e4m3fn", 8.0),
+    ("float8_e5m2", 8.0),
+    ("float8_e4m3fnuz", 8.0),
+    ("float8_e5m2fnuz", 8.0),
+    ("float8_e3m4", 4.0),
+]
+_F8_OK = [(n, o) for n, o in _F8_OK if hasattr(jnp, n)]
+
+
+@pytest.mark.parametrize("name,offset", _F8_OK)
+@pytest.mark.parametrize("jit", [False, True])
+def test_float8_matches_quantised_reference(name, offset, jit):
+    dt = getattr(jnp, name)
+    xf = jnp.asarray(offset + np.random.default_rng(0).standard_normal(1000), dtype=dt)
+    ref = np.var(np.asarray(xf.astype(jnp.float32), dtype=np.float64))
+    fv = jax.jit(stable_var) if jit else stable_var
+    fm = jax.jit(stable_moments) if jit else stable_moments
+    v = fv(xf)
+    _, vm = fm(xf)
+    for out in (v, vm):
+        assert out.dtype == dt
+        assert np.isfinite(float(out))
+        assert float(out) == float(jnp.asarray(ref, dtype=jnp.float32).astype(dt).astype(jnp.float32))
+
+
+@pytest.mark.parametrize("name", ["float8_e8m0fnu", "float8_e4m3b11fnuz"])
+def test_float8_special_formats_do_not_raise(name):
+    if not hasattr(jnp, name):
+        pytest.skip(f"{name} not in this JAX")
+    xf = jnp.asarray(np.array([1.0, 2.0, 4.0, 8.0]), dtype=getattr(jnp, name))
+    stable_var(xf)
+    stable_moments(xf)
+
+
 def test_as_float_array_rejects_complex():
     from dense_armor.core.signals.stats.stable import _as_float_array
 
@@ -334,11 +369,11 @@ def test_as_float_array_rejects_complex():
 
 
 def test_result_dtype_from_python_list():
-    """A list of Python floats is float64 in numpy and in jax; the kernel
-    keeps the dtype of the input, so the result is float64."""
+    """A list of Python floats is float64 in numpy; the result is float64
+    with ``jax_enable_x64`` on and float32 with it off."""
     x = [1.0, 2.0, 3.0]
     out = stable_var(x)
-    assert out.dtype == np.float64
+    assert out.dtype == (np.float64 if jax.config.jax_enable_x64 else np.float32)
 
 
 def test_stable_var_bfloat16_promotes():

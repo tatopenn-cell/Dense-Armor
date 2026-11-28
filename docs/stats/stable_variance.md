@@ -56,7 +56,7 @@ The extra cost is 8.2 % at width 384 and between 2.8 % and 3.4 % at 768 and 1536
 
 **5. In bfloat16 and float8**
 
-The values are stored in `bfloat16`, `float8_e4m3fn` and `float8_e5m2` (a GPU test, 64 rows of 4096 values `N(offset, 1)`), and the reference is the float64 variance of the stored values. Casting to `float32` and using `jnp.var` has an error between 2.8e-08 and 1.6e-07, and `stable_var` between 0 and 2.2e-08; with the variance computed in the small type the error is about 1e-3 for `bfloat16` and NaN for `float8_e4m3fn`. When the storage has already lost the wiggle, no method can give it back: `bfloat16` at an offset of 1000 keeps 3 distinct values, and `float8` at an offset of 100 keeps 1 or 2. `stable_var` accepts `bfloat16` and returns it in the input dtype. The numbers are in `benchmarks/stable_variance_lowprec_gpu.json`.
+The values are stored in `bfloat16`, `float8_e4m3fn` and `float8_e5m2` (a GPU test, 64 rows of 4096 values `N(offset, 1)`), and the reference is the float64 variance of the stored values. Casting to `float32` and using `jnp.var` has an error between 2.8e-08 and 1.6e-07, and `stable_var` between 0 and 2.2e-08; with the variance computed in the small type the error is about 1e-3 for `bfloat16` and NaN for `float8_e4m3fn`. When the storage has already lost the wiggle, no method can give it back: `bfloat16` at an offset of 1000 keeps 3 distinct values, and `float8` at an offset of 100 keeps 1 or 2. `stable_var` and `stable_moments` accept `float16`, `bfloat16` and `float8` directly: they compute in `float32` and return the input dtype. The numbers are in `benchmarks/stable_variance_lowprec_gpu.json`.
 
 **6. What this covers and what it does not**
 
@@ -510,8 +510,8 @@ are by Salvatore Pennacchio.
 
 The dtype policy: float32 in gives float32 out, float64 in gives float64
 out when `jax_enable_x64` is on (off, JAX promotes to float32),
-float16 and bfloat16 are computed in float32 and returned in the input
-dtype, integers give float32, and complex input gives the real
+float16, bfloat16 and float8 are computed in float32 and returned in the
+input dtype, integers give float32, and complex input gives the real
 `E|z - mean(z)|**2`.
 
 `ddof = n` returns `nan` when the variance is positive and `0.0` when the
