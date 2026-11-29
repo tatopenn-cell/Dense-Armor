@@ -26,7 +26,7 @@ sys.meta_path.insert(0, _Block())
 import dense_armor
 
 try:
-    import dense_armor.bridges.{lib}
+    import dense_armor.bridges.{mod}
 except ModuleNotFoundError as exc:
     msg = str(exc)
     assert "pip install dense-armor[{extra}]" in msg, msg
@@ -36,12 +36,15 @@ else:
 """
 
 
+MODS = {"paho": "mqtt"}
+
+
 @pytest.mark.parametrize(
-    ("lib", "extra"), [("torch", "torch"), ("tensorflow", "tensorflow")]
+    ("lib", "extra"), [("torch", "torch"), ("tensorflow", "tensorflow"), ("paho", "mqtt")]
 )
 def test_import_without_library_names_the_extra(lib, extra):
     r = subprocess.run(
-        [sys.executable, "-c", CODE.format(lib=lib, extra=extra)],
+        [sys.executable, "-c", CODE.format(lib=lib, mod=MODS.get(lib, lib), extra=extra)],
         cwd=str(Path(__file__).resolve().parents[2]),
         capture_output=True,
         text=True,

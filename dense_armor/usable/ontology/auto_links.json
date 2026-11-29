@@ -1522,6 +1522,15 @@
    }
   ],
   [
+   "bridges",
+   "MQTTBridge",
+   0.25,
+   {
+    "source": "catalog domain of the class",
+    "license": "Dense-Armor"
+   }
+  ],
+  [
    "neural",
    "LSTM",
    0.25,

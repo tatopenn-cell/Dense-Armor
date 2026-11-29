@@ -507,6 +507,7 @@ nav:
       - PyTorch: bridges/torch.md
       - TensorFlow: bridges/tensorflow.md
       - river: bridges/river.md
+      - MQTT: bridges/mqtt.md
       - LLM agents: bridges/llm.md
   - Library:
       - Getting Started: getting-started.md

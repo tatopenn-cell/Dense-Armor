@@ -14,6 +14,7 @@ A bridge does not replace an algorithm. It makes a Dense-Armor object usable whe
 | PyTorch | [torch](torch.md) | `pip install dense-armor[torch]` |
 | TensorFlow | [tensorflow](tensorflow.md) | `pip install dense-armor[tensorflow]` |
 | river | [river](river.md) | `pip install dense-armor[river]` |
+| MQTT | [mqtt](mqtt.md) | `pip install dense-armor[mqtt]` |
 | LLM agents | [llm](llm.md) | none: `embed` is supplied by the caller |
 | scikit-learn tools on the classes of `ml/` | [ml/sklearn](../ml/sklearn.md) | `pip install dense-armor[sklearn]` |
 
