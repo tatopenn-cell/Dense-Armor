@@ -1,8 +1,117 @@
-# One-Class SGD (SONAR)
+# OneClassSGD
+
+[← Anomaly](index.md)
 
 On a market, One-Class SGD learns where the normal days are and draws a boundary around them. A new day gets a number: negative means inside the boundary (normal), positive means outside (strange), and the bigger the number, the further outside. It learns one day at a time, so it follows the market while it moves.
 
+![OneClassSGD: crash days placed outside the boundary, for 8 values of gamma and 8 values of nu](../assets/ocsvm/ocsvm_3d.png)
+
+The cube counts, out of 100 crash days, how many the detector places outside its boundary after learning 500 normal days, for 8 values of `gamma` (the width of the kernel) and 8 values of `nu` (the expected share of outliers); each point is the mean of 4 seeded runs. In 43 of the 64 cells it is 95 or more; the lowest cell is `gamma` 2.0 with `nu` 0.02, with 11.5.
+
+## A finance example: a crash among normal days
+
+The same detector on a market stream. Each day has two numbers: the return in percent and the log volume, standardised. The detector learns 500 normal days (returns around 0.05 % with a spread of 0.8 %); then it scores 100 new normal days and 100 days of a crash (returns around -3 % with a wide spread, and volume up).
+
+```python
+import numpy as np
+from dense_armor.core.online.anomaly.ocsvm import OneClassSGD
+
+rng = np.random.default_rng(0)
+
+def day(crash):
+    if crash:
+        return {"ret": float(rng.normal(-3.0, 1.5)), "vol": float(rng.normal(1.5, 0.3))}
+    return {"ret": float(rng.normal(0.05, 0.8)), "vol": float(rng.normal(0.0, 0.3))}
+
+det = OneClassSGD(n_features_rff=64, nu=0.05, n_init=50, seed=0)
+for _ in range(500):
+    det.learn_one(day(False))
+
+ok = np.median([det.score_one(day(False)) for _ in range(100)])
+cr = np.median([det.score_one(day(True)) for _ in range(100)])
+print(f"normal days  {ok:+.4f}")
+print(f"crash days   {cr:+.4f}")
+```
+
+```
+normal days  -0.0051
+crash days   +0.0126
+```
+
+The score is the signed distance from the learned boundary: negative inside the region of normal days, positive outside. The median normal day is inside and the median crash day is outside.
+
+![OneClassSGD: the scores of 100 normal days and of 100 crash days](../assets/ocsvm/ocsvm_finance.png)
+
+The same stream as the example: after learning 500 normal days, 97 of the 100 new normal days score below 0 (inside) and all 100 crash days score above 0 (outside).
+
+## Smallest example
+
+```python
+import numpy as np
+from dense_armor.core.online.anomaly.ocsvm import OneClassSGD
+
+rng = np.random.default_rng(0)
+det = OneClassSGD(n_features_rff=64, nu=0.05, n_init=50, seed=0)
+
+for _ in range(2000):
+    det.learn_one({
+        "a": float(rng.normal(0.5, 0.05)),
+        "b": float(rng.normal(0.5, 0.05)),
+    })
+
+print(f"healthy   {det.score_one({'a': 0.5, 'b': 0.5}):+.4f}")
+print(f"anomaly   {det.score_one({'a': 5.0, 'b': 5.0}):+.4f}")
+```
+
+```
+healthy   -0.0013
+anomaly   +0.0088
+```
+
+The healthy point lies just inside the boundary: its signed distance is slightly negative
+(`-0.0013`). The anomaly lies outside: its score is positive (`+0.0088`). OCSVM returns a
+signed distance, not a probability, so the numerical contrast is small even when the two
+points are on opposite sides of the boundary.
+
+## On a real arm
+
 One-Class SGD learns where the normal readings are and draws a boundary around them. For every new reading it gives back a number: negative means inside the boundary (normal), positive means outside (strange), and the bigger the number, the further outside. It learns one reading at a time, so it can follow the robot while it works.
+
+The residual of joints 1-4 on a `SyntheticArm` payload fault. The fault (5 kg added at
+t = 2 s) shifts the residual on joints 1-5 by tens of N·m.
+
+```python
+from pathlib import Path
+from dense_armor.core.online.anomaly.ocsvm import OneClassSGD
+from dense_armor.core.signals.datasets import SyntheticArm
+
+ds = SyntheticArm(
+    Path("test/fixtures/urdf/panda.urdf"),
+    period_s=2.0, rate_hz=50.0, n_cycles=2,
+    fault_at_s=2.0, fault="payload", payload_mass=5.0,
+    noise_std=(1e-3, 5e-3, 5e-2), seed=0,
+)
+
+det = OneClassSGD(feature_keys=["r0", "r1", "r2", "r3"], seed=0)
+
+for sig, _ in ds.stream():
+    q, qd, qdd = ds.trajectory(sig.t)
+    tau_nom = ds.nominal_torque(q, qd, qdd)
+    x = {f"r{j}": float(sig[f"tau_{j}"] - tau_nom[j]) for j in range(4)}
+    _ = det.score_one(x)
+    _ = det.learn_one(x)
+```
+
+![OneClassSGD score on the SyntheticArm payload fault and DriftStream](../assets/ocsvm/score_vs_time.png)
+
+Top: SyntheticArm with `n_cycles=2` (200 samples, 100 healthy, 100 fault). Bottom:
+`DriftStream` with one sudden drift at half. The boundary separates the fault on both
+streams: the score of the faulty samples is above the adaptive 0.95-quantile threshold
+from the very first post-fault sample.
+
+## What it is
+
+The normal days of a market cluster around their usual return and volume; on a crash they move outside that cluster. The same task on a robot is below.
 
 One-Class SGD learns a boundary around the healthy joint residual and scores each new
 sample by its signed distance from that boundary. In a control loop it answers one question
@@ -10,12 +119,6 @@ per reading: does this residual look like the healthy run, or does it fall outsi
 region the detector has learned to call normal?
 
 <img width="6348" height="561" alt="Diagram: the classical one-class SVM keeps all healthy points in memory, builds the exact kernel and a Gram matrix with O(N squared) memory and gives a batch solution; SONAR takes one sample at a time with learn_one, maps it with random Fourier features, updates by SGD with O(d) memory and keeps the boundary (w, rho) online" src="https://github.com/user-attachments/assets/f0f7a197-5e71-40b4-b29a-2f4f1874d254" />
-
-
-
-## 1. What it is
-
-The normal days of a market cluster around their usual return and volume; on a crash they move outside that cluster. The same task on a robot is below.
 
 The healthy residuals of a robot joint cluster around zero. When the payload changes, or a
 joint wears, the residuals move outside that cluster. A One-Class SVM finds the smallest
@@ -34,7 +137,7 @@ turns the SGD convergence into a `1/T` guarantee instead of the slower `1/sqrt(T
 plain formulation. The resulting algorithm is called SONAR: SGD-based One-Class Novelty
 detection with Approximate RBFs.
 
-## 2. How it works
+## How it works
 
 The objective, from Suk and Kpotufe (2025), equation 9, is
 
@@ -70,102 +173,7 @@ Positive means the sample is outside the boundary (anomalous), negative means in
 default is `threshold=None`: the detector uses the adaptive `0.95` quantile of the last `500` scores
 (see Details).
 
-## 3. Smallest example
-
-```python
-import numpy as np
-from dense_armor.core.online.anomaly.ocsvm import OneClassSGD
-
-rng = np.random.default_rng(0)
-det = OneClassSGD(n_features_rff=64, nu=0.05, n_init=50, seed=0)
-
-for _ in range(2000):
-    det.learn_one({
-        "a": float(rng.normal(0.5, 0.05)),
-        "b": float(rng.normal(0.5, 0.05)),
-    })
-
-print(f"healthy   {det.score_one({'a': 0.5, 'b': 0.5}):+.4f}")
-print(f"anomaly   {det.score_one({'a': 5.0, 'b': 5.0}):+.4f}")
-```
-
-```
-healthy   -0.0013
-anomaly   +0.0088
-```
-
-The healthy point lies just inside the boundary: its signed distance is slightly negative
-(`-0.0013`). The anomaly lies outside: its score is positive (`+0.0088`). OCSVM returns a
-signed distance, not a probability, so the numerical contrast is small even when the two
-points are on opposite sides of the boundary.
-
-## A finance example: a crash among normal days
-
-The same detector on a market stream. Each day has two numbers: the return in percent and the log volume, standardised. The detector learns 500 normal days (returns around 0.05 % with a spread of 0.8 %); then it scores 100 new normal days and 100 days of a crash (returns around -3 % with a wide spread, and volume up).
-
-```python
-import numpy as np
-from dense_armor.core.online.anomaly.ocsvm import OneClassSGD
-
-rng = np.random.default_rng(0)
-
-def day(crash):
-    if crash:
-        return {"ret": float(rng.normal(-3.0, 1.5)), "vol": float(rng.normal(1.5, 0.3))}
-    return {"ret": float(rng.normal(0.05, 0.8)), "vol": float(rng.normal(0.0, 0.3))}
-
-det = OneClassSGD(n_features_rff=64, nu=0.05, n_init=50, seed=0)
-for _ in range(500):
-    det.learn_one(day(False))
-
-ok = np.median([det.score_one(day(False)) for _ in range(100)])
-cr = np.median([det.score_one(day(True)) for _ in range(100)])
-print(f"normal days  {ok:+.4f}")
-print(f"crash days   {cr:+.4f}")
-```
-
-```
-normal days  -0.0051
-crash days   +0.0126
-```
-
-The score is the signed distance from the learned boundary: negative inside the region of normal days, positive outside. The median normal day is inside and the median crash day is outside.
-
-## 4. On a real arm
-
-The residual of joints 1-4 on a `SyntheticArm` payload fault. The fault (5 kg added at
-t = 2 s) shifts the residual on joints 1-5 by tens of N·m.
-
-```python
-from pathlib import Path
-from dense_armor.core.online.anomaly.ocsvm import OneClassSGD
-from dense_armor.core.signals.datasets import SyntheticArm
-
-ds = SyntheticArm(
-    Path("test/fixtures/urdf/panda.urdf"),
-    period_s=2.0, rate_hz=50.0, n_cycles=2,
-    fault_at_s=2.0, fault="payload", payload_mass=5.0,
-    noise_std=(1e-3, 5e-3, 5e-2), seed=0,
-)
-
-det = OneClassSGD(feature_keys=["r0", "r1", "r2", "r3"], seed=0)
-
-for sig, _ in ds.stream():
-    q, qd, qdd = ds.trajectory(sig.t)
-    tau_nom = ds.nominal_torque(q, qd, qdd)
-    x = {f"r{j}": float(sig[f"tau_{j}"] - tau_nom[j]) for j in range(4)}
-    _ = det.score_one(x)
-    _ = det.learn_one(x)
-```
-
-![OneClassSGD score on the SyntheticArm payload fault and DriftStream](../assets/ocsvm/score_vs_time.png)
-
-Top: SyntheticArm with `n_cycles=2` (200 samples, 100 healthy, 100 fault). Bottom:
-`DriftStream` with one sudden drift at half. The boundary separates the fault on both
-streams: the score of the faulty samples is above the adaptive 0.95-quantile threshold
-from the very first post-fault sample.
-
-## 5. Convergence
+## Convergence
 
 The paper proves (Lemma 5, Theorem 6, Corollary 7) that the distance between the SGD
 iterate and the population minimiser shrinks like `1/T`, and Lemma 5 gives the explicit
@@ -179,7 +187,7 @@ Before `n_init` the detector returns zero: it is still collecting the standardis
 statistics. After that the score oscillates around a value that slowly moves toward its
 asymptotic position.
 
-## 6. Numbers
+## Numbers
 
 `SyntheticArm` (200 samples, 100 healthy, 100 fault) and `DriftStream` (2000 samples, one
 sudden drift at half), every detector built with its defaults.
@@ -202,6 +210,30 @@ the 1000 healthy samples before the drift give the boundary enough updates to re
 `0.987`. SONAR is included here because its guarantee is the strongest of the five
 detectors — it is the only one with a formal bound on both Type I and Type II errors — and
 because when the healthy stream is long enough the separation is crisp.
+
+## The parameters
+
+```python
+OneClassSGD(n_features_rff=128, nu=0.05, step=1.0, gamma=0.5, n_init=20, feature_keys=None, threshold=None,
+             threshold_quantile=0.95, threshold_window=500, threshold_warmup=50, seed=None, eps=1e-12)
+```
+
+| Parameter | Default | What it is |
+|---|---|---|
+| `n_features_rff` | `128` | number of random Fourier frequencies; the embedding has `2 * n_features_rff` entries |
+| `nu` | `0.05` | expected outlier proportion, in `(0, 1)` |
+| `step` | `1.0` | constant `c` in the step size `eta_t = c / t` |
+| `gamma` | `0.5` | RBF kernel parameter; the frequencies are drawn from `N(0, 2 * gamma * I)` |
+| `n_init` | `20` | samples collected before the standardisation statistics are frozen |
+| `feature_keys` | `None` | names of the dict keys, in order; `None` uses the sorted keys of the first sample seen |
+| `threshold` | `None` | fixed threshold, or `None` for the adaptive quantile rule |
+| `threshold_quantile` | `0.95` | quantile of the recent scores used as the threshold when `threshold` is `None` |
+| `threshold_window` | `500` | number of most recent scores kept for the adaptive threshold |
+| `threshold_warmup` | `50` | scores required before the adaptive threshold becomes effective |
+| `seed` | `None` | seed of the random generator |
+| `eps` | `1e-12` | numerical guard |
+
+::: dense_armor.core.online.anomaly.ocsvm.OneClassSGD
 
 ## Details
 
