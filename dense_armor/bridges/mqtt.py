@@ -16,6 +16,8 @@ Needs the optional dependency: ``pip install dense-armor[mqtt]``.
 import json
 import math
 import time
+from collections.abc import Callable, Sequence
+from typing import Any
 
 try:
     import paho.mqtt.client as _paho
@@ -62,18 +64,18 @@ class MQTTBridge:
 
     def __init__(
         self,
-        model,
-        in_topic,
-        out_topic,
-        names=None,
-        output="score",
-        allow_command=False,
-        command_topic=None,
-        limits=None,
-        min_interval_s=1.0,
-        client=None,
-        clock=time.monotonic,
-    ):
+        model: Any,
+        in_topic: str,
+        out_topic: str,
+        names: Sequence[str] | None = None,
+        output: str = "score",
+        allow_command: bool = False,
+        command_topic: str | None = None,
+        limits: tuple[float, float] | None = None,
+        min_interval_s: float = 1.0,
+        client: Any = None,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
         if output not in ("score", "predict"):
             raise ValueError("output must be 'score' or 'predict'")
         if allow_command:
