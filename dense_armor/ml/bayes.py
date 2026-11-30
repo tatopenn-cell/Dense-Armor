@@ -15,7 +15,7 @@ from __future__ import annotations
 import numpy as np
 
 from dense_armor._dtype import as_default_array, get_default_dtype
-from dense_armor.ml.base import MLBase
+from dense_armor.ml.base import MLBase, require_y
 
 __all__ = ["MultinomialNB", "BernoulliNB", "CategoricalNB", "ComplementNB"]
 
@@ -68,11 +68,16 @@ class MultinomialNB(_NB):
     """
 
     def __init__(self, alpha: float = 1.0, class_prior: dict | None = None) -> None:
+        if alpha <= 0:
+            raise ValueError(f"alpha must be > 0, got {alpha}")
         self.alpha = alpha
         self.class_prior = class_prior
 
     def fit(self, X, y=None):  # type: ignore[override]
+        require_y(y)
         A = as_default_array(X)
+        if np.any(A < 0):
+            raise ValueError("the counts must not be negative")
         t = np.asarray(y)
         self._prior(t)
         N = np.array([A[t == c].sum(axis=0) for c in self.classes_])
@@ -103,10 +108,13 @@ class BernoulliNB(_NB):
     """
 
     def __init__(self, alpha: float = 1.0, class_prior: dict | None = None) -> None:
+        if alpha <= 0:
+            raise ValueError(f"alpha must be > 0, got {alpha}")
         self.alpha = alpha
         self.class_prior = class_prior
 
     def fit(self, X, y=None):  # type: ignore[override]
+        require_y(y)
         B = (as_default_array(X) > 0).astype(get_default_dtype())
         t = np.asarray(y)
         self._prior(t)
@@ -128,8 +136,8 @@ class CategoricalNB(_NB):
     """Categorical naive Bayes: every feature takes one of a few category codes.
 
     ``P(x_j = k | c) = (n_cjk + alpha) / (n_c + alpha K_j)`` with ``K_j`` the
-    number of categories of feature ``j`` seen in the training table; a
-    an unseen category gets ``alpha / (n_c + alpha K_j)``.
+    number of categories of feature ``j`` seen in the training table; an
+    unseen category gets ``alpha / (n_c + alpha K_j)``.
 
     Args:
         alpha: pseudo-count of the smoothing.
@@ -142,10 +150,13 @@ class CategoricalNB(_NB):
     """
 
     def __init__(self, alpha: float = 1.0, class_prior: dict | None = None) -> None:
+        if alpha < 0:
+            raise ValueError(f"alpha must be >= 0, got {alpha}")
         self.alpha = alpha
         self.class_prior = class_prior
 
     def fit(self, X, y=None):  # type: ignore[override]
+        require_y(y)
         A = np.asarray(X)
         t = np.asarray(y)
         self._prior(t)
@@ -199,11 +210,16 @@ class ComplementNB(_NB):
     class_prior = None
 
     def __init__(self, alpha: float = 1.0, norm: bool = True) -> None:
+        if alpha <= 0:
+            raise ValueError(f"alpha must be > 0, got {alpha}")
         self.alpha = alpha
         self.norm = norm
 
     def fit(self, X, y=None):  # type: ignore[override]
+        require_y(y)
         A = as_default_array(X)
+        if np.any(A < 0):
+            raise ValueError("the counts must not be negative")
         t = np.asarray(y)
         self._prior(t)
         N = np.array([A[t == c].sum(axis=0) for c in self.classes_])

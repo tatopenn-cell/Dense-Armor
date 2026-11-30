@@ -14,7 +14,7 @@ from __future__ import annotations
 import numpy as np
 
 from dense_armor._dtype import as_default_array, get_default_dtype
-from dense_armor.ml.base import MLBase
+from dense_armor.ml.base import MLBase, require_y
 
 STOPPED = {
     "PayloadEstimator": "the reference estimates the payload with the dynamics model of the robot; the reference gives the estimate on the signals of the robot",
@@ -60,6 +60,9 @@ class LinearRegression(MLBase):
         self.intercept = intercept
 
     def fit(self, X, y=None):  # type: ignore[override]
+        require_y(y)
+        if self.l2 < 0:
+            raise ValueError(f"l2 must be >= 0, got {self.l2}")
         A = _design(X, self.intercept)
         t = as_default_array(y)
         n, d = A.shape
@@ -95,6 +98,12 @@ class LogisticRegression(MLBase):
         max_iter: largest number of Newton steps.
         tol: stop when the largest change of a weight is below ``tol``.
 
+    ``y`` holds the labels 0 and 1; any other value is read as a number, not as a class,
+    and the fit is then not meaningful.
+
+    Raises:
+        ValueError: if ``l2`` is negative or ``max_iter`` is below 1.
+
     Example:
         >>> m = LogisticRegression(l2=0.01).fit([[0.0], [1.0], [2.0], [3.0]], [0, 0, 1, 1])
         >>> m.predict([[0.0], [3.0]]).tolist()
@@ -114,6 +123,11 @@ class LogisticRegression(MLBase):
         self.tol = tol
 
     def fit(self, X, y=None):  # type: ignore[override]
+        require_y(y)
+        if self.l2 < 0:
+            raise ValueError(f"l2 must be >= 0, got {self.l2}")
+        if self.max_iter < 1:
+            raise ValueError(f"max_iter must be >= 1, got {self.max_iter}")
         A = _design(X, self.intercept)
         t = as_default_array(y)
         n, d = A.shape
@@ -170,6 +184,9 @@ class BayesianLinearRegression(MLBase):
         self.intercept = intercept
 
     def fit(self, X, y=None):  # type: ignore[override]
+        require_y(y)
+        if self.alpha <= 0 or self.beta <= 0:
+            raise ValueError("alpha and beta must be strictly positive")
         A = _design(X, self.intercept)
         t = np.asarray(y, dtype=float)
         d = A.shape[1]

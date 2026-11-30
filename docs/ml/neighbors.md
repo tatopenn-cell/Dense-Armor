@@ -37,14 +37,11 @@ print(KNNRegressor(n_neighbors=2).fit([[0.0], [1.0], [9.0]], [0.0, 2.0, 10.0]).p
 
 ### References
 
-Cover, T., Hart, P. (1967). Nearest neighbor pattern classification,
-        IEEE Trans. Information Theory 13(1) (not in the folder,
-        bibliographic only). The Minkowski distance of order `p` and the
-        uniform or inverse-distance vote are textbook definitions.
+- Cover, T., Hart, P. (1967). Nearest neighbor pattern classification, IEEE Trans. Information Theory 13(1) (not in the folder, bibliographic only). The Minkowski distance of order `p` and the uniform or inverse-distance vote are textbook definitions.
 
 ### Choices stated explicitly
 
-The class of a sketch is the exact value the sketch approximates, and the class of a statistic is the textbook formula on the whole array: both are `our choice`, because the references name no other batch algorithm.
+- The neighbours are the `n_neighbors` nearest rows by the Minkowski distance of order `p`; a tie in the distance goes to the row that comes first. `n_neighbors` and `p` are checked in `fit`.
 
 ### Development diary
 

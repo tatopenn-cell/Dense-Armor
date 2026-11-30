@@ -23,7 +23,7 @@ from scipy.stats import kurtosis as _kurt
 from scipy.stats import skew as _skew
 
 from dense_armor._dtype import as_default_array, get_default_dtype
-from dense_armor.ml.base import MLBase, finite, finite_pairs
+from dense_armor.ml.base import MLBase, finite, finite_pairs, require_y
 
 STOPPED = {
     "DDSketch": "a sketch is the same for every order of the rows: its form on the whole table is the online class itself, and the exact quantile differs from the algorithm of Masson et al.",
@@ -81,6 +81,7 @@ class Covariance(MLBase):
         self.y_feature = y_feature
 
     def fit(self, X, y=None):  # type: ignore[override]
+        require_y(y)
         a, b, self.n_missing_ = finite_pairs(X, y)
         self.count_ = int(a.size)
         self.cov_ = _cov(a, b)
@@ -119,8 +120,11 @@ class RollingCovariance(MLBase):
         self.window = window
 
     def fit(self, X, y=None):  # type: ignore[override]
+        require_y(y)
         a, b, self.n_missing_ = finite_pairs(X, y)
         w = self.window
+        if w < 2:
+            raise ValueError(f"window must be >= 2, got {w}")
         if a.size < w:
             self.cov_series_ = np.empty(0, dtype=get_default_dtype())
             self.corr_series_ = np.empty(0, dtype=get_default_dtype())
@@ -177,6 +181,9 @@ class Autocorrelation(MLBase):
     def fit(self, X, y=None):  # type: ignore[override]
         x, self.n_missing_ = finite(X)
         k = self.lag
+        if k < 1:
+            raise ValueError(f"lag must be >= 1, got {k}")
+        self.n_pairs_ = max(int(x.size - k), 0)
         if x.size <= k:
             self.value_ = float("nan")
             return self
@@ -271,6 +278,8 @@ class EWStats(MLBase):
         if x.size == 0:
             self.mean_ = self.var_ = self.std_ = float("nan")
             return self
+        if not 0.0 < self.alpha <= 1.0:
+            raise ValueError(f"alpha must be in (0, 1], got {self.alpha}")
         a = self.alpha
         xs = x - x[0]
         mu = x[0] + lfilter([a], [1.0, -(1.0 - a)], xs, zi=[0.0])[0]
@@ -306,6 +315,8 @@ class RollingMedian(MLBase):
         if A.ndim == 1:
             A = A[:, None]
         w = self.window
+        if w < 1:
+            raise ValueError(f"window must be >= 1, got {w}")
         if A.shape[0] < w:
             self.series_ = np.empty((0, A.shape[1]), dtype=get_default_dtype())
         else:
@@ -341,6 +352,10 @@ class ShrinkageCovariance(MLBase):
 
     def fit(self, X, y=None):  # type: ignore[override]
         A = as_default_array(X)
+        if A.ndim != 2 or A.shape[1] != self.n_features:
+            raise ValueError(f"X must have {self.n_features} columns")
+        if self.n_features < 2:
+            raise ValueError("n_features must be at least 2")
         self.n_seen_ = int(A.shape[0])
         p = self.n_features
         s = np.cov(A.T) if A.shape[0] > 1 else np.zeros((p, p), dtype=get_default_dtype())

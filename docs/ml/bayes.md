@@ -68,17 +68,14 @@ print(ComplementNB().fit(X, [0, 0, 1, 1]).predict([[4, 0], [0, 4]]).tolist())
 
 ### References
 
-McCallum, A., Nigam, K. (1998). A comparison of event models for naive
-        Bayes text classification, page 4 (multinomial and Bernoulli models)
-        (not in the folder, bibliographic only).
-    Rennie, J. D. M. et al. (2003). Tackling the poor assumptions of naive
-        Bayes text classifiers, pages 6-7 (complement naive Bayes) (not in
-        the folder, bibliographic only).
-    Laplace smoothing with a pseudo-count `alpha` is the textbook form.
+- McCallum, A., Nigam, K. (1998). A comparison of event models for naive Bayes text classification, page 4 (multinomial and Bernoulli models) (not in the folder, bibliographic only).
+- Rennie, J. D. M. et al. (2003). Tackling the poor assumptions of naive Bayes text classifiers, pages 6-7 (complement naive Bayes) (not in the folder, bibliographic only).
+- Laplace smoothing with a pseudo-count `alpha` is the textbook form.
 
 ### Choices stated explicitly
 
-The class of a sketch is the exact value the sketch approximates, and the class of a statistic is the textbook formula on the whole array: both are `our choice`, because the references name no other batch algorithm.
+- `MultinomialNB`, `BernoulliNB` and `ComplementNB` need `alpha` above zero: with zero the logarithm of an unseen count is minus infinity and the scores turn into NaN. `CategoricalNB` accepts zero, and an unseen category then scores minus infinity.
+- `MultinomialNB` and `ComplementNB` refuse negative values, since they are counts.
 
 ### Development diary
 

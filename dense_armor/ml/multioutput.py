@@ -22,7 +22,7 @@ from itertools import product
 import numpy as np
 
 from dense_armor._dtype import as_default_array, get_default_dtype
-from dense_armor.ml.base import MLBase
+from dense_armor.ml.base import MLBase, require_y
 
 __all__ = [
     "PerOutputClassifier",
@@ -35,8 +35,16 @@ __all__ = [
 
 def _order(order, q: int, seed: int) -> list[int]:
     if order is not None:
-        return list(order)
+        order = list(order)
+        if sorted(order) != list(range(q)):
+            raise ValueError(f"order must be a permutation of 0..{q - 1}, got {order}")
+        return order
     return list(np.random.default_rng(seed).permutation(q))
+
+
+def _check_targets(Y: np.ndarray) -> None:
+    if Y.ndim != 2:
+        raise ValueError(f"y must have one column per target, shape (n, m); got {Y.ndim} dimensions")
 
 
 class PerOutputClassifier(MLBase):
@@ -64,7 +72,9 @@ class PerOutputClassifier(MLBase):
         self.seed = seed
 
     def fit(self, X, y=None):  # type: ignore[override]
+        require_y(y)
         A, Y = as_default_array(X), np.asarray(y)
+        _check_targets(Y)
         self.estimators_ = [self.factory().fit(A, Y[:, j]) for j in range(Y.shape[1])]
         return self
 
@@ -101,7 +111,9 @@ class PerOutputRegressor(MLBase):
         self.seed = seed
 
     def fit(self, X, y=None):  # type: ignore[override]
+        require_y(y)
         A, Y = as_default_array(X), as_default_array(y)
+        _check_targets(Y)
         self.estimators_ = [self.factory().fit(A, Y[:, j]) for j in range(Y.shape[1])]
         return self
 
@@ -138,7 +150,9 @@ class ClassifierChain(MLBase):
         self.seed = seed
 
     def fit(self, X, y=None):  # type: ignore[override]
+        require_y(y)
         A, Y = as_default_array(X), np.asarray(y)
+        _check_targets(Y)
         self.order_ = _order(self.order, Y.shape[1], self.seed)
         self.estimators_ = []
         for pos, j in enumerate(self.order_):
@@ -171,7 +185,7 @@ class RegressorChain(MLBase):
     Example:
         >>> from dense_armor.ml.linear import LinearRegression
         >>> X = [[0.0], [1.0], [2.0]]
-        >>> m = RegressorChain(lambda: LinearRegression(l2=1e-9), order=[0, 1]).fit(X, [[1.0, 2.0], [3.0, 6.0], [5.0, 10.0]])
+        >>> m = RegressorChain(lambda: LinearRegression(l2=1e-6), order=[0, 1]).fit(X, [[1.0, 2.0], [3.0, 6.0], [5.0, 10.0]])
         >>> m.predict([[3.0]]).round(2).tolist()
         [[7.0, 14.0]]
     """
@@ -184,7 +198,9 @@ class RegressorChain(MLBase):
         self.seed = seed
 
     def fit(self, X, y=None):  # type: ignore[override]
+        require_y(y)
         A, Y = as_default_array(X), as_default_array(y)
+        _check_targets(Y)
         self.order_ = _order(self.order, Y.shape[1], self.seed)
         self.estimators_ = []
         for pos, j in enumerate(self.order_):
@@ -205,7 +221,8 @@ class ProbabilisticClassifierChain(ClassifierChain):
     """Probabilistic classifier chain: the joint mode of ``P(y | x)`` (Dembczynski et al. 2010).
 
     The joint is ``P(y) = f_1(x) prod_{i >= 2} f_i(x, y_1..y_{i-1})`` (Eq. 11-12)
-    and the prediction is its arg max over the ``2^m`` label vectors (Eq. 10).
+    and the prediction is its arg max over the ``2^m`` label vectors (Eq. 10); ``m``
+    is at most 16, and a larger number of targets raises ``ValueError``.
 
     Args:
         factory: callable returning a fresh binary classifier.
@@ -225,6 +242,8 @@ class ProbabilisticClassifierChain(ClassifierChain):
         """The label vectors and the joint probability of each, one row per sample."""
         A = as_default_array(X)
         m = len(self.order_)
+        if m > 16:
+            raise ValueError(f"the joint mode needs 2^m label vectors: m must be at most 16, got {m}")
         combos = np.array(list(product([0, 1], repeat=m)))
         joint = np.ones((A.shape[0], len(combos)), dtype=get_default_dtype())
         for c, y in enumerate(combos):

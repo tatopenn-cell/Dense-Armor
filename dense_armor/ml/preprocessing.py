@@ -32,7 +32,7 @@ from collections import Counter
 import numpy as np
 
 from dense_armor._dtype import as_default_array, get_default_dtype
-from dense_armor.ml.base import MLBase
+from dense_armor.ml.base import MLBase, require_y
 from dense_armor.ml.stats import EWStats
 
 __all__ = [
@@ -161,6 +161,8 @@ class RobustScaler(_Scaler):
         self.scale = scale
 
     def _centre_scale(self, A):
+        if self.window < 1:
+            raise ValueError(f"window must be >= 1, got {self.window}")
         W = A[-self.window :]
         med = np.median(W, axis=0)
         return med, self.scale * np.median(np.abs(W - med), axis=0)
@@ -226,6 +228,7 @@ class SelectKBest(MLBase):
         self.features = features
 
     def fit(self, X, y=None):  # type: ignore[override]
+        require_y(y)
         A = _table(X)
         t = as_default_array(y)
         c = np.array(
@@ -249,7 +252,7 @@ class JointDerivatives(MLBase):
     """Velocity, acceleration and jerk from the polynomial through the last ``order + 1`` samples.
 
     For each row ``i`` the interpolating polynomial of the last ``order + 1``
-    positions (Newton divided differences) is differentiated at ``t_i``:
+    positions (the Vandermonde system in ``t - t_i``) is differentiated at ``t_i``:
     ``qd`` is its first derivative, ``qdd`` the second and ``jerk`` the
     third. It is exact for a polynomial of degree ``order``. The first rows,
     which have fewer samples, use the polynomial they have and the missing
@@ -270,6 +273,9 @@ class JointDerivatives(MLBase):
         self.q_key = q_key
 
     def fit(self, X, y=None):  # type: ignore[override]
+        require_y(y)
+        if self.order not in (1, 2, 3):
+            raise ValueError(f"order must be 1, 2 or 3, got {self.order}")
         q = _table(X)
         t = as_default_array(y)
         n, d = q.shape
@@ -305,6 +311,7 @@ class JointPower(MLBase):
         self.qd_key = qd_key
 
     def fit(self, X, y=None):  # type: ignore[override]
+        require_y(y)
         self.power_ = _table(X) * _table(y)
         self.total_ = self.power_.sum(axis=1)
         return self
@@ -410,6 +417,8 @@ class TFIDF(MLBase):
         self.norm = norm
 
     def fit(self, X, y=None):  # type: ignore[override]
+        if self.norm not in (None, "l2"):
+            raise ValueError(f"norm must be None or 'l2', got {self.norm!r}")
         docs = [list(d) for d in X]
         self.n_docs_ = len(docs)
         df: Counter = Counter()
@@ -483,7 +492,8 @@ class TextVectorizer(MLBase):
 
     The vocabulary keeps the ``max_features`` terms of highest document
     frequency (ties by alphabetical order), sorted alphabetically; rows are
-    normalised by the L2 norm when ``norm="l2"``.
+    normalised by the L2 norm when ``norm="l2"``. A document that is not a string is
+    left out of ``fit`` and counted in ``n_missing_``.
 
     Args:
         stop_words: words removed before the n-grams.
@@ -518,6 +528,9 @@ class TextVectorizer(MLBase):
         return [t for t in tok if lo <= t.count(" ") + 1 <= hi]
 
     def fit(self, X, y=None):  # type: ignore[override]
+        if self.norm not in (None, "l2"):
+            raise ValueError(f"norm must be None or 'l2', got {self.norm!r}")
+        self.n_missing_ = sum(not isinstance(d, str) for d in X)
         docs = [self._tokens(d) for d in X if isinstance(d, str)]
         tf = TFIDF(smooth_idf=self.smooth_idf).fit(docs)
         terms = sorted(tf.df_, key=lambda t: (-tf.df_[t], t))

@@ -14,7 +14,7 @@ from __future__ import annotations
 import numpy as np
 
 from dense_armor._dtype import as_default_array, get_default_dtype
-from dense_armor.ml.base import MLBase
+from dense_armor.ml.base import MLBase, require_y
 from dense_armor.ml.tree import DecisionTreeClassifier, DecisionTreeRegressor
 
 __all__ = ["RandomForestClassifier", "ExtraTreesRegressor"]
@@ -24,6 +24,13 @@ STOPPED = {
     "AggregatedMondrianForestClassifier": "the aggregation over the prunings is defined online (Mourtada et al.); the batch Mondrian forest is in the tree module",
     "AggregatedMondrianForestRegressor": "the aggregation over the prunings is defined online (Mourtada et al.); the batch Mondrian forest is in the tree module",
 }
+
+
+def _check(model) -> None:
+    if model.n_trees < 1:
+        raise ValueError(f"n_trees must be >= 1, got {model.n_trees}")
+    if model.max_features is not None and model.max_features < 1:
+        raise ValueError(f"max_features must be >= 1 or None, got {model.max_features}")
 
 
 class RandomForestClassifier(MLBase):
@@ -55,6 +62,8 @@ class RandomForestClassifier(MLBase):
         self.seed = seed
 
     def fit(self, X, y=None):  # type: ignore[override]
+        require_y(y)
+        _check(self)
         A = as_default_array(X)
         t = np.asarray(y)
         self.classes_ = np.unique(t)
@@ -114,6 +123,8 @@ class ExtraTreesRegressor(MLBase):
         self.seed = seed
 
     def fit(self, X, y=None):  # type: ignore[override]
+        require_y(y)
+        _check(self)
         A = as_default_array(X)
         t = as_default_array(y)
         rng = np.random.default_rng(self.seed)

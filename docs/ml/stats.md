@@ -156,19 +156,16 @@ print(ShrinkageCovariance(3).fit(X).shrunk_.shape)
 
 ### References
 
-Chan, T. F., Golub, G. H., LeVeque, R. J. (1979). Updating formulae and a pairwise
-        algorithm for computing sample variances, Compstat: the two-pass formulas for the
-        mean, the variance and the covariance (not in the folder, bibliographic only).
-    West, D. H. D. (1979). Updating mean and variance estimates, CACM 22(9):
-        the exponentially weighted recursion (not in the folder,
-        bibliographic only).
-    Bodnar, T., Gupta, A. K., Parolya, N. (2014). Optimal linear shrinkage
-        estimator for large dimensional precision matrix, Eq. (4.3) and (4.4),
-        page 12 (not in the folder, bibliographic only).
+- Chan, T. F., Golub, G. H., LeVeque, R. J. (1979). Updating formulae and a pairwise algorithm for computing sample variances, Compstat: the two-pass formulas for the mean, the variance and the covariance (not in the folder, bibliographic only).
+- West, D. H. D. (1979). Updating mean and variance estimates, CACM 22(9): the exponentially weighted recursion (not in the folder, bibliographic only).
+- Bodnar, T., Gupta, A. K., Parolya, N. (2014). Optimal linear shrinkage estimator for large dimensional precision matrix, Eq. (4.3) and (4.4), page 12 (not in the folder, bibliographic only).
 
 ### Choices stated explicitly
 
 The class of a sketch is the exact value the sketch approximates, and the class of a statistic is the textbook formula on the whole array: both are `our choice`, because the references name no other batch algorithm.
+
+- `RollingCovariance.window` is at least 2 and `RollingMedian.window` at least 1; `Autocorrelation.lag` is at least 1; `EWStats.alpha` is in `(0, 1]`.
+- `ShrinkageCovariance` needs `n_features` of at least 2, equal to the number of columns of the table.
 
 ### Development diary
 

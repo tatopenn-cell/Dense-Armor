@@ -12,7 +12,7 @@ from __future__ import annotations
 import numpy as np
 
 from dense_armor._dtype import as_default_array, get_default_dtype
-from dense_armor.ml.base import MLBase
+from dense_armor.ml.base import MLBase, require_y
 
 __all__ = ["KNNClassifier", "KNNRegressor"]
 
@@ -35,6 +35,11 @@ class _KNN(MLBase):
         self.eps = eps
 
     def fit(self, X, y=None):  # type: ignore[override]
+        require_y(y)
+        if self.n_neighbors < 1:
+            raise ValueError(f"n_neighbors must be >= 1, got {self.n_neighbors}")
+        if not self.p > 0:
+            raise ValueError(f"p must be > 0, got {self.p}")
         self.X_ = as_default_array(X)
         self.X_ = self.X_[:, None] if self.X_.ndim == 1 else self.X_
         self.y_ = np.asarray(y)

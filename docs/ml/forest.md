@@ -40,16 +40,13 @@ print(m.predict([[0.1], [1.1]]).round(1).tolist())
 
 ### References
 
-Breiman, L. (2001). Random forests, Machine Learning 45(1): a tree per
-        bootstrap sample, a random subset of features at each split (not in
-        the folder, bibliographic only).
-    Geurts, P., Ernst, D., Wehenkel, L. (2006). Extremely randomized trees,
-        Machine Learning 63(1): the whole sample and a random threshold at
-        each split (not in the folder, bibliographic only).
+- Breiman, L. (2001). Random forests, Machine Learning 45(1): a tree per bootstrap sample, a random subset of features at each split (not in the folder, bibliographic only).
+- Geurts, P., Ernst, D., Wehenkel, L. (2006). Extremely randomized trees, Machine Learning 63(1): the whole sample and a random threshold at each split (not in the folder, bibliographic only).
 
 ### Choices stated explicitly
 
-The class of a sketch is the exact value the sketch approximates, and the class of a statistic is the textbook formula on the whole array: both are `our choice`, because the references name no other batch algorithm.
+- Each tree of `RandomForestClassifier` takes its own seed from the generator of the forest, and `max_features=None` means `sqrt(d)` there; in `ExtraTreesRegressor` it means all the features.
+- `n_trees` and `max_features` are checked in `fit`.
 
 ### Development diary
 

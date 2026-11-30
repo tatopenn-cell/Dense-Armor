@@ -24,7 +24,7 @@ from __future__ import annotations
 import numpy as np
 
 from dense_armor._dtype import as_default_array, get_default_dtype
-from dense_armor.ml.base import MLBase
+from dense_armor.ml.base import MLBase, require_y
 
 __all__ = [
     "BaggingClassifier",
@@ -59,11 +59,14 @@ class BaggingClassifier(MLBase):
     """
 
     def __init__(self, model, n_models: int = 10, seed: int = 0) -> None:
+        if n_models < 1:
+            raise ValueError(f"n_models must be >= 1, got {n_models}")
         self.model = model
         self.n_models = n_models
         self.seed = seed
 
     def fit(self, X, y=None):  # type: ignore[override]
+        require_y(y)
         A, t = as_default_array(X), np.asarray(y)
         self.classes_ = np.unique(t)
         rng = np.random.default_rng(self.seed)
@@ -106,11 +109,14 @@ class BoostingClassifier(MLBase):
     """
 
     def __init__(self, model, n_models: int = 10, seed: int = 0) -> None:
+        if n_models < 1:
+            raise ValueError(f"n_models must be >= 1, got {n_models}")
         self.model = model
         self.n_models = n_models
         self.seed = seed
 
     def fit(self, X, y=None):  # type: ignore[override]
+        require_y(y)
         A, t = as_default_array(X), np.asarray(y)
         self.classes_ = np.unique(t)
         K = len(self.classes_)
@@ -125,11 +131,7 @@ class BoostingClassifier(MLBase):
                     self.models_.append(m)
                     self.alphas_.append(1.0)
                 break
-            alpha = (
-                np.log((1.0 - err) / max(err, 1e-12)) + np.log(K - 1.0)
-                if K > 1
-                else 1.0
-            )
+            alpha = np.log((1.0 - err) / max(err, 1e-12)) + np.log(K - 1.0)
             self.models_.append(m)
             self.alphas_.append(float(alpha))
             if err == 0.0:
@@ -154,8 +156,14 @@ class BoostingClassifier(MLBase):
 class ExponentiallyWeightedAverage(MLBase):
     """Weights ``exp(-eta L_m)`` from the total loss of each model on the data (Hedge).
 
+    A row with a non-finite prediction or target is left out of the losses and counted in
+    ``n_missing_``; ``eta = 0`` gives equal weights.
+
     Args:
-        eta: learning rate of the weights.
+        eta: learning rate of the weights, zero or more.
+
+    Raises:
+        ValueError: if ``eta`` is negative, or if no row is finite.
 
     Example:
         >>> P = [[1.0, 5.0], [2.0, 5.0], [3.0, 5.0]]
@@ -165,11 +173,19 @@ class ExponentiallyWeightedAverage(MLBase):
     """
 
     def __init__(self, eta: float = 0.5) -> None:
+        if eta < 0:
+            raise ValueError(f"eta must be >= 0, got {eta}")
         self.eta = eta
 
     def fit(self, X, y=None):  # type: ignore[override]
-        P = as_default_array(X)
-        loss = ((P - as_default_array(y)[:, None]) ** 2).sum(axis=0)
+        require_y(y)
+        P, t = as_default_array(X), as_default_array(y)
+        ok = np.isfinite(P).all(axis=1) & np.isfinite(t)
+        self.n_missing_ = int((~ok).sum())
+        if not ok.any():
+            raise ValueError("no row has finite predictions and target")
+        P, t = P[ok], t[ok]
+        loss = ((P - t[:, None]) ** 2).sum(axis=0)
         w = np.exp(-self.eta * (loss - loss.min()))
         self.weights_ = w / w.sum()
         return self
@@ -183,9 +199,14 @@ class VotingClassifier(MLBase):
     """A fixed list of models; the hard vote or the mean of the probabilities.
 
     Args:
-        models: unfitted models; each is cloned.
+        models: unfitted models, at least one; each is cloned.
         mode: ``"hard"`` or ``"soft"``.
-        weights: weight of every model, or ``None``.
+        weights: weight of every model, or ``None``; one finite weight at or above zero
+            per model, and not all zero.
+
+    Raises:
+        ValueError: if ``models`` is empty, or ``weights`` has the wrong length, a negative
+            or non-finite value, or only zeros.
 
     Example:
         >>> from dense_armor.ml.tree import DecisionTreeClassifier
@@ -199,19 +220,26 @@ class VotingClassifier(MLBase):
     def __init__(self, models, mode: str = "hard", weights=None) -> None:
         if mode not in ("hard", "soft"):
             raise ValueError(f"mode must be 'hard' or 'soft', got {mode!r}")
+        if len(models) < 1:
+            raise ValueError("models must hold at least one model")
         self.models = models
         self.mode = mode
         self.weights = weights
 
     def fit(self, X, y=None):  # type: ignore[override]
+        require_y(y)
         A, t = as_default_array(X), np.asarray(y)
+        if self.weights is None:
+            w = np.ones(len(self.models), dtype=get_default_dtype())
+        else:
+            w = as_default_array(self.weights)
+            if w.shape != (len(self.models),):
+                raise ValueError(f"weights must have one value per model: {len(self.models)} models, got {w.size} weights")
+            if not np.all(np.isfinite(w)) or np.any(w < 0) or not w.sum() > 0:
+                raise ValueError("weights must be finite, not negative, and not all zero")
         self.classes_ = np.unique(t)
         self.models_ = [m.clone().fit(A, t) for m in self.models]
-        self.w_ = (
-            np.ones(len(self.models), dtype=get_default_dtype())
-            if self.weights is None
-            else as_default_array(self.weights)
-        )
+        self.w_ = w
         return self
 
     def predict_proba(self, X) -> np.ndarray:
@@ -235,12 +263,16 @@ class StackingClassifier(MLBase):
 
     The rows are split in ``cv`` folds; the meta-features of a row come from base
     models fitted on the other folds, and the base models are then refitted on
-    all the rows for prediction.
+    all the rows for prediction. Row ``i`` goes to fold ``i mod cv``: the split does not
+    shuffle, so it is the same on every run.
 
     Args:
-        models: unfitted base models; each is cloned.
+        models: unfitted base models, at least one; each is cloned.
         meta_model: unfitted model fitted on the stacked probabilities.
-        cv: number of folds.
+        cv: number of folds, at least 2 and at most the number of rows.
+
+    Raises:
+        ValueError: if ``models`` is empty, ``cv`` is below 2, or ``cv`` exceeds the number of rows.
 
     Example:
         >>> from dense_armor.ml.tree import DecisionTreeClassifier
@@ -252,12 +284,19 @@ class StackingClassifier(MLBase):
     """
 
     def __init__(self, models, meta_model, cv: int = 5) -> None:
+        if len(models) < 1:
+            raise ValueError("models must hold at least one model")
+        if cv < 2:
+            raise ValueError(f"cv must be >= 2, got {cv}")
         self.models = models
         self.meta_model = meta_model
         self.cv = cv
 
     def fit(self, X, y=None):  # type: ignore[override]
+        require_y(y)
         A, t = as_default_array(X), np.asarray(y)
+        if self.cv > A.shape[0]:
+            raise ValueError(f"cv is {self.cv} but the table has {A.shape[0]} rows")
         self.classes_ = np.unique(t)
         folds = np.arange(A.shape[0]) % self.cv
         Z = np.zeros((A.shape[0], len(self.models) * len(self.classes_)), dtype=get_default_dtype())

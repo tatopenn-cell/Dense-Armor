@@ -45,11 +45,16 @@ STOPPED = {
 
 
 def _window(x: np.ndarray, i: int, radius: int) -> np.ndarray:
-    return x[max(0, i - radius) : min(len(x), i + radius + 1)]
+    w = x[max(0, i - radius) : min(len(x), i + radius + 1)]
+    return w[np.isfinite(w)]
 
 
 class _Windowed(MLBase):
-    """A rule applied to the centred window of radius ``radius`` of every value."""
+    """A rule applied to the centred window of radius ``radius`` of every value.
+
+    A non-finite value is not tested, is left out of the windows of its neighbours, and is
+    counted in ``n_missing_``. ``radius`` must be at least 1.
+    """
 
     radius: int
 
@@ -58,10 +63,16 @@ class _Windowed(MLBase):
         """The replacement of x[i] when it is an outlier, else ``None``."""
 
     def fit(self, X, y=None):  # type: ignore[override]
+        if self.radius < 1:
+            raise ValueError(f"radius must be >= 1, got {self.radius}")
         x = as_default_array(X).ravel()
+        ok = np.isfinite(x)
+        self.n_missing_ = int((~ok).sum())
         self.cleaned_ = x.copy()
         anomalies = []
         for i in range(len(x)):
+            if not ok[i]:
+                continue
             r = self._flag(x, i)
             if r is not None:
                 anomalies.append(i)
@@ -199,6 +210,7 @@ class SigmaClipScorer(_Windowed):
     def _flag(self, x, i):
         lo, hi = max(0, i - self.radius), min(len(x), i + self.radius + 1)
         w = np.delete(x[lo:hi], i - lo)
+        w = w[np.isfinite(w)]
         if w.size < 3:
             return None
         mask = np.ones(w.shape, dtype=bool)
@@ -250,6 +262,8 @@ class LocalOutlierFactor(MLBase):
     def fit(self, X, y=None):  # type: ignore[override]
         W = as_default_array(X)
         k = self.n_neighbors
+        if k < 1:
+            raise ValueError(f"n_neighbors must be >= 1, got {k}")
         if len(W) < k + 1:
             raise ValueError("the table needs at least n_neighbors + 1 rows")
         self.X_ = W
