@@ -153,7 +153,10 @@ def _score(
     lam: float,
 ) -> np.ndarray:
     if kind == "cls":
-        return (left**2).sum(axis=-1) / nl + (right**2).sum(axis=-1) / nr
+        wl, wr = left.sum(axis=-1), right.sum(axis=-1)
+        return (left**2).sum(axis=-1) / np.maximum(wl, 1e-300) + (right**2).sum(
+            axis=-1
+        ) / np.maximum(wr, 1e-300)
     if kind == "reg":
         return left[..., 0] ** 2 / nl + right[..., 0] ** 2 / nr
     return left[..., 0] ** 2 / (left[..., 1] + lam) + right[..., 0] ** 2 / (
@@ -168,7 +171,7 @@ def _split(X, S, kind, feats, min_leaf, rng, random_thr, lam):
     if kind == "grad":
         base = tot[0] ** 2 / (tot[1] + lam)
     elif kind == "cls":
-        base = (tot**2).sum() / n
+        base = (tot**2).sum() / max(float(tot.sum()), 1e-300)
     else:
         base = tot[0] ** 2 / n
     best = None
@@ -217,6 +220,16 @@ def _split(X, S, kind, feats, min_leaf, rng, random_thr, lam):
 class _Tree(MLBase):
     """Greedy tree: ``kind`` is ``"cls"``, ``"reg"`` or ``"grad"``."""
 
+    def _check_params(self) -> None:
+        if self.splitter not in ("best", "random"):
+            raise ValueError(f"splitter must be 'best' or 'random', got {self.splitter!r}")
+        if self.max_features is not None and self.max_features < 1:
+            raise ValueError(f"max_features must be >= 1 or None, got {self.max_features}")
+        if self.min_samples_leaf < 1:
+            raise ValueError(f"min_samples_leaf must be >= 1, got {self.min_samples_leaf}")
+        if self.max_depth is not None and self.max_depth < 0:
+            raise ValueError(f"max_depth must be >= 0 or None, got {self.max_depth}")
+
     def _grow(self, X, S, depth, rng, kind):
         n, d = X.shape
         leaf = {"stats": S.sum(axis=0), "n": n}
@@ -224,7 +237,7 @@ class _Tree(MLBase):
             self.max_depth is not None and depth >= self.max_depth
         ) or n < self.min_samples_split:
             return leaf
-        if kind == "cls" and (S.sum(axis=0) == n).any():
+        if kind == "cls" and (S.sum(axis=0) > 0).sum() <= 1:
             return leaf
         k = d if self.max_features is None else min(self.max_features, d)
         feats = rng.permutation(d)[:k] if k < d else np.arange(d)
@@ -281,13 +294,21 @@ class _Tree(MLBase):
 class DecisionTreeClassifier(_Tree):
     """CART classification tree: splits that maximise the Gini decrease.
 
+    The Gini decrease is computed on the weights when ``sample_weight`` is given (the weights
+    are rescaled to a mean of 1, so the stopping threshold does not depend on their scale).
+
     Args:
         max_depth: depth limit, or ``None``.
         min_samples_split: smallest node that is split.
-        min_samples_leaf: smallest number of rows in a leaf.
-        max_features: number of features tried at each split, or ``None`` for all.
+        min_samples_leaf: smallest number of rows in a leaf, at least 1.
+        max_features: number of features tried at each split (at least 1), or ``None`` for all.
         splitter: ``"best"`` or ``"random"`` (a random threshold, as in extremely randomised trees).
         seed: seed of the random choices.
+
+    Raises:
+        ValueError: if ``splitter`` is not ``"best"`` or ``"random"``, ``max_features`` or ``min_samples_leaf``
+            is below 1, ``max_depth`` is negative, or ``sample_weight`` has the wrong length, a negative
+            or non-finite value, or only zeros.
 
     Example:
         >>> X = [[0.0], [1.0], [2.0], [3.0]]
@@ -314,12 +335,16 @@ class DecisionTreeClassifier(_Tree):
 
     def fit(self, X, y=None, sample_weight=None):  # type: ignore[override]
         require_y(y)
+        self._check_params()
         A = as_default_array(X)
         t = np.asarray(y)
         self.classes_ = np.unique(t)
         S = (t[:, None] == self.classes_[None, :]).astype(get_default_dtype())
         if sample_weight is not None:
-            S = S * as_default_array(sample_weight)[:, None]
+            w = as_default_array(sample_weight)
+            if w.shape != (A.shape[0],) or not np.all(np.isfinite(w)) or np.any(w < 0) or not w.sum() > 0:
+                raise ValueError("sample_weight needs one finite value at or above zero per row, not all zero")
+            S = S * (w * (A.shape[0] / w.sum()))[:, None]
         self.tree_ = self._grow(A, S, 0, np.random.default_rng(self.seed), "cls")
         return self
 
@@ -368,6 +393,7 @@ class DecisionTreeRegressor(_Tree):
 
     def fit(self, X, y=None):  # type: ignore[override]
         require_y(y)
+        self._check_params()
         A = as_default_array(X)
         t = as_default_array(y)
         self.tree_ = self._grow(
@@ -409,6 +435,10 @@ class _Mondrian(MLBase):
         return node
 
     def _fit_trees(self, A, y):
+        if self.n_trees < 1:
+            raise ValueError(f"n_trees must be >= 1, got {self.n_trees}")
+        if self.lifetime < 0:
+            raise ValueError(f"lifetime must be >= 0, got {self.lifetime}")
         rng = np.random.default_rng(self.seed)
         self.trees_ = [self._block(A, y, 0.0, rng) for _ in range(self.n_trees)]
 

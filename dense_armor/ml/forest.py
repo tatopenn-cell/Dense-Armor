@@ -26,6 +26,13 @@ STOPPED = {
 }
 
 
+def _check(model) -> None:
+    if model.n_trees < 1:
+        raise ValueError(f"n_trees must be >= 1, got {model.n_trees}")
+    if model.max_features is not None and model.max_features < 1:
+        raise ValueError(f"max_features must be >= 1 or None, got {model.max_features}")
+
+
 class RandomForestClassifier(MLBase):
     """Random forest: trees on bootstrap samples with ``sqrt(d)`` random features per split.
 
@@ -56,6 +63,7 @@ class RandomForestClassifier(MLBase):
 
     def fit(self, X, y=None):  # type: ignore[override]
         require_y(y)
+        _check(self)
         A = as_default_array(X)
         t = np.asarray(y)
         self.classes_ = np.unique(t)
@@ -116,6 +124,7 @@ class ExtraTreesRegressor(MLBase):
 
     def fit(self, X, y=None):  # type: ignore[override]
         require_y(y)
+        _check(self)
         A = as_default_array(X)
         t = as_default_array(y)
         rng = np.random.default_rng(self.seed)

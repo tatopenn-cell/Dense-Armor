@@ -69,6 +69,10 @@ class CUSUMDriftDetector(MLBase):
         self.eps = eps
 
     def fit(self, X, y=None):  # type: ignore[override]
+        if self.radius < 1 or self.ref_mult < 1:
+            raise ValueError("radius and ref_mult must be at least 1")
+        if self.k < 0 or not self.h > 0 or not self.eps > 0:
+            raise ValueError("k must be >= 0, h and eps must be > 0")
         x = as_default_array(X).ravel()
         n = x.size
         span = self.radius * self.ref_mult
