@@ -75,7 +75,7 @@ def _average(a: np.ndarray) -> np.ndarray:
 class DenseFlow(MLBase):
     """Horn-Schunck optical flow between two frames.
 
-    The energy ``E(u, v) = (Ix u + Iy v + It)^2 + alpha (|grad u|^2 + |grad v|^2)``
+    The energy ``E(u, v) = (Ix u + Iy v + It)^2 + alpha^2 (|grad u|^2 + |grad v|^2)``
     has the Euler-Lagrange fixed point
 
     ``u = u_bar - Ix (Ix u_bar + Iy v_bar + It) / (alpha^2 + Ix^2 + Iy^2 + eps)``,
