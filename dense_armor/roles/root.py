@@ -267,7 +267,7 @@ class Root:
 
         Breadth-first walk with ``gc.get_referents``; classes, modules
         and functions are skipped (they would pull in the interpreter);
-        ``ndarray.nbytes`` is added for numpy arrays (not GC-tracked).
+        ``nbytes`` is added for numpy and JAX arrays (their buffers are not GC-tracked).
         """
         seen: set = set()
         queue = [self]
@@ -288,6 +288,10 @@ class Root:
                 continue
             if isinstance(obj, np.ndarray):
                 total += obj.nbytes
+                continue
+            nbytes = getattr(obj, "nbytes", None)
+            if isinstance(nbytes, int) and hasattr(obj, "dtype") and hasattr(obj, "shape"):
+                total += nbytes
                 continue
             try:
                 refs: list = list(gc.get_referents(obj))
