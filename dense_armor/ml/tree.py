@@ -22,7 +22,7 @@ from abc import abstractmethod
 import numpy as np
 
 from dense_armor._dtype import as_default_array, get_default_dtype
-from dense_armor.ml.base import MLBase
+from dense_armor.ml.base import MLBase, require_y
 
 __all__ = [
     "BatchDecisionTreeClassifier",
@@ -109,6 +109,7 @@ class BatchDecisionTreeClassifier(MLBase):
         }
 
     def fit(self, X, y=None):  # type: ignore[override]
+        require_y(y)
         A, t = as_default_array(X), np.asarray(y)
         self.classes_ = np.unique(t)
         self.tree_ = self._grow(A, t, 0)
@@ -312,6 +313,7 @@ class DecisionTreeClassifier(_Tree):
         self.seed = seed
 
     def fit(self, X, y=None, sample_weight=None):  # type: ignore[override]
+        require_y(y)
         A = as_default_array(X)
         t = np.asarray(y)
         self.classes_ = np.unique(t)
@@ -365,6 +367,7 @@ class DecisionTreeRegressor(_Tree):
         self.seed = seed
 
     def fit(self, X, y=None):  # type: ignore[override]
+        require_y(y)
         A = as_default_array(X)
         t = as_default_array(y)
         self.tree_ = self._grow(
@@ -481,6 +484,7 @@ class MondrianForestClassifier(_Mondrian):
         return np.array([(y == c).sum() for c in self.classes_], dtype=float)
 
     def fit(self, X, y=None):  # type: ignore[override]
+        require_y(y)
         A, t = np.asarray(X, dtype=float), np.asarray(y)
         self.classes_ = np.unique(t)
         self._fit_trees(A, t)
@@ -531,6 +535,7 @@ class MondrianForestRegressor(_Mondrian):
         return (float(y.mean()), float(y.var(ddof=1)) if len(y) > 1 else 0.0)
 
     def fit(self, X, y=None):  # type: ignore[override]
+        require_y(y)
         self._fit_trees(np.asarray(X, dtype=float), np.asarray(y, dtype=float))
         return self
 

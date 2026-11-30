@@ -24,7 +24,7 @@ from __future__ import annotations
 import numpy as np
 
 from dense_armor._dtype import as_default_array, get_default_dtype
-from dense_armor.ml.base import MLBase
+from dense_armor.ml.base import MLBase, require_y
 
 __all__ = ["DenseFlow", "GlobalMotion", "MotionMask", "PCA", "RandomProjection"]
 
@@ -109,6 +109,7 @@ class DenseFlow(MLBase):
         self.normalize_intensity = normalize_intensity
 
     def fit(self, X, y=None):  # type: ignore[override]
+        require_y(y)
         g1, g2 = _gray(X), _gray(y)
         if self.normalize_intensity:
             m = max(float(np.max(np.abs(g1))), float(np.max(np.abs(g2))), 1e-12)
@@ -153,6 +154,7 @@ class MotionMask(MLBase):
         self.dilation = dilation
 
     def fit(self, X, y=None):  # type: ignore[override]
+        require_y(y)
         mag = np.hypot(as_default_array(X), as_default_array(y))
         med = float(np.median(mag))
         scale = 1.4826 * float(np.median(np.abs(mag - med)))
@@ -219,6 +221,7 @@ class GlobalMotion(MLBase):
         return g
 
     def fit(self, X, y=None):  # type: ignore[override]
+        require_y(y)
         prev, cur = self._prep(X), self._prep(y)
         h, w = prev.shape
         self.dx_ = self.dy_ = self.peak_ = 0.0

@@ -14,7 +14,7 @@ from __future__ import annotations
 import numpy as np
 
 from dense_armor._dtype import as_default_array, get_default_dtype
-from dense_armor.ml.base import MLBase
+from dense_armor.ml.base import MLBase, require_y
 from dense_armor.ml.tree import DecisionTreeClassifier, DecisionTreeRegressor
 
 __all__ = ["RandomForestClassifier", "ExtraTreesRegressor"]
@@ -55,6 +55,7 @@ class RandomForestClassifier(MLBase):
         self.seed = seed
 
     def fit(self, X, y=None):  # type: ignore[override]
+        require_y(y)
         A = as_default_array(X)
         t = np.asarray(y)
         self.classes_ = np.unique(t)
@@ -114,6 +115,7 @@ class ExtraTreesRegressor(MLBase):
         self.seed = seed
 
     def fit(self, X, y=None):  # type: ignore[override]
+        require_y(y)
         A = as_default_array(X)
         t = as_default_array(y)
         rng = np.random.default_rng(self.seed)

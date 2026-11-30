@@ -24,7 +24,7 @@ from __future__ import annotations
 import numpy as np
 
 from dense_armor._dtype import as_default_array, get_default_dtype
-from dense_armor.ml.base import MLBase
+from dense_armor.ml.base import MLBase, require_y
 
 __all__ = [
     "BaggingClassifier",
@@ -64,6 +64,7 @@ class BaggingClassifier(MLBase):
         self.seed = seed
 
     def fit(self, X, y=None):  # type: ignore[override]
+        require_y(y)
         A, t = as_default_array(X), np.asarray(y)
         self.classes_ = np.unique(t)
         rng = np.random.default_rng(self.seed)
@@ -111,6 +112,7 @@ class BoostingClassifier(MLBase):
         self.seed = seed
 
     def fit(self, X, y=None):  # type: ignore[override]
+        require_y(y)
         A, t = as_default_array(X), np.asarray(y)
         self.classes_ = np.unique(t)
         K = len(self.classes_)
@@ -168,6 +170,7 @@ class ExponentiallyWeightedAverage(MLBase):
         self.eta = eta
 
     def fit(self, X, y=None):  # type: ignore[override]
+        require_y(y)
         P = as_default_array(X)
         loss = ((P - as_default_array(y)[:, None]) ** 2).sum(axis=0)
         w = np.exp(-self.eta * (loss - loss.min()))
@@ -204,6 +207,7 @@ class VotingClassifier(MLBase):
         self.weights = weights
 
     def fit(self, X, y=None):  # type: ignore[override]
+        require_y(y)
         A, t = as_default_array(X), np.asarray(y)
         self.classes_ = np.unique(t)
         self.models_ = [m.clone().fit(A, t) for m in self.models]
@@ -257,6 +261,7 @@ class StackingClassifier(MLBase):
         self.cv = cv
 
     def fit(self, X, y=None):  # type: ignore[override]
+        require_y(y)
         A, t = as_default_array(X), np.asarray(y)
         self.classes_ = np.unique(t)
         folds = np.arange(A.shape[0]) % self.cv

@@ -22,7 +22,7 @@ from itertools import product
 import numpy as np
 
 from dense_armor._dtype import as_default_array, get_default_dtype
-from dense_armor.ml.base import MLBase
+from dense_armor.ml.base import MLBase, require_y
 
 __all__ = [
     "PerOutputClassifier",
@@ -64,6 +64,7 @@ class PerOutputClassifier(MLBase):
         self.seed = seed
 
     def fit(self, X, y=None):  # type: ignore[override]
+        require_y(y)
         A, Y = as_default_array(X), np.asarray(y)
         self.estimators_ = [self.factory().fit(A, Y[:, j]) for j in range(Y.shape[1])]
         return self
@@ -101,6 +102,7 @@ class PerOutputRegressor(MLBase):
         self.seed = seed
 
     def fit(self, X, y=None):  # type: ignore[override]
+        require_y(y)
         A, Y = as_default_array(X), as_default_array(y)
         self.estimators_ = [self.factory().fit(A, Y[:, j]) for j in range(Y.shape[1])]
         return self
@@ -138,6 +140,7 @@ class ClassifierChain(MLBase):
         self.seed = seed
 
     def fit(self, X, y=None):  # type: ignore[override]
+        require_y(y)
         A, Y = as_default_array(X), np.asarray(y)
         self.order_ = _order(self.order, Y.shape[1], self.seed)
         self.estimators_ = []
@@ -184,6 +187,7 @@ class RegressorChain(MLBase):
         self.seed = seed
 
     def fit(self, X, y=None):  # type: ignore[override]
+        require_y(y)
         A, Y = as_default_array(X), as_default_array(y)
         self.order_ = _order(self.order, Y.shape[1], self.seed)
         self.estimators_ = []

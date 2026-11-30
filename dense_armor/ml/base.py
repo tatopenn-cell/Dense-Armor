@@ -32,6 +32,20 @@ class MLBase(SklearnCompat, Root):
         raise NotImplementedError
 
 
+def require_y(y) -> None:
+    """Raise ``ValueError`` when a ``fit`` that needs a target gets ``None``.
+
+    Example:
+        >>> require_y([0, 1])
+        >>> require_y(None)
+        Traceback (most recent call last):
+        ...
+        ValueError: this class needs a target: fit(X, y)
+    """
+    if y is None:
+        raise ValueError("this class needs a target: fit(X, y)")
+
+
 def finite(x) -> tuple[np.ndarray, int]:
     """Return the finite values of ``x`` as float64 and the number dropped.
 

@@ -14,7 +14,7 @@ from __future__ import annotations
 import numpy as np
 
 from dense_armor._dtype import as_default_array, get_default_dtype
-from dense_armor.ml.base import MLBase
+from dense_armor.ml.base import MLBase, require_y
 
 STOPPED = {
     "PayloadEstimator": "the reference estimates the payload with the dynamics model of the robot; the reference gives the estimate on the signals of the robot",
@@ -60,6 +60,7 @@ class LinearRegression(MLBase):
         self.intercept = intercept
 
     def fit(self, X, y=None):  # type: ignore[override]
+        require_y(y)
         A = _design(X, self.intercept)
         t = as_default_array(y)
         n, d = A.shape
@@ -114,6 +115,7 @@ class LogisticRegression(MLBase):
         self.tol = tol
 
     def fit(self, X, y=None):  # type: ignore[override]
+        require_y(y)
         A = _design(X, self.intercept)
         t = as_default_array(y)
         n, d = A.shape
@@ -170,6 +172,7 @@ class BayesianLinearRegression(MLBase):
         self.intercept = intercept
 
     def fit(self, X, y=None):  # type: ignore[override]
+        require_y(y)
         A = _design(X, self.intercept)
         t = np.asarray(y, dtype=float)
         d = A.shape[1]

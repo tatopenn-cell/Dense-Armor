@@ -32,7 +32,7 @@ from collections import Counter
 import numpy as np
 
 from dense_armor._dtype import as_default_array, get_default_dtype
-from dense_armor.ml.base import MLBase
+from dense_armor.ml.base import MLBase, require_y
 from dense_armor.ml.stats import EWStats
 
 __all__ = [
@@ -226,6 +226,7 @@ class SelectKBest(MLBase):
         self.features = features
 
     def fit(self, X, y=None):  # type: ignore[override]
+        require_y(y)
         A = _table(X)
         t = as_default_array(y)
         c = np.array(
@@ -270,6 +271,7 @@ class JointDerivatives(MLBase):
         self.q_key = q_key
 
     def fit(self, X, y=None):  # type: ignore[override]
+        require_y(y)
         q = _table(X)
         t = as_default_array(y)
         n, d = q.shape
@@ -305,6 +307,7 @@ class JointPower(MLBase):
         self.qd_key = qd_key
 
     def fit(self, X, y=None):  # type: ignore[override]
+        require_y(y)
         self.power_ = _table(X) * _table(y)
         self.total_ = self.power_.sum(axis=1)
         return self

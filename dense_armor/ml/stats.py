@@ -23,7 +23,7 @@ from scipy.stats import kurtosis as _kurt
 from scipy.stats import skew as _skew
 
 from dense_armor._dtype import as_default_array, get_default_dtype
-from dense_armor.ml.base import MLBase, finite, finite_pairs
+from dense_armor.ml.base import MLBase, finite, finite_pairs, require_y
 
 STOPPED = {
     "DDSketch": "a sketch is the same for every order of the rows: its form on the whole table is the online class itself, and the exact quantile differs from the algorithm of Masson et al.",
@@ -81,6 +81,7 @@ class Covariance(MLBase):
         self.y_feature = y_feature
 
     def fit(self, X, y=None):  # type: ignore[override]
+        require_y(y)
         a, b, self.n_missing_ = finite_pairs(X, y)
         self.count_ = int(a.size)
         self.cov_ = _cov(a, b)
@@ -119,6 +120,7 @@ class RollingCovariance(MLBase):
         self.window = window
 
     def fit(self, X, y=None):  # type: ignore[override]
+        require_y(y)
         a, b, self.n_missing_ = finite_pairs(X, y)
         w = self.window
         if a.size < w:

@@ -23,7 +23,7 @@ from itertools import combinations
 import numpy as np
 
 from dense_armor._dtype import as_default_array, get_default_dtype
-from dense_armor.ml.base import MLBase
+from dense_armor.ml.base import MLBase, require_y
 
 __all__ = ["OneVsRestClassifier", "OneVsOneClassifier", "OutputCodeClassifier"]
 
@@ -48,6 +48,7 @@ class OneVsRestClassifier(MLBase):
         self.binary_factory = binary_factory
 
     def fit(self, X, y=None):  # type: ignore[override]
+        require_y(y)
         A = as_default_array(X)
         t = np.asarray(y)
         self.classes_ = np.unique(t)
@@ -86,6 +87,7 @@ class OneVsOneClassifier(MLBase):
         self.binary_factory = binary_factory
 
     def fit(self, X, y=None):  # type: ignore[override]
+        require_y(y)
         A = as_default_array(X)
         t = np.asarray(y)
         self.classes_ = np.unique(t)
@@ -145,6 +147,7 @@ class OutputCodeClassifier(MLBase):
         self.seed = seed
 
     def fit(self, X, y=None):  # type: ignore[override]
+        require_y(y)
         A = as_default_array(X)
         t = np.asarray(y)
         self.classes_ = np.unique(t)

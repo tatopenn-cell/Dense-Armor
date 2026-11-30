@@ -15,7 +15,7 @@ from __future__ import annotations
 import numpy as np
 
 from dense_armor._dtype import as_default_array, get_default_dtype
-from dense_armor.ml.base import MLBase
+from dense_armor.ml.base import MLBase, require_y
 
 __all__ = ["MultinomialNB", "BernoulliNB", "CategoricalNB", "ComplementNB"]
 
@@ -72,6 +72,7 @@ class MultinomialNB(_NB):
         self.class_prior = class_prior
 
     def fit(self, X, y=None):  # type: ignore[override]
+        require_y(y)
         A = as_default_array(X)
         t = np.asarray(y)
         self._prior(t)
@@ -107,6 +108,7 @@ class BernoulliNB(_NB):
         self.class_prior = class_prior
 
     def fit(self, X, y=None):  # type: ignore[override]
+        require_y(y)
         B = (as_default_array(X) > 0).astype(get_default_dtype())
         t = np.asarray(y)
         self._prior(t)
@@ -146,6 +148,7 @@ class CategoricalNB(_NB):
         self.class_prior = class_prior
 
     def fit(self, X, y=None):  # type: ignore[override]
+        require_y(y)
         A = np.asarray(X)
         t = np.asarray(y)
         self._prior(t)
@@ -203,6 +206,7 @@ class ComplementNB(_NB):
         self.norm = norm
 
     def fit(self, X, y=None):  # type: ignore[override]
+        require_y(y)
         A = as_default_array(X)
         t = np.asarray(y)
         self._prior(t)
