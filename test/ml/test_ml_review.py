@@ -10,7 +10,12 @@ Y2 = [0, 0, 1, 1]
 
 
 def _models():
-    from dense_armor.ml.bayes import BernoulliNB, CategoricalNB, ComplementNB, MultinomialNB
+    from dense_armor.ml.bayes import (
+        BernoulliNB,
+        CategoricalNB,
+        ComplementNB,
+        MultinomialNB,
+    )
     from dense_armor.ml.ensemble import (
         BaggingClassifier,
         BoostingClassifier,
@@ -19,7 +24,11 @@ def _models():
         VotingClassifier,
     )
     from dense_armor.ml.forest import ExtraTreesRegressor, RandomForestClassifier
-    from dense_armor.ml.linear import BayesianLinearRegression, LinearRegression, LogisticRegression
+    from dense_armor.ml.linear import (
+        BayesianLinearRegression,
+        LinearRegression,
+        LogisticRegression,
+    )
     from dense_armor.ml.neighbors import KNNClassifier, KNNRegressor
     from dense_armor.ml.tree import (
         BatchDecisionTreeClassifier,
@@ -85,7 +94,9 @@ def test_stacking_cv_is_checked():
     with pytest.raises(ValueError):
         StackingClassifier([KNNClassifier()], DecisionTreeClassifier(), cv=1)
     with pytest.raises(ValueError):
-        StackingClassifier([KNNClassifier()], DecisionTreeClassifier(), cv=9).fit(X2, Y2)
+        StackingClassifier([KNNClassifier()], DecisionTreeClassifier(), cv=9).fit(
+            X2, Y2
+        )
     with pytest.raises(ValueError):
         StackingClassifier([], DecisionTreeClassifier())
 
@@ -102,7 +113,9 @@ def test_ensemble_sizes_must_be_positive():
 def test_ewa_leaves_out_non_finite_rows_and_checks_eta():
     from dense_armor.ml.ensemble import ExponentiallyWeightedAverage
 
-    clean = ExponentiallyWeightedAverage(eta=1.0).fit([[1.0, 5.0], [3.0, 5.0]], [1.0, 3.0])
+    clean = ExponentiallyWeightedAverage(eta=1.0).fit(
+        [[1.0, 5.0], [3.0, 5.0]], [1.0, 3.0]
+    )
     dirty = ExponentiallyWeightedAverage(eta=1.0).fit(
         [[1.0, 5.0], [2.0, np.nan], [3.0, 5.0]], [1.0, 2.0, 3.0]
     )
@@ -112,7 +125,9 @@ def test_ewa_leaves_out_non_finite_rows_and_checks_eta():
         ExponentiallyWeightedAverage(eta=-1.0)
     with pytest.raises(ValueError):
         ExponentiallyWeightedAverage().fit([[np.nan, np.nan]], [1.0])
-    assert ExponentiallyWeightedAverage(eta=0.0).fit([[1.0, 5.0], [3.0, 5.0]], [1.0, 3.0]).weights_.tolist() == [0.5, 0.5]
+    assert ExponentiallyWeightedAverage(eta=0.0).fit(
+        [[1.0, 5.0], [3.0, 5.0]], [1.0, 3.0]
+    ).weights_.tolist() == [0.5, 0.5]
 
 
 @pytest.mark.parametrize("seed", range(40))
@@ -121,7 +136,9 @@ def test_output_code_columns_always_have_both_signs(seed):
     from dense_armor.ml.multiclass import OutputCodeClassifier
 
     X = [[0.0, 0.0], [0.0, 1.0], [5.0, 0.0], [5.0, 1.0]]
-    m = OutputCodeClassifier(lambda: LogisticRegression(l2=0.1), code_size=10, seed=seed).fit(X, [0, 0, 1, 1])
+    m = OutputCodeClassifier(
+        lambda: LogisticRegression(l2=0.1), code_size=10, seed=seed
+    ).fit(X, [0, 0, 1, 1])
     assert all(len(set(m.codes_[:, b])) == 2 for b in range(10))
 
 
@@ -151,14 +168,20 @@ def test_joint_mode_refuses_too_many_targets():
     from dense_armor.ml.linear import LogisticRegression
     from dense_armor.ml.multioutput import ProbabilisticClassifierChain
 
-    m = ProbabilisticClassifierChain(lambda: LogisticRegression(l2=0.1), order=list(range(17)))
+    m = ProbabilisticClassifierChain(
+        lambda: LogisticRegression(l2=0.1), order=list(range(17))
+    )
     m.order_ = list(range(17))
     with pytest.raises(ValueError):
         m.joint_proba(X2)
 
 
 def test_linear_parameters_are_checked_in_fit():
-    from dense_armor.ml.linear import BayesianLinearRegression, LinearRegression, LogisticRegression
+    from dense_armor.ml.linear import (
+        BayesianLinearRegression,
+        LinearRegression,
+        LogisticRegression,
+    )
 
     LinearRegression(l2=-1.0)
     with pytest.raises(ValueError):
@@ -170,7 +193,12 @@ def test_linear_parameters_are_checked_in_fit():
 
 
 def test_naive_bayes_smoothing_and_counts_are_checked():
-    from dense_armor.ml.bayes import BernoulliNB, CategoricalNB, ComplementNB, MultinomialNB
+    from dense_armor.ml.bayes import (
+        BernoulliNB,
+        CategoricalNB,
+        ComplementNB,
+        MultinomialNB,
+    )
 
     for cls in (MultinomialNB, BernoulliNB, ComplementNB):
         with pytest.raises(ValueError):
@@ -203,7 +231,11 @@ def test_multinomial_refuses_categories_outside_the_range():
         Multinomial(alpha=1.0, n_categories=3).fit([0, 5])
     with pytest.raises(ValueError):
         Multinomial(alpha=1.0, n_categories=3).fit([0, -1])
-    assert Multinomial(alpha=1.0, n_categories=3).fit([0, 2]).counts_.tolist() == [2.0, 1.0, 2.0]
+    assert Multinomial(alpha=1.0, n_categories=3).fit([0, 2]).counts_.tolist() == [
+        2.0,
+        1.0,
+        2.0,
+    ]
 
 
 def test_beta_and_gaussian_count_non_finite_values():
@@ -225,7 +257,9 @@ def _weighted_gini_split(x, y, w):
             if tot == 0:
                 g = float("inf")
                 break
-            g += tot * (1.0 - sum((w[part & (y == c)].sum() / tot) ** 2 for c in np.unique(y)))
+            g += tot * (
+                1.0 - sum((w[part & (y == c)].sum() / tot) ** 2 for c in np.unique(y))
+            )
         if g < best_g - 1e-12:
             best_g, best_thr = g, float((u[k] + u[k + 1]) / 2.0)
     return best_thr
@@ -241,7 +275,9 @@ def test_weighted_tree_splits_on_the_weighted_gini(seed):
     if len(np.unique(x)) < 3 or len(np.unique(y)) < 2:
         pytest.skip("degenerate draw")
     w = rng.exponential(size=14)
-    tree = DecisionTreeClassifier(max_depth=1).fit(x[:, None], y, sample_weight=w / w.sum())
+    tree = DecisionTreeClassifier(max_depth=1).fit(
+        x[:, None], y, sample_weight=w / w.sum()
+    )
     ref = _weighted_gini_split(x, y, w / w.sum())
     got = tree.tree_.get("threshold")
     if ref is None:
@@ -263,9 +299,18 @@ def test_equal_weights_do_not_change_the_tree():
 
 
 def test_tree_parameters_and_weights_are_checked():
-    from dense_armor.ml.tree import DecisionTreeClassifier, DecisionTreeRegressor, MondrianForestClassifier
+    from dense_armor.ml.tree import (
+        DecisionTreeClassifier,
+        DecisionTreeRegressor,
+        MondrianForestClassifier,
+    )
 
-    for kw in ({"splitter": "Random"}, {"max_features": 0}, {"min_samples_leaf": 0}, {"max_depth": -1}):
+    for kw in (
+        {"splitter": "Random"},
+        {"max_features": 0},
+        {"min_samples_leaf": 0},
+        {"max_depth": -1},
+    ):
         with pytest.raises(ValueError):
             DecisionTreeClassifier(**kw).fit(X2, Y2)
         with pytest.raises(ValueError):
@@ -296,7 +341,12 @@ def test_neighbours_forest_and_drift_parameters_are_checked():
 
 
 def test_windowed_scorers_skip_non_finite_values():
-    from dense_armor.ml.anomaly import ChauvenetScorer, HampelFilter, SigmaClipScorer, TukeyScorer
+    from dense_armor.ml.anomaly import (
+        ChauvenetScorer,
+        HampelFilter,
+        SigmaClipScorer,
+        TukeyScorer,
+    )
 
     x = [1.0, 1.0, np.nan, 1.0, 1.0, 10.0, 1.0, 1.0, 1.0, 1.0]
     for m in (HampelFilter(radius=3), TukeyScorer(radius=3), SigmaClipScorer(radius=3)):
@@ -319,7 +369,13 @@ def test_lof_needs_a_neighbour():
 
 
 def test_stats_parameters_are_checked():
-    from dense_armor.ml.stats import Autocorrelation, EWStats, RollingCovariance, RollingMedian, ShrinkageCovariance
+    from dense_armor.ml.stats import (
+        Autocorrelation,
+        EWStats,
+        RollingCovariance,
+        RollingMedian,
+        ShrinkageCovariance,
+    )
 
     with pytest.raises(ValueError):
         RollingCovariance(window=1).fit([1.0, 2.0], [1.0, 2.0])
@@ -338,13 +394,20 @@ def test_stats_parameters_are_checked():
 
 
 def test_preprocessing_parameters_are_checked():
-    from dense_armor.ml.preprocessing import JointDerivatives, RobustScaler, TextVectorizer, TFIDF
+    from dense_armor.ml.preprocessing import (
+        TFIDF,
+        JointDerivatives,
+        RobustScaler,
+        TextVectorizer,
+    )
 
     with pytest.raises(ValueError):
         RobustScaler(window=0).fit([[1.0], [2.0]])
     for order in (0, 4):
         with pytest.raises(ValueError):
-            JointDerivatives(order=order).fit([[0.0], [1.0], [2.0], [3.0], [4.0]], [0.0, 1.0, 2.0, 3.0, 4.0])
+            JointDerivatives(order=order).fit(
+                [[0.0], [1.0], [2.0], [3.0], [4.0]], [0.0, 1.0, 2.0, 3.0, 4.0]
+            )
     with pytest.raises(ValueError):
         TFIDF(norm="l1").fit([["a"]])
     with pytest.raises(ValueError):
