@@ -59,19 +59,13 @@ print(m.codes_.shape)
 
 ### References
 
-Rifkin, R., Klautau, A. (2004). In defense of one-vs-all classification:
-        one binary problem per class (not in the folder, bibliographic only).
-    Furnkranz, J. (2002). Round robin classification, JMLR 2: one binary problem
-        per pair of classes, decided by votes (not in the folder,
-        bibliographic only).
-    Dietterich, T. G., Bakiri, G. (1995). Solving multiclass learning problems
-        via error-correcting output codes, JAIR 2: a codeword per class and the
-        closest codeword in Hamming distance (not in the folder, bibliographic
-        only).
+- Rifkin, R., Klautau, A. (2004). In defense of one-vs-all classification: one binary problem per class (not in the folder, bibliographic only).
+- Furnkranz, J. (2002). Round robin classification, JMLR 2: one binary problem per pair of classes, decided by votes (not in the folder, bibliographic only).
+- Dietterich, T. G., Bakiri, G. (1995). Solving multiclass learning problems via error-correcting output codes, JAIR 2: a codeword per class and the closest codeword in Hamming distance (not in the folder, bibliographic only).
 
 ### Choices stated explicitly
 
-The class of a sketch is the exact value the sketch approximates, and the class of a statistic is the textbook formula on the whole array: both are `our choice`, because the references name no other batch algorithm.
+- `OutputCodeClassifier` draws every column of the code matrix again until it has both signs. Two classes can still get the same codeword. It needs at least two classes.
 
 ### Development diary
 

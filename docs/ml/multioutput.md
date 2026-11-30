@@ -96,17 +96,14 @@ print(m.predict([[0.0], [3.0]]).tolist())
 
 ### References
 
-Spyromitros-Xioufis, E. et al. (2016). Multi-target regression via input
-        space expansion, Section 2 (not in the folder, bibliographic only).
-    Read, J. et al. (2009). Classifier chains for multi-label classification
-        (not in the folder, bibliographic only).
-    Dembczynski, K., Cheng, W., Hullermeier, E. (2010). Bayes optimal
-        multilabel classification via probabilistic classifier chains, Eq. (10)
-        to (12) (not in the folder, bibliographic only).
+- Spyromitros-Xioufis, E. et al. (2016). Multi-target regression via input space expansion, Section 2 (not in the folder, bibliographic only).
+- Read, J. et al. (2009). Classifier chains for multi-label classification (not in the folder, bibliographic only).
+- Dembczynski, K., Cheng, W., Hullermeier, E. (2010). Bayes optimal multilabel classification via probabilistic classifier chains, Eq. (10) to (12) (not in the folder, bibliographic only).
 
 ### Choices stated explicitly
 
-The class of a sketch is the exact value the sketch approximates, and the class of a statistic is the textbook formula on the whole array: both are `our choice`, because the references name no other batch algorithm.
+- `order` must be a permutation of the target columns.
+- `ProbabilisticClassifierChain` tries all `2^m` label vectors and refuses more than 16 targets.
 
 ### Development diary
 

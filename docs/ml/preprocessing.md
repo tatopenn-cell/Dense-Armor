@@ -194,23 +194,17 @@ print(v.vocabulary_)
 
 ### References
 
-Standardisation, min-max scaling, variance threshold, correlation
-    ranking and finite differences are textbook definitions.
-    Silajev (2026), TF-IDF and BM25 as exact KL divergences, section 1:
-        `tf = count / length` and `idf = ln(N / DF)`, or
-        `ln(1 + N / DF)` when smoothed (not in the folder,
-        bibliographic only).
-    Weinberger, K. et al. (2009). Feature hashing for large scale multitask
-        learning, Theorem 3: the signed hashing trick (not in the folder,
-        bibliographic only).
-    Malialis, K. et al. (2022). Queue-based resampling for online class
-        imbalance learning: a sequential method over a stream, so
-        `QueueResampler` is declared in `STOPPED` (not in the folder,
-        bibliographic only).
+- Standardisation, min-max scaling, variance threshold, correlation
+- ranking and finite differences are textbook definitions.
+- Silajev (2026), TF-IDF and BM25 as exact KL divergences, section 1: `tf = count / length` and `idf = ln(N / DF)`, or `ln(1 + N / DF)` when smoothed (not in the folder, bibliographic only).
+- Weinberger, K. et al. (2009). Feature hashing for large scale multitask learning, Theorem 3: the signed hashing trick (not in the folder, bibliographic only).
+- Malialis, K. et al. (2022). Queue-based resampling for online class imbalance learning: a sequential method over a stream, so `QueueResampler` is declared in `STOPPED` (not in the folder, bibliographic only).
 
 ### Choices stated explicitly
 
-The class of a sketch is the exact value the sketch approximates, and the class of a statistic is the textbook formula on the whole array: both are `our choice`, because the references name no other batch algorithm.
+- `RobustScaler` uses the last `window` rows; `window` is at least 1.
+- `TextVectorizer` leaves out the documents that are not strings and counts them in `n_missing_`. `norm` is `None` or `"l2"` here and in `TFIDF`.
+- `JointDerivatives` solves the Vandermonde system of the last `order + 1` samples, with `order` 1, 2 or 3.
 
 ### Development diary
 

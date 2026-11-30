@@ -87,22 +87,14 @@ print(RandomProjection(k=3, seed=0).fit(X).transform(X).shape)
 
 ### References
 
-Horn, B. K., Schunck, B. G. (1981). Determining optical flow. Artificial
-        Intelligence 17(1-3), 185-203: the energy and its Euler-Lagrange
-        equations (not in the folder, bibliographic only).
-    Ziani (2025). Methods to a Multiresolution Horn-Schunck. arXiv:2511.16535,
-        equations 6, 7, 8: the Jacobi iteration (not in the folder,
-        bibliographic only).
-    Johnson, W. B., Lindenstrauss, J. (1984) and Ghojogh et al. (2021), section
-        2.2: the Gaussian matrix with variance 1/k (not in the folder,
-        bibliographic only).
-    Balsubramani, A., Dasgupta, S., Freund, Y. (2013). The fast convergence of
-        incremental PCA, NIPS: the target of the rule is the top eigenvector of
-        the covariance (not in the folder, bibliographic only).
+- Horn, B. K., Schunck, B. G. (1981). Determining optical flow. Artificial Intelligence 17(1-3), 185-203: the energy and its Euler-Lagrange equations (not in the folder, bibliographic only).
+- Ziani (2025). Methods to a Multiresolution Horn-Schunck. arXiv:2511.16535, equations 6, 7, 8: the Jacobi iteration (not in the folder, bibliographic only).
+- Johnson, W. B., Lindenstrauss, J. (1984) and Ghojogh et al. (2021), section 2.2: the Gaussian matrix with variance 1/k (not in the folder, bibliographic only).
+- Balsubramani, A., Dasgupta, S., Freund, Y. (2013). The fast convergence of incremental PCA, NIPS: the target of the rule is the top eigenvector of the covariance (not in the folder, bibliographic only).
 
 ### Choices stated explicitly
 
-The class of a sketch is the exact value the sketch approximates, and the class of a statistic is the textbook formula on the whole array: both are `our choice`, because the references name no other batch algorithm.
+- The energy of `DenseFlow` weights the smoothness by `alpha^2`, as its update does.
 
 ### Development diary
 

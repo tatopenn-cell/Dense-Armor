@@ -94,22 +94,17 @@ print(m.predict([[0.15], [1.15]]).tolist())
 
 ### References
 
-Breiman, L. (1996). Bagging predictors, Machine Learning 24(2): bootstrap
-        samples and the mean of the models (not in the folder, bibliographic
-        only).
-    Freund, Y., Schapire, R. E. (1997). A decision-theoretic generalization of
-        on-line learning and an application to boosting, JCSS 55(1): the
-        Hedge weights `exp(-eta L)` and AdaBoost (not in the folder,
-        bibliographic only). Zhu, J. et al. (2009). Multi-class AdaBoost
-        (SAMME) for the multiclass weights (not in the folder, bibliographic
-        only).
-    Wolpert, D. H. (1992). Stacked generalization, Neural Networks 5(2): a
-        meta-model on out-of-fold predictions (not in the folder,
-        bibliographic only).
+- Breiman, L. (1996). Bagging predictors, Machine Learning 24(2): bootstrap samples and the mean of the models (not in the folder, bibliographic only).
+- Freund, Y., Schapire, R. E. (1997). A decision-theoretic generalization of on-line learning and an application to boosting, JCSS 55(1): the Hedge weights `exp(-eta L)` and AdaBoost (not in the folder, bibliographic only).
+- Zhu, J. et al. (2009). Multi-class AdaBoost (SAMME) for the multiclass weights (not in the folder, bibliographic only).
+- Wolpert, D. H. (1992). Stacked generalization, Neural Networks 5(2): a meta-model on out-of-fold predictions (not in the folder, bibliographic only).
 
 ### Choices stated explicitly
 
-The class of a sketch is the exact value the sketch approximates, and the class of a statistic is the textbook formula on the whole array: both are `our choice`, because the references name no other batch algorithm.
+- Row `i` of `StackingClassifier` goes to fold `i mod cv`: the split does not shuffle, so it is the same on every run. `cv` is between 2 and the number of rows.
+- `VotingClassifier` needs one finite weight at or above zero per model, not all zero.
+- `ExponentiallyWeightedAverage` leaves out the rows with a non-finite prediction or target and counts them in `n_missing_`.
+- The `seed` of `BoostingClassifier` is kept for the interface and is not used.
 
 ### Development diary
 

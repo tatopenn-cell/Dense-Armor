@@ -85,21 +85,14 @@ print(m.predict([[0.05], [1.05]]).round().tolist())
 
 ### References
 
-Breiman, L., Friedman, J., Olshen, R., Stone, C. (1984). Classification and
-        Regression Trees, Wadsworth, chapter 2: the gini impurity and the
-        recursive binary splitting (not in the folder, bibliographic only).
-    Lakshminarayanan, B., Roy, D. M., Teh, Y. W. (2014). Mondrian forests:
-        efficient online random forests, NIPS, section 2, Algorithms 1 and 2
-        (`SampleMondrianTree` and `SampleMondrianBlock`, page 4).
-    Lakshminarayanan, B., Roy, D. M., Teh, Y. W. (2016). Mondrian forests for
-        large-scale regression when uncertainty matters, AISTATS, Algorithm 5 and
-        eq. 3: the prediction as a mixture over the nodes of the path, as the
-        docstring of the online class writes it (not in the folder,
-        bibliographic only).
+- Breiman, L., Friedman, J., Olshen, R., Stone, C. (1984). Classification and Regression Trees, Wadsworth, chapter 2: the gini impurity and the recursive binary splitting (not in the folder, bibliographic only).
+- Lakshminarayanan, B., Roy, D. M., Teh, Y. W. (2014). Mondrian forests: efficient online random forests, NIPS, section 2, Algorithms 1 and 2 (`SampleMondrianTree` and `SampleMondrianBlock`, page 4).
+- Lakshminarayanan, B., Roy, D. M., Teh, Y. W. (2016). Mondrian forests for large-scale regression when uncertainty matters, AISTATS, Algorithm 5 and eq. 3: the prediction as a mixture over the nodes of the path, as the docstring of the online class writes it (not in the folder, bibliographic only).
 
 ### Choices stated explicitly
 
-The class of a sketch is the exact value the sketch approximates, and the class of a statistic is the textbook formula on the whole array: both are `our choice`, because the references name no other batch algorithm.
+- With `sample_weight` the Gini decrease is computed on the weights, rescaled to a mean of 1, so the stopping threshold does not depend on their scale.
+- `splitter` is `"best"` or `"random"`; `max_features`, `min_samples_leaf` and `max_depth` are checked in `fit`.
 
 ### Development diary
 

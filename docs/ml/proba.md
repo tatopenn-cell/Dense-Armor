@@ -53,15 +53,15 @@ print(d.counts_.tolist(), d.pmf(0))
 
 ### References
 
-Murphy, K. P. (2007). Conjugate Bayesian analysis of the Gaussian
-        distribution (not in the folder, bibliographic only).
-    The Beta posterior of a Bernoulli sample and the Dirichlet posterior of a
-        categorical sample are textbook conjugate pairs: the prior counts plus
-        the observed counts.
+- Murphy, K. P. (2007). Conjugate Bayesian analysis of the Gaussian distribution (not in the folder, bibliographic only).
+- The Beta posterior of a Bernoulli sample and the Dirichlet posterior of a categorical sample are textbook conjugate pairs: the prior counts plus the observed counts.
 
 ### Choices stated explicitly
 
-The class of a sketch is the exact value the sketch approximates, and the class of a statistic is the textbook formula on the whole array: both are `our choice`, because the references name no other batch algorithm.
+- `Beta` and `Gaussian` leave out non-finite values and count them in `n_missing_`.
+- `Gaussian.pdf` and `cdf` use the maximum-likelihood variance `m2 / n`, while `var_` and `sample` use `n - 1`.
+- `Multinomial` refuses a category outside `0 .. n_categories - 1`.
+- `Beta.pdf` at 0 and 1 is the limit of the density: 0, `b` or `a`, or infinity.
 
 ### Development diary
 

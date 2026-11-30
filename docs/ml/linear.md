@@ -53,16 +53,14 @@ print(round(float(m.predict([[3.0]])[0]), 3))
 
 ### References
 
-Bishop, C. M. (2006). Pattern Recognition and Machine Learning, Eq. (3.50)
-        to (3.53), pages 153-154: the posterior of the weights of a Bayesian
-        linear regression with a Gaussian prior (not in the folder,
-        bibliographic only).
-    Ridge regression and logistic regression by Newton steps (iteratively
-        reweighted least squares) are textbook definitions.
+- Bishop, C. M. (2006). Pattern Recognition and Machine Learning, Eq. (3.50) to (3.53), pages 153-154: the posterior of the weights of a Bayesian linear regression with a Gaussian prior (not in the folder, bibliographic only).
+- Ridge regression and logistic regression by Newton steps (iteratively reweighted least squares) are textbook definitions.
 
 ### Choices stated explicitly
 
-The class of a sketch is the exact value the sketch approximates, and the class of a statistic is the textbook formula on the whole array: both are `our choice`, because the references name no other batch algorithm.
+- `LinearRegression` penalises the intercept as well, as the loss of the online model does.
+- `LogisticRegression` reads `y` as the numbers 0 and 1; any other value is not a class and gives a fit without meaning.
+- The parameters `l2`, `max_iter`, `alpha` and `beta` are checked in `fit`, not in `__init__`, as scikit-learn asks.
 
 ### Development diary
 
