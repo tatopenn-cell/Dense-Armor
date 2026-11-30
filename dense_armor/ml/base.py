@@ -40,10 +40,10 @@ def require_y(y) -> None:
         >>> require_y(None)
         Traceback (most recent call last):
         ...
-        ValueError: this class needs a target: fit(X, y)
+        ValueError: this class requires y to be passed, but the target y is None
     """
     if y is None:
-        raise ValueError("this class needs a target: fit(X, y)")
+        raise ValueError("this class requires y to be passed, but the target y is None")
 
 
 def finite(x) -> tuple[np.ndarray, int]:

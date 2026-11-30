@@ -122,14 +122,17 @@ class OutputCodeClassifier(MLBase):
 
     Every class gets a random codeword of ``code_size`` bits (+1 or -1) and one
     classifier is trained per bit; a row goes to the class whose codeword is
-    closest in Hamming distance to the predicted bits. The code design (random bits,
-    redrawn until every column has both signs) is our choice: Dietterich and Bakiri
+    closest in Hamming distance to the predicted bits. The code design (random bits;
+    a column with one sign only is drawn again) is our choice: Dietterich and Bakiri
     (Section 2) also separate the rows of the code matrix.
 
     Args:
         binary_factory: callable returning a fresh binary classifier.
-        code_size: number of bits, i.e. of binary classifiers.
+        code_size: number of bits, i.e. of binary classifiers, at least 1.
         seed: seed of the code matrix.
+
+    Raises:
+        ValueError: if ``code_size`` is below 1, or the table has fewer than two classes.
 
     Example:
         >>> from dense_armor.ml.linear import LogisticRegression
@@ -142,6 +145,8 @@ class OutputCodeClassifier(MLBase):
     def __init__(
         self, binary_factory: Callable, code_size: int = 6, seed: int = 0
     ) -> None:
+        if code_size < 1:
+            raise ValueError(f"code_size must be >= 1, got {code_size}")
         self.binary_factory = binary_factory
         self.code_size = code_size
         self.seed = seed
@@ -152,11 +157,15 @@ class OutputCodeClassifier(MLBase):
         t = np.asarray(y)
         self.classes_ = np.unique(t)
         k = len(self.classes_)
+        if k < 2:
+            raise ValueError("the table needs at least two classes")
         rng = np.random.default_rng(self.seed)
-        for _ in range(1000):
-            codes = rng.choice([-1, 1], size=(k, self.code_size))
-            if all(len(set(codes[:, b])) == 2 for b in range(self.code_size)):
-                break
+        codes = np.empty((k, self.code_size), dtype=int)
+        for b in range(self.code_size):
+            col = rng.choice([-1, 1], size=k)
+            while len(set(col.tolist())) < 2:
+                col = rng.choice([-1, 1], size=k)
+            codes[:, b] = col
         self.codes_ = codes
         self.estimators_ = []
         for b in range(self.code_size):

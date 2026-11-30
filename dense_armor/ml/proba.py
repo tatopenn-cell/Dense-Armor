@@ -14,14 +14,14 @@ import math
 
 import numpy as np
 
-from dense_armor._dtype import as_default_array
-from dense_armor.ml.base import MLBase
+from dense_armor.ml.base import MLBase, finite
 
 __all__ = ["Beta", "Gaussian", "Multinomial"]
 
-
 class Beta(MLBase):
     """Beta posterior of a Bernoulli sample: ``a + successes``, ``b + failures``.
+
+    A non-finite value is left out and counted in ``n_missing_``.
 
     Args:
         a: prior first parameter, strictly positive.
@@ -40,7 +40,7 @@ class Beta(MLBase):
         self.b = b
 
     def fit(self, X, y=None):  # type: ignore[override]
-        x = np.asarray(X, dtype=float).ravel()
+        x, self.n_missing_ = finite(X)
         self.a_ = float(self.a + np.sum(x > 0))
         self.b_ = float(self.b + np.sum(x <= 0))
         return self
@@ -61,30 +61,29 @@ class Beta(MLBase):
         return self.mean()
 
     def pdf(self, x: float) -> float:
-        """Density at ``x`` in ``[0, 1]``."""
+        """Density at ``x`` in ``[0, 1]``; at 0 and 1 the limit of the density (0, ``b`` or ``a``, or infinity)."""
         if not 0.0 <= x <= 1.0:
             return 0.0
         lb = (
             math.lgamma(self.a_ + self.b_) - math.lgamma(self.a_) - math.lgamma(self.b_)
         )
-        return (
-            math.exp(
-                lb + (self.a_ - 1.0) * math.log(x) + (self.b_ - 1.0) * math.log1p(-x)
-            )
-            if 0.0 < x < 1.0
-            else 0.0
+        if x == 0.0:
+            return 0.0 if self.a_ > 1 else (math.exp(lb) if self.a_ == 1 else math.inf)
+        if x == 1.0:
+            return 0.0 if self.b_ > 1 else (math.exp(lb) if self.b_ == 1 else math.inf)
+        return math.exp(
+            lb + (self.a_ - 1.0) * math.log(x) + (self.b_ - 1.0) * math.log1p(-x)
         )
 
     def sample(self, n: int, seed: int = 0) -> np.ndarray:
         """``n`` draws."""
         return np.random.default_rng(seed).beta(self.a_, self.b_, size=n)
 
-
 class Gaussian(MLBase):
     """Gaussian of a sample: the mean and the variance (``n - 1``), pooled with a prior of weight ``n``.
 
     The prior counts as ``n`` observations with mean ``mean`` and variance ``var``
-    (``n = 0`` ignores it); the pooled mean and variance combine the two groups. The
+    (``n = 0`` ignores it); a non-finite value is left out and counted in ``n_missing_``; the pooled mean and variance combine the two groups. The
     pooling is our derivation (the parallel combination of Chan et al. 1979), not an
     equation of the reference.
 
@@ -107,7 +106,7 @@ class Gaussian(MLBase):
         self.n = n
 
     def fit(self, X, y=None):  # type: ignore[override]
-        x = as_default_array(X).ravel()
+        x, self.n_missing_ = finite(X)
         m = x.size
         if m == 0:
             self.n_, self.mean_, self.var_ = (
@@ -160,11 +159,10 @@ class Gaussian(MLBase):
         return 0.5 * (1.0 + math.erf((x - self.mean_) / math.sqrt(2.0 * v)))
 
     def sample(self, n: int, seed: int = 0) -> np.ndarray:
-        """``n`` draws."""
+        """``n`` draws from the normal with ``mean_`` and the ``n - 1`` variance ``var_`` (``pdf`` and ``cdf`` use ``m2 / n``)."""
         return np.random.default_rng(seed).normal(
             self.mean_, math.sqrt(self.var_), size=n
         )
-
 
 class Multinomial(MLBase):
     """Dirichlet posterior of a categorical sample: the prior counts plus the observed counts.
@@ -189,6 +187,8 @@ class Multinomial(MLBase):
         if np.any(a <= 0):
             raise ValueError("every prior count must be strictly positive")
         x = np.asarray(X, dtype=int).ravel()
+        if x.size and (x.min() < 0 or x.max() >= a.size):
+            raise ValueError(f"every category must be in 0..{a.size - 1}")
         self.counts_ = a + np.bincount(x, minlength=a.size)[: a.size]
         return self
 
