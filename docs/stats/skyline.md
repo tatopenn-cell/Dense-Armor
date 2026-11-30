@@ -22,13 +22,13 @@ The class answers this question for a stream of points, one at a time, with a wi
 
 A point `p` dominates a point `q` when `p` is at least as good as `q` on every dimension and strictly better on at least one. Ties (equal on every dimension) are not dominance: neither point wins. The skyline is the set of points of the window that no other point of the window dominates.
 
-Börzsönyi, Kossmann and Stocker gave this definition in 2001 (Section 2, page 2), and Tao and Papadias extended it to a sliding window in 2006 (Section 3, page 3). In Skyline, "better" means smaller on every dimension. To have larger-is-better, negate the inputs.
+Börzsönyi, Kossmann and Stocker gave this definition in 2001 (Section 1, page 1, and Section 2, page 2), and Tao and Papadias extended it to a sliding window in 2006 (Section 3, page 3 of the PDF). In Skyline, "better" means smaller on every dimension. To have larger-is-better, negate the inputs.
 
 ## 2. One point at a time
 
-The class stores the points in a deque with a maximum length. When a new point arrives and the window is already full, the oldest leaves first. Then `skyline()` recomputes the non-dominated set with the block nested loops algorithm (Börzsönyi et al. 2001, Section 3.3, page 4): for each point, compare against every other point of the window; if no other point dominates it, keep it.
+The class stores the points in a deque with a maximum length. When a new point arrives and the window is already full, the oldest leaves first. `update` only moves the window. `skyline()` computes the non-dominated set of the window by the naive nested loops that Börzsönyi et al. (2001, Section 3.3, page 4) describe before their block-nested-loops algorithm: for each point, compare against every other point of the window; if no other point dominates it, keep it.
 
-The recomputation is O(W^2) per update, where W is the window size. The paper also gives an incremental algorithm (Tao and Papadias 2006), which is not implemented here: the module docstring says so explicitly, and the choice is restated in Details.
+`update` costs the same for any window, about 15 µs. `skyline()` costs O(W^2) comparisons at each call, where W is the window size: 0.17 ms at W = 10, 5.5 ms at W = 100 and 153 ms at W = 1000 (medians, see Measured cost). Tao and Papadias (2006) give incremental methods (Sections 3.1 and 3.2), which are not implemented here, and neither is the block-nested-loops algorithm: the choice is stated in Details.
 
 ```python
 from dense_armor.core.signals.stats.skyline import Skyline
@@ -103,17 +103,27 @@ The class has no classifier and no regressor: it is a summary structure. Feed it
 
 ### References
 
-- Börzsönyi, S., Kossmann, D., Stocker, K. (2001). *The Skyline Operator.* In ICDE 2001. Section 2, page 2 (dominance); Section 3.3, page 4 (block nested loops).
-- Tao, Y., Papadias, D. (2006). *Maintaining Sliding Window Skylines on Data Streams.* In ICDE 2006. Section 3, page 3 (sliding window maintenance).
+- Börzsönyi, S., Kossmann, D., Stocker, K. (2001). *The Skyline Operator.* In ICDE 2001. Section 1, page 1, and Section 2, page 2 (dominance); Section 3.3, page 4 (the naive nested loops).
+- Tao, Y., Papadias, D. (2006). *Maintaining Sliding Window Skylines on Data Streams.* IEEE Transactions on Knowledge and Data Engineering 18(3), 377-391. Section 3, page 3 of the PDF (sliding window maintenance).
 
 
 ### Choices stated explicitly
 
-- The recomputation is O(W^2) per update, from the block nested loops algorithm (Börzsönyi et al. 2001, Section 3.3, page 4). The paper also gives an incremental algorithm for windows (Tao and Papadias 2006), which is not implemented. The module docstring says so explicitly and gives the reason: W is small in the tests, and the naive algorithm is easy to verify against the direct definition.
+- `skyline()` compares every point with every other point: O(W^2) comparisons at each call, and nothing at `update`. The block-nested-loops algorithm (Börzsönyi et al. 2001, Section 3.3.1, page 5) and the incremental methods for windows (Tao and Papadias 2006, Sections 3.1 and 3.2) are not implemented, because W is small in the tests and the naive algorithm is easy to verify against the direct definition.
 - Better means smaller on every dimension. To use larger-is-better, negate the inputs. This is a convention, not a parameter.
 - Points that do not fit (missing dimension, not a dict, NaN, inf) are counted in `n_missing` and dropped, never raised. This is the same convention as the rest of the library.
-- The class exposes `budget_s = 1.5e-2` and `memory_class = O(window * dims)` as class attributes, so that a pipeline that runs it can check that the budget fits the loop.
+- The class exposes `budget_s = 1e-2` and `memory_class = "O(window)"` as class attributes, so that a pipeline that runs it can check that the budget fits the loop. The budget is for the default window of 10: ten times the p99 of `update` plus `skyline()` measured by `benchmarks/skyline_cost.py` (0.5 ms, so 5 ms), rounded up to 10 ms. It does not hold for a large window, because `skyline()` grows with W^2. The memory is the W points of the window, each with the same number of dimensions.
 
 ### Measured cost
 
-The benchmark `benchmarks/facto_quality.py` contains `check_skyline_equals_bruteforce`: it runs `Skyline(window=10)` on 50 random points and compares the result with a brute-force computation of the skyline. The check passes on every point. The measured time per update is not recorded on this page; the class attribute `budget_s = 1.5e-2` is the number the code declares for the check of the budget.
+The script `benchmarks/skyline_cost.py` times `update` and `skyline()` on 2 dimensions, one run on one machine:
+
+| Window W | `update` median | `update` p99 | `skyline()` median | `skyline()` p99 |
+|---|---|---|---|---|
+| 10 | 15.5 us | 29.9 us | 0.172 ms | 0.478 ms |
+| 100 | 15.0 us | 27.0 us | 5.549 ms | 15.041 ms |
+| 1000 | 15.0 us | 25.3 us | 152.519 ms | (3 calls) |
+
+`update` does not depend on W. `skyline()` makes at most W^2 comparisons, which is a factor of 100 for a window ten times larger; measured, it costs about 30 times more (0.172 ms, 5.549 ms, 152.519 ms). The p99 of `skyline()` at W = 1000 is not given: it comes from 3 calls.
+
+The benchmark `benchmarks/facto_quality.py` contains `check_skybrute`: it runs `Skyline(window=10)` on 50 random points rounded to one decimal, so that equal points occur, and compares the result after every point with `sweep_skyline_2d`, a sorted sweep that does not compare pairs, so it is not the same computation as the class. The check returns `all_equal: True`.

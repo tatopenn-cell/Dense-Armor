@@ -104,30 +104,34 @@ def check_sdft_equals_fft(n=8, n_samples=200):
     return {"max_abs_diff": max_diff, "n_samples": n_samples, "n": n}
 
 
-def check_skyline_equals_bruteforce(n_points=50, window=10):
+def sweep_skyline_2d(points):
+    """Skyline of 2-D points by a sorted sweep, a different algorithm from the pairwise comparison of ``Skyline``.
+
+    Sorted by (x, y), a group of equal points is dominated exactly when an earlier group has a y not above its own;
+    equal points do not dominate each other.
+    """
+    order = sorted(range(len(points)), key=lambda i: (points[i][0], points[i][1]))
+    keep, best_y, k = [], float("inf"), 0
+    while k < len(order):
+        g = k
+        while g < len(order) and tuple(points[order[g]]) == tuple(points[order[k]]):
+            g += 1
+        if best_y > points[order[k]][1]:
+            keep.extend(order[k:g])
+        best_y = min(best_y, points[order[k]][1])
+        k = g
+    return keep
+
+
+def check_skybrute(n_points=50, window=10):
     rng = np.random.default_rng(2)
-    pts = rng.normal(size=(n_points, 2))
+    pts = np.round(rng.normal(size=(n_points, 2)), 1)
     s = Skyline(window=window)
     all_equal = True
     for p in pts:
         _ = s.update({"x": float(p[0]), "y": float(p[1])})
-
-        def brute(points):
-            keep = []
-            for i, q in enumerate(points):
-                dominated = False
-                for j, r in enumerate(points):
-                    if i == j:
-                        continue
-                    if np.all(r <= q) and np.any(r < q):
-                        dominated = True
-                        break
-                if not dominated:
-                    keep.append(i)
-            return keep
-
         got = sorted(s.skyline())
-        exp = sorted(brute(list(s._buffer)))
+        exp = sorted(sweep_skyline_2d([tuple(q) for q in s.buffer_]))
         all_equal = all_equal and got == exp
     return {"all_equal": all_equal, "n_points": n_points, "window": window}
 
@@ -314,7 +318,7 @@ def main():
     print(f"  max_abs_diff = {sdft_check['max_abs_diff']:.3e}", flush=True)
 
     print("check skyline == brute force ...", flush=True)
-    sky_check = check_skyline_equals_bruteforce()
+    sky_check = check_skybrute()
     print(f"  all_equal = {sky_check['all_equal']}", flush=True)
 
     print("check recovery on planted low-rank matrix ...", flush=True)

@@ -2,22 +2,25 @@
 
 Two definitions are used:
 
-- dominance (Börzsönyi et al. 2001, Section 2, page 2): a point `p`
-  dominates `q`, written `p << q`, if `p[d] <= q[d]` for every dimension
-  `d` and `p[d] < q[d]` for at least one dimension. Ties are not
-  dominance.
+- dominance (Börzsönyi et al. 2001, Section 1, page 1, with the formal
+  conditions of Section 2, page 2): a point `p` dominates `q`, written
+  `p << q`, if `p[d] <= q[d]` for every dimension `d` and `p[d] < q[d]`
+  for at least one dimension. Ties are not dominance.
 - skyline: the set of points of the window not dominated by any other
   point of the window.
 
 The window maintenance is the one of Tao and Papadias (2006, Section 3,
-page 3): when a new point arrives and the window is full, the oldest
-point leaves and the new point enters; the skyline is recomputed on the
-new window with the block nested loops (BNL) algorithm of Börzsönyi et
-al. (2001, Section 3.3, page 4). The naive recomputation is O(W^2) per
-update for a window of size W; the paper also gives an incremental
-algorithm, which is not implemented here, my choice, because W is small
-in the test and the naive algorithm is easy to verify against the direct
-definition.
+page 3 of the PDF): when a new point arrives and the window is full, the
+oldest point leaves and the new point enters. ``update`` costs O(1): it
+only moves the window. ``skyline()`` computes the skyline of the current
+window by comparing every point with every other point, the naive nested
+loops that Börzsönyi et al. (2001, Section 3.3, page 4) describe before
+their block-nested-loops algorithm; it costs O(W^2) comparisons for a
+window of size W, at each call. The block-nested-loops algorithm
+(Section 3.3.1, page 5) and the incremental methods of Tao and Papadias
+(Sections 3.1 and 3.2, pages 3 and 4) are not implemented, because W is
+small in the tests and the naive algorithm is easy to verify against the
+direct definition.
 """
 
 from collections import deque
@@ -77,28 +80,44 @@ class Skyline(Root):
 
     References:
         Börzsönyi, S., Kossmann, D., Stocker, K. (2001). The Skyline
-        Operator. In ICDE 2001. Section 2 page 2 (dominance),
-        Section 3.3 page 4 (block nested loops).
+        Operator. In ICDE 2001. Section 1 page 1 and Section 2 page 2
+        (dominance), Section 3.3 page 4 (the naive nested loops).
         Tao, Y., Papadias, D. (2006). Maintaining Sliding Window
-        Skylines. In ICDE 2006. Section 3 page 3 (sliding window
-        maintenance).
+        Skylines on Data Streams. IEEE Transactions on Knowledge and
+        Data Engineering 18(3), 377-391. Section 3 page 3 of the PDF
+        (sliding window maintenance).
     """
 
-    budget_s: float = 1.5e-2
-    memory_class: str = "O(window * dims)"
+    budget_s: float = 1e-2
+    memory_class: str = "O(window)"
 
     def __init__(self, window: int = 10, dims: Sequence[str] | None = None) -> None:
         if window < 1:
             raise ValueError(f"window must be >= 1, got {window}")
         self.window = int(window)
         self.dims = list(dims) if dims is not None else None
-        self._buffer: deque = deque(maxlen=self.window)
+        self.dims_: list[str] | None = None
+        self.buffer_: deque = deque(maxlen=self.window)
         self.n_seen_: int = 0
         self.n_missing_: int = 0
 
     @property
     def n_missing(self) -> int:
         return self.n_missing_
+
+    def set_params(self, **params: Any) -> "Skyline":
+        """Set hyper-parameters; a new ``window`` resizes the window, a new ``dims`` empties it."""
+        if "window" in params and int(params["window"]) < 1:
+            raise ValueError(f"window must be >= 1, got {params['window']}")
+        super().set_params(**params)
+        if "window" in params:
+            self.window = int(self.window)
+            self.buffer_ = deque(self.buffer_, maxlen=self.window)
+        if "dims" in params:
+            self.dims = list(self.dims) if self.dims is not None else None
+            self.dims_ = None
+            self.buffer_.clear()
+        return self
 
     def _as_point(self, p: Any) -> np.ndarray | None:
         if isinstance(p, dict):
@@ -109,14 +128,17 @@ class Skyline(Root):
                 d = to_dict()
             else:
                 return None
-        if self.dims is None:
-            self.dims = sorted(d)
+        keys = self.dims if self.dims is not None else self.dims_
+        if keys is None:
+            keys = sorted(d)
         try:
-            arr = as_default_array([float(d[k]) for k in self.dims])
+            arr = as_default_array([float(d[k]) for k in keys])
         except (KeyError, TypeError, ValueError):
             return None
         if not np.all(np.isfinite(arr)):
             return None
+        if self.dims is None and self.dims_ is None:
+            self.dims_ = keys
         return arr
 
     def update(self, point: Any) -> "Skyline":
@@ -125,7 +147,7 @@ class Skyline(Root):
         if p is None:
             self.n_missing_ += 1
             return self
-        self._buffer.append(p)
+        self.buffer_.append(p)
         self.n_seen_ += 1
         return self
 
@@ -141,9 +163,9 @@ class Skyline(Root):
         The indices refer to the position of the point in the current
         window, from 0 (oldest) to ``len(window) - 1`` (newest).
         """
-        pts = list(self._buffer)
+        pts = list(self.buffer_)
         return _skyline(pts)
 
     def skyline_points(self) -> list[np.ndarray]:
         """The non-dominated points, as arrays in the order of ``dims``."""
-        return [np.asarray(self._buffer[i]) for i in self.skyline()]
+        return [np.asarray(self.buffer_[i]) for i in self.skyline()]
