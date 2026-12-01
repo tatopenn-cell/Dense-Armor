@@ -214,6 +214,16 @@ class POLA(MetricLearner):
     and `y = -1` for dissimilar. After every update, `A` is projected onto the
     positive semi-definite cone and `b` onto `[1, +inf)`.
 
+    The update is the online algorithm POLA of Shalev-Shwartz, Singer and Ng
+    (2004), Figure 1, PDF page 4: the loss of Section 2 (PDF page 2), the step
+    of Section 3.1, equation 4 (PDF page 3), and the projection of Section 3.2
+    (PDF pages 3 and 4). Differences of this implementation: the threshold
+    starts at `b_init` (default 1.0), where the paper allows any `b`; the
+    negative eigenvalue of `A` is found with a full eigendecomposition
+    (`numpy.linalg.eigh`), where the paper uses the Lanczos method; a label
+    `y > 0` is read as `+1` and any other as `-1`; `distance` returns the
+    square root of `max(d², 1e-12)`.
+
     Examples
     --------
     >>> from dense_armor.core.online.learn.metric_learning import POLA
@@ -228,7 +238,8 @@ class POLA(MetricLearner):
     References
     ----------
     [^1]: Shalev-Shwartz, S., Singer, Y. and Ng, A.Y., 2004. Online and batch
-    learning of pseudo-metrics. In ICML.
+    learning of pseudo-metrics. In ICML. Algorithm: Figure 1, PDF page 4;
+    equation 2, PDF page 2; equation 4, PDF page 3.
     """
 
     def __init__(self, b_init: float = 1.0):
