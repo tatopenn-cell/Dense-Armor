@@ -16,26 +16,26 @@ print(r.n_returns, r.n_alarms, round(r.alarm_rate_per_year, 2))
 ```
 
 ```
-1253 5 0.81
+1253 1 0.0
 ```
 
-The file is the S&P 500 daily close of the fixtures, 1,253 log returns. The detector raises 5 alarms over the whole series; 2 of them fall in the first 2.48 years, the calm part, and that is 0.81 alarms per year of calm data. `alarm_rate_per_year` counts the alarms before the first half of the series, so a real series and a synthetic one are compared on the same footing.
+The file is the S&P 500 daily close of the fixtures, 1,253 log returns. The detector raises 1 alarm over the whole series, at return 870 (4 April 2025, a return of -6.2 %), and none in the first 2.48 years, the calm part, so the rate is 0.0 alarms per year of calm data. `alarm_rate_per_year` counts the alarms before the first half of the series, so a real series and a synthetic one are compared on the same footing.
 
 ## 2. A planted change, and the delay in samples
 
 ```python
 from pipelines.finance.regime import RegimePipeline, synthetic_two_regime
 
-x, change = synthetic_two_regime(n=1000, seed=0, change_at=500)
+x, change = synthetic_two_regime(n=1000, seed=1, change_at=500)
 r = RegimePipeline().run(x, change_at=change)
 print(r.first_alarm_after_change, r.delay_samples)
 ```
 
 ```
-505 5
+501 1
 ```
 
-The synthetic stream has 500 returns at volatility 0.01 and 500 at 0.03. The first alarm after the change is at sample 505, five samples after the true change at 500. The detector does not know the true change: it sees the returns and reports the first sample whose short-run mass crosses the threshold.
+The synthetic stream has 500 returns at volatility 0.01 and 500 at 0.03. On this stream the first alarm after the change is at sample 501, one sample after the true change at 500. Not every stream is caught: step 3 counts them. The detector does not know the true change: it sees the returns and reports the first sample whose short-run mass crosses the threshold.
 
 ## 3. Twenty seeds, median and interquartile range
 
@@ -43,14 +43,14 @@ The synthetic stream has 500 returns at volatility 0.01 and 500 at 0.03. The fir
 from pipelines.finance.regime import run_synthetic
 
 out = run_synthetic(n_seeds=20, n=1000, change_at=500)
-print(out["delay_median"], out["delay_iqr"], round(out["rate_median"], 2))
+print(out["n_with_detection"], out["delay_median"], out["delay_iqr"], round(out["rate_median"], 2))
 ```
 
 ```
-5.0 0.0 0.5
+11 4.0 3.5 0.0
 ```
 
-Over 20 seeds the detection delay is 5 samples median, 0 IQR: the detector finds the change on the fifth sample after it, every seed. The alarm rate on the calm part is 0.5 per year median. A single seed is not a comparison; the twenty seeds are the comparison.
+Over 20 seeds the detector reports the change in 11 and misses it in 9. When it reports it, the delay is 4 samples median, with an interquartile range of 3.5. The alarm rate on the calm part is 0.0 per year median. A single seed is not a comparison; the twenty seeds are the comparison.
 
 ## 4. The detector, in one paragraph
 
@@ -72,7 +72,7 @@ where `pi_t(r)` is the predictive probability of the new sample given the data s
 ### Choices stated explicitly
 
 - The hazard is constant, `H(tau) = 1 / lam`, with `lam = 252.0` in the pipeline (about one year of trading days). The paper uses a discrete exponential prior (section 3, page 4) and does not fix a value for the daily data of this page.
-- The run length distribution is truncated by **length** at `max_run_length = 252`, not by mass as the paper suggests (section 2.4, page 4). The choice bounds the memory at `O(max_run_length)` per step.
+- The run length distribution is truncated by mass, as the paper suggests (section 2.4, page 4), and also capped by **length** at `max_run_length = 252`. The last entry stands for "252 or longer": it receives the mass of the longer runs. The cap bounds the memory at `O(max_run_length)` per step.
 - The alarm is the cumulative mass on the shortest `mass_window = 10` run lengths, not the exact mass on run length zero. The reason is the one in section 4: with a constant hazard, the mass on run length zero stays at `1 / lam` on every step, and the signal is the mass that moves to short runs one to ten.
 - The detection threshold is `0.5` cumulative mass, and the warm-up is 20 returns. The first alarm happens while the run length is one sample long, before the detector has seen a normal run.
 - The synthetic stream is labelled "synthetic" in the code, in the page and in the figure. The volatility levels (`0.01` and `0.03`) and the change at sample 500 are this implementation's choice, not a paper's.
@@ -83,4 +83,4 @@ where `pi_t(r)` is the predictive probability of the new sample given the data s
 
 ### Development diary
 
-The first version of the detector raised an alarm on the first sample of every stream, because the paper boundary condition puts all the mass at run length zero for the first sample (section 2.2, page 3). The detector now starts with the previous step marked as an alarm, so the first sample is not an alarm, and the alarm only fires on the step where the mass crosses the threshold after having been below it. The second version used the mass on run length zero, which on every stream is about `1 / lam` and never crosses `0.5`; the alarm is now the mass on the first `mass_window` run lengths, and the two shifts of the test (mean and variance) are both detected on the fifth sample after the change.
+The first version of the detector raised an alarm on the first sample of every stream, because the paper boundary condition puts all the mass at run length zero for the first sample (section 2.2, page 3). The detector now starts with the previous step marked as an alarm, so the first sample is not an alarm, and the alarm only fires on the step where the mass crosses the threshold after having been below it. The second version used the mass on run length zero, which on every stream is about `1 / lam` and never crosses `0.5`; the alarm is now the mass on the first `mass_window` run lengths. Until December 2026 the cap discarded the mass of the longest run, so a stable stream raised a false alarm each time it reached `max_run_length`: with 252, at returns 252, 505 and 758. Numbers measured before that fix, the five-sample delay among them, came from the cap and not from the data.

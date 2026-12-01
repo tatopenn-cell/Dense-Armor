@@ -25,9 +25,14 @@ The implementation follows the paper in three points:
   paper says "a trivial modification of the algorithm is to discard the
   run length probability estimates in the tail of the distribution which
   have a total mass less than some threshold, say 10^{-4}" (section
-  2.4, page 4). This implementation truncates by length, not by mass,
-  and the choice of the length is this implementation's: it bounds the
-  memory at ``O(max_run_length)`` per step.
+  2.4, page 4). This implementation drops the tail below
+  ``mass_threshold`` and also caps the length at ``max_run_length``,
+  which bounds the memory at ``O(max_run_length)`` per step. The cap is
+  this implementation's choice, and so is what happens at it: the last
+  entry stands for "this length or longer", it receives the mass of the
+  longer runs and keeps the parameters of the one with more mass.
+  Discarding that mass instead would raise a false alarm every time a
+  stable stream reached the cap.
 
 The predictive probability ``P(x_t | run)`` is the Student-t density
 that the Normal-Inverse-Gamma prior gives (the closed form of equation
@@ -85,11 +90,10 @@ class BayesianOnlineChangepoint(DriftDetector):
             Default 0.01.
         beta0: prior scale of the Inverse-Gamma on the variance.
             Default 0.01.
-        max_run_length: hard cap on the number of run lengths kept, a
-            safety bound on memory. The primary truncation is by mass
-            (see ``mass_threshold``). Default 10000, chosen above the
-            expected run length ``lam`` so the cap does not cut the
-            mode. It is this implementation's choice.
+        max_run_length: cap on the run lengths kept, a bound on memory.
+            The last entry stands for this length or longer. The primary
+            truncation is by mass (see ``mass_threshold``). Default
+            10000. It is this implementation's choice.
         mass_threshold: the run lengths in the tail whose cumulative
             mass is below this value are discarded, as section 2.4,
             page 4 of the paper suggests (``10^-4`` is the paper's
@@ -250,7 +254,16 @@ class BayesianOnlineChangepoint(DriftDetector):
         while cut > 1 and tail + new_r[cut - 1] < self.mass_threshold:
             tail += new_r[cut - 1]
             cut -= 1
-        cut = min(cut, self.max_run_length + 1)
+        if cut > self.max_run_length + 1:
+            cut = self.max_run_length + 1
+            last = cut - 1
+            if new_r[cut:].max() > new_r[last]:
+                best = cut + int(np.argmax(new_r[cut:]))
+                new_mu[last] = new_mu[best]
+                new_kappa[last] = new_kappa[best]
+                new_alpha[last] = new_alpha[best]
+                new_beta[last] = new_beta[best]
+            new_r[last] += new_r[cut:].sum()
         if cut < len(new_r):
             new_r = new_r[:cut]
             new_mu = new_mu[:cut]

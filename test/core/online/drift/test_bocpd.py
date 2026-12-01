@@ -217,3 +217,32 @@ def test_run_length_grows_with_the_stream():
     for x in xs:
         det.update(float(x))
     assert det.map_run_length_ > 200, det.map_run_length_
+
+
+def _alarms(stream, max_run_length):
+    det = BayesianOnlineChangepoint(lam=250.0, max_run_length=max_run_length)
+    fired = []
+    for i, x in enumerate(stream):
+        det.update(float(x))
+        if det.drift_detected:
+            fired.append(i)
+    return fired
+
+
+@pytest.mark.parametrize("cap", [20, 100, 252])
+def test_no_alarm_when_a_stable_stream_reaches_the_cap(cap):
+    stream = np.random.default_rng(0).normal(0.0, 0.01, 800)
+    assert [i for i in _alarms(stream, cap) if i >= 20] == []
+
+
+def test_a_change_after_the_cap_is_still_seen_and_the_memory_stays_bounded():
+    rng = np.random.default_rng(0)
+    stream = np.concatenate([rng.normal(0.0, 0.01, 600), rng.normal(0.1, 0.01, 200)])
+    det = BayesianOnlineChangepoint(lam=250.0, max_run_length=100)
+    fired = []
+    for i, x in enumerate(stream):
+        det.update(float(x))
+        assert len(det.run_length_) <= 101
+        if det.drift_detected and i >= 20:
+            fired.append(i)
+    assert len(fired) == 1 and 600 <= fired[0] <= 610
