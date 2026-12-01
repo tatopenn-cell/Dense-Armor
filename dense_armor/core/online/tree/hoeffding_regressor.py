@@ -17,12 +17,13 @@ than ``epsilon``, or when ``epsilon < tau`` (a tie); so a leaf whose best split
 reduces the variance by no more than noise does is not split. The leaf predicts
 the mean of its target.
 
-**Numeric features.** ``splitter="ebst"`` (default) keeps every distinct value
-with its target sums and evaluates every boundary exactly (the E-BST of the
-paper above); ``splitter="quantile"`` quantizes the values into slots of a
+**Numeric features.** ``splitter="ebst"`` (default) keeps the distinct values
+with their target sums and evaluates every boundary between them (the E-BST of
+the paper above), at most 256 per feature and leaf: above that, neighbouring
+values are merged and the search is an approximation; ``splitter="quantile"`` quantizes the values into slots of a
 fixed width and evaluates the boundaries between occupied slots (the quantizer
-of Mastelini and de Carvalho 2021), with a memory bounded by the number of
-slots. **Categorical features** are those named in ``nominal_attributes`` (or all
+of Mastelini and de Carvalho 2021), with at most 256 slots per feature and
+leaf. **Categorical features** are those named in ``nominal_attributes`` (or all
 the features whose first value is a non-numeric string, with ``"auto"``);
 the split is "the value is this category" against the rest.
 

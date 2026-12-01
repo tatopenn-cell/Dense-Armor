@@ -166,3 +166,45 @@ def test_target_nominal_observer():
     assert obs.test_gain("b") == pytest.approx(gain)
     assert obs.test_gain("zzz") is None
     assert TargetNominalObserver().best_candidate() == (-1.0, None)
+
+
+@pytest.mark.parametrize("observer", [NumericObserver, TargetNumericObserver])
+def test_ebst_keeps_a_bounded_number_of_values_and_all_the_samples(observer):
+    obs = observer("ebst", max_values=16)
+    for i in range(500):
+        obs.update(float(i), i % 2)
+    assert len(obs._vals) == 16
+    assert obs._vals == sorted(obs._vals)
+    assert sum(obs._sizes) == 500
+
+
+def test_ebst_counts_stay_exact_at_the_values_that_remain():
+    obs = NumericObserver("ebst", max_values=8)
+    for i in range(100):
+        obs.update(float(i), "a" if i < 50 else "b")
+    seen = 0
+    for value, counts in zip(obs._vals, obs._cnts):
+        seen += sum(counts.values())
+        assert seen == int(value) + 1
+
+
+def test_ebst_below_the_limit_merges_nothing():
+    obs = NumericObserver("ebst", max_values=16)
+    for i in range(16):
+        obs.update(float(i), "a" if i < 7 else "b")
+    assert obs._vals == [float(i) for i in range(16)]
+    gain, thr = obs.best_candidate("gini", {"a": 7, "b": 9}, 16)
+    assert thr == pytest.approx(6.5)
+    assert gain == pytest.approx(1.0 - (7 / 16) ** 2 - (9 / 16) ** 2)
+
+
+@pytest.mark.parametrize("observer", [NumericObserver, TargetNumericObserver])
+def test_quantile_keeps_a_bounded_number_of_slots_and_all_the_samples(observer):
+    obs = observer("quantile", radius=1.0, max_values=16)
+    for i in range(500):
+        obs.update(float(i), i % 2)
+    assert len(obs._slots) == 16
+    assert obs._keys == sorted(obs._slots)
+    assert obs._sizes == [obs._slots[k][1] for k in obs._keys]
+    assert sum(obs._sizes) == 500
+    assert sum(slot[0] for slot in obs._slots.values()) == pytest.approx(sum(range(500)))
