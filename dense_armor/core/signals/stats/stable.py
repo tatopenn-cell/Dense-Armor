@@ -57,7 +57,9 @@ The shift ``y = x - x[0]`` is the shifted-data algorithm with K = x[0].
 Healy (2022), Introduction and Algorithm 2, takes the first observation as K,
 sums with Kahan's compensation and applies the two-term formula
 ``T/n - (M - K)**2``, and cites Chan, Golub and LeVeque (1983) for the choice
-of K; the paper of 1983 was not read. This kernel adds to that algorithm the
+of K. Chan, Golub and LeVeque (1983), Section 3, analyse the shift by one data
+point and by the computed mean; the two-term correction, their equation (1.7),
+was pointed out to them by Björck (1978). This kernel adds to that algorithm the
 local centring ``d = y - m`` before the squares, the compensated tree of
 Kahan, where each merge uses TwoSum (Ogita-Rump-Oishi, Shewchuk), in place of
 the sequential Kahan sum, and the evaluation one slice at a time with
@@ -259,9 +261,11 @@ def stable_var(x, axis=None, ddof=0, keepdims=False):
     by a compensated tree of Kahan, where each merge uses
     ``TwoSum`` (``log2(n)`` vectorised levels).
     The problem is the one analysed by Chan, Golub and LeVeque (1983); the
-    two-term correction is theirs. The two shifts in sequence, by ``x[0]``
-    and then by the local mean, the compensated tree and the ``vmap``
-    evaluation are by Salvatore Pennacchio.
+    two-term correction was pointed out to them by Björck (1978), as they
+    report. Section 3 of their paper shows that the computed mean, used as the
+    shift, carries its own rounding error. Starting from there, Salvatore
+    Pennacchio tries to solve it with two shifts in sequence, by ``x[0]`` and
+    then by the local mean, the compensated tree and the ``vmap`` evaluation.
 
     The result is exactly ``0.0`` on identical values up to ``1e38``, in
     eager mode and under ``jax.jit``. Complex input gives ``E|z -

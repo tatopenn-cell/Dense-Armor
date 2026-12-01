@@ -123,7 +123,7 @@ values?
 
 ## What is different from the paper
 
-The shift `y = x - x[0]` is the shifted-data algorithm with K = x[0]. Healy (2022), Introduction and Algorithm 2, takes the first observation as K, sums with Kahan's compensation and applies the two-term formula `T/n - (M - K)**2`, and cites Chan, Golub and LeVeque (1983) for the choice of K; the paper of 1983 was not read. This kernel adds to that algorithm the local centring `d = y - m` before the squares, the compensated tree of Kahan, where each merge uses TwoSum (Ogita-Rump-Oishi, Shewchuk), in place of the sequential Kahan sum, and the evaluation one slice at a time with `vmap`. These additions are by Salvatore Pennacchio.
+The shift `y = x - x[0]` is the shifted-data algorithm with K = x[0]. Healy (2022), Introduction and Algorithm 2, takes the first observation as K, sums with Kahan's compensation and applies the two-term formula `T/n - (M - K)**2`, and cites Chan, Golub and LeVeque (1983) for the choice of K. Chan, Golub and LeVeque (1983), Section 3, analyse the shift by one data point and by the computed mean; the two-term correction, their equation (1.7), was pointed out to them by Björck (1978). Section 3 also shows that the computed mean, used as the shift, carries its own rounding error: Salvatore Pennacchio starts from there and tries to solve it. This kernel adds to that algorithm the local centring `d = y - m` before the squares, the compensated tree of Kahan, where each merge uses TwoSum (Ogita-Rump-Oishi, Shewchuk), in place of the sequential Kahan sum, and the evaluation one slice at a time with `vmap`. These additions are by Salvatore Pennacchio.
 
 ### The TwoSum, against the papers
 
@@ -487,6 +487,10 @@ The textbook formula gives `6.2500e-02`, about 630 times the true variance `9.88
 - Healy, J. (2022). Accurate and consistent calculation of the mean and
   variance in Monte-Carlo simulations. arXiv:2206.10662v7. Algorithm 2: the
   shifted naive algorithm with K = x[0] and Kahan summation.
+- Chan, T. F., Golub, G. H., LeVeque, R. J. (1983). Algorithms for computing
+  the sample variance: analysis and recommendations. The American Statistician
+  37(3), 242-247. Equation (1.7), journal page 243: the corrected
+  two-pass algorithm, credited to Björck. Section 3: shifted data.
 - Kahan, W. (1965). Further remarks on reducing truncation errors.
   Communications of the ACM 8(1), 40. Bibliographic only, not read: the
   sequential compensated summation of the illustration in step 3.
@@ -502,8 +506,7 @@ The textbook formula gives `6.2500e-02`, about 630 times the true variance `9.88
 The shift `y = x - x[0]` is the shifted-data algorithm with K = x[0]. Healy
 (2022), Introduction and Algorithm 2, takes the first observation as K, sums
 with Kahan's compensation and applies the two-term formula `T/n - (M - K)**2`,
-and cites Chan, Golub and LeVeque (1983) for the choice of K; the paper of 1983
-was not read. This kernel adds to that algorithm the local centring `d = y - m`
+and cites Chan, Golub and LeVeque (1983) for the choice of K. Chan, Golub and LeVeque (1983), Section 3, analyse the shift by one data point and by the computed mean; the two-term correction, their equation (1.7), was pointed out to them by Björck (1978). Section 3 also shows that the computed mean, used as the shift, carries its own rounding error: Salvatore Pennacchio starts from there and tries to solve it. This kernel adds to that algorithm the local centring `d = y - m`
 before the squares, the compensated tree of Kahan, where each merge uses TwoSum, in place of the sequential
 Kahan sum, and the evaluation one slice at a time with `vmap`. These additions
 are by Salvatore Pennacchio.
