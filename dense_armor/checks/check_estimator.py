@@ -1,8 +1,12 @@
 """Run every applicable check on an estimator."""
 
 import copy
+import enum
+import functools
 import json
 import pickle
+import types
+from collections import deque
 from typing import Any
 
 import numpy as np
@@ -10,11 +14,12 @@ import numpy as np
 from dense_armor.roles import (
     AnomalyDetector,
     Classifier,
-    DriftDetector,
     Regressor,
     Root,
     Transformer,
 )
+
+MIN_AUC = 0.9
 
 
 def _roc_auc_score(y_true, y_score):
@@ -61,6 +66,7 @@ def check_clone(est: Root) -> None:
 
 
 def check_clone_new_params(est: Root) -> None:
+    tried = 0
     for name, p in est._init_signature().parameters.items():
         if name == "self" or p.kind in (
             p.VAR_POSITIONAL,
@@ -83,15 +89,31 @@ def check_clone_new_params(est: Root) -> None:
             continue
         assert getattr(c, name) == new
         assert getattr(est, name) == cur
-        return
+        tried += 1
+    if not tried:
+        not_checked("no int, float or bool parameter accepted a new value")
+
+
+_NEVER_COPIED = (
+    types.FunctionType,
+    types.BuiltinFunctionType,
+    types.MethodType,
+    types.ModuleType,
+    type,
+    functools.partial,
+    enum.Enum,
+    np.dtype,
+)
 
 
 def check_clone_independent(est: Root) -> None:
+    """``clone()`` must hold no object of the original: changing one must not change the other."""
     c = est.clone()
-    for k in list(est.__dict__):
-        if k.endswith("_") and not k.startswith("__"):
-            setattr(c, k, "sentinel")
-            assert getattr(est, k) != "sentinel"
+    assert c is not est, "clone() returns the original"
+    for k, v in est.__dict__.items():
+        if k.startswith("__") or isinstance(v, _VALUE_TYPES + _NEVER_COPIED):
+            continue
+        assert c.__dict__.get(k) is not v, f"clone() shares the object in {k} with the original"
 
 
 def check_clone_drops_learned_state(est: Root) -> None:
@@ -190,6 +212,8 @@ def check_get_params_signature(est: Root) -> None:
 
 
 def check_default_params_non_mutable(est: Root) -> None:
+    for name, p in est._init_signature().parameters.items():
+        assert not isinstance(p.default, (list, dict, set)), f"default of {name} in the signature is a mutable object"
     for kwargs in _unit_params(est):
         for k, v in kwargs.items():
             assert not isinstance(v, (list, dict, set)), (
@@ -215,6 +239,10 @@ def check_pickle_roundtrip(est: Root) -> None:
     est2 = pickle.loads(blob)
     assert type(est2) is type(est)
     assert repr(est2) == repr(est)
+    learned = est.clone()
+    if _feed(learned):
+        lost = _lost_state(learned, pickle.loads(pickle.dumps(learned)))
+        assert not lost, f"pickle lost the state in {lost}"
 
 
 def check_docstring(est: Root) -> None:
@@ -227,16 +255,125 @@ def check_describe_serializable(est: Root) -> None:
 
 
 def check_state_dict_roundtrip(est: Root) -> None:
-    s = est.state_dict()
-    est.load_state_dict(s)
+    """The state of a learned estimator must come back in a fresh one: ``load_state_dict(state_dict())``."""
+    est.load_state_dict(est.state_dict())
+    learned = est.clone()
+    if not _feed(learned):
+        not_checked("learn_one could not be fed generic samples")
+        return
+    fresh = est.clone()
+    fresh.load_state_dict(learned.state_dict())
+    lost = _lost_state(learned, fresh)
+    declared = [k for k in lost if k.endswith("_")]
+    assert not declared, f"state_dict() and load_state_dict() lost the learned state in {declared}"
+    outside = [k for k in lost if not k.endswith("_")]
+    if outside:
+        note(f"learned state outside state_dict(), which saves only attributes ending in an underscore: {outside}")
 
 
-def _sample_x() -> dict:
-    return {"a": 1.0, "b": 2.0, "c": 3.0}
+def _keys(est: Any) -> list[str]:
+    keys = getattr(est, "feature_keys", None)
+    return list(keys) if keys else ["a", "b", "c"]
+
+
+def _sample_x(est: Any = None) -> dict:
+    return {k: 1.0 + j for j, k in enumerate(_keys(est))}
+
+
+def _feed(est: Root, n: int = 20) -> bool:
+    """Teach ``est`` ``n`` generic samples. False if it takes none: not a learner of dicts, or it refuses them."""
+    keys = _keys(est)
+    try:
+        for i in range(n):
+            x = {k: float(i % 5) + 0.1 * j for j, k in enumerate(keys)}
+            if isinstance(est, Classifier):
+                est.learn_one(x, i % 2)
+            elif isinstance(est, Regressor):
+                est.learn_one(x, float(i))
+            elif isinstance(est, (Transformer, AnomalyDetector)):
+                est.learn_one(x)
+            else:
+                return False
+    except (NotImplementedError, TypeError, AttributeError, ValueError, KeyError, IndexError):
+        return False
+    return True
+
+
+def _same_state(a, b, depth: int = 0, seen: set | None = None) -> bool:
+    """True if two learned values are the same: arrays and containers item by item, other objects by their attributes.
+
+    A pair of objects already being compared counts as equal, so a cycle (a parent link) ends.
+    """
+    seen = set() if seen is None else seen
+    if a is b:
+        return True
+    if hasattr(a, "shape") and hasattr(a, "dtype"):
+        try:
+            aa, bb = np.asarray(a), np.asarray(b)
+        except (TypeError, ValueError):
+            return False
+        if aa.shape != bb.shape:
+            return False
+        try:
+            return bool(np.array_equal(aa, bb, equal_nan=True))
+        except TypeError:
+            return bool(np.array_equal(aa, bb))
+    if isinstance(a, np.random.Generator) and isinstance(b, np.random.Generator):
+        return a.bit_generator.state == b.bit_generator.state
+    if isinstance(a, np.random.RandomState) and isinstance(b, np.random.RandomState):
+        return _same_state(a.get_state(), b.get_state(), depth, seen)
+    if isinstance(a, float) and isinstance(b, float):
+        return a == b or (a != a and b != b)
+    if isinstance(a, (list, tuple, deque)) and isinstance(b, (list, tuple, deque)):
+        return len(a) == len(b) and all(_same_state(x, y, depth, seen) for x, y in zip(a, b))
+    if isinstance(a, dict) and isinstance(b, dict):
+        return a.keys() == b.keys() and all(_same_state(a[k], b[k], depth, seen) for k in a)
+    if isinstance(a, (set, frozenset)) and isinstance(b, (set, frozenset)):
+        return a == b
+    if isinstance(a, _VALUE_TYPES) or isinstance(b, _VALUE_TYPES):
+        return type(a) is type(b) and a == b
+    if type(a) is not type(b):
+        return False
+    if callable(a) or isinstance(a, _NEVER_COPIED):
+        return True
+    attrs_a = _attributes(a)
+    if attrs_a is not None:
+        pair = (id(a), id(b))
+        if pair in seen:
+            return True
+        seen.add(pair)
+        return _same_state(attrs_a, _attributes(b) or {}, depth + 1, seen)
+    try:
+        return bool(a == b)
+    except (TypeError, ValueError):
+        return True
+
+
+def _attributes(obj) -> dict | None:
+    """The attributes of an object, from ``__dict__`` and from ``__slots__``; ``None`` if it has neither."""
+    if hasattr(obj, "__dict__"):
+        return dict(vars(obj))
+    slots: dict = {}
+    for cls in type(obj).__mro__:
+        names = getattr(cls, "__slots__", ())
+        for name in (names,) if isinstance(names, str) else names:
+            if hasattr(obj, name):
+                slots[name] = getattr(obj, name)
+    return slots or None
+
+
+def _lost_state(a: Root, b: Root) -> list[str]:
+    """The attributes of ``a`` that ``b`` does not hold with the same value, hyper-parameters left out."""
+    params = set(a.get_params(deep=False))
+    return [
+        k
+        for k, v in a.__dict__.items()
+        if not k.startswith("__") and k not in params and (k not in b.__dict__ or not _same_state(v, b.__dict__[k]))
+    ]
 
 
 def check_learn_one_does_not_modify_x(est: Root) -> None:
-    x = _sample_x()
+    x = _sample_x(est)
     snapshot = copy.deepcopy(x)
     try:
         if isinstance(est, Classifier):
@@ -245,47 +382,65 @@ def check_learn_one_does_not_modify_x(est: Root) -> None:
             est.learn_one(x, 0.0)
         elif isinstance(est, (Transformer, AnomalyDetector)):
             est.learn_one(x)
-        elif isinstance(est, DriftDetector):
-            return
         else:
+            not_checked("not a Classifier, Regressor, Transformer or AnomalyDetector")
             return
     except NotImplementedError:
+        not_checked("learn_one is not implemented")
+        return
+    except (KeyError, TypeError, ValueError, AttributeError) as e:
+        not_checked(f"learn_one refused the generic sample: {type(e).__name__}")
         return
     assert x == snapshot, "learn_one modified the input dict"
 
 
 def check_predict_before_learning(est: Root) -> None:
-    fresh = est.clone() if not est._has_learned() else None
-    if fresh is None:
+    fresh = est.clone()
+    if not isinstance(fresh, Classifier):
+        not_checked("not a Classifier")
         return
-    x = _sample_x()
-    if isinstance(fresh, Classifier):
-        assert fresh.predict_one(x) is None
-        assert fresh.predict_proba_one(x) == {}
+    x = _sample_x(est)
+    try:
+        ok = fresh.predict_one(x) is None and fresh.predict_proba_one(x) == {}
+    except (KeyError, TypeError, ValueError, AttributeError) as e:
+        not_checked(f"predict refused the generic sample: {type(e).__name__}")
+        return
+    if est._has_learned():
+        if not ok:
+            note("a fresh classifier does not return None and {} before learning")
+        return
+    assert ok, "a fresh classifier must return None and {} before learning"
 
 
 def check_classifier_proba_sum(est: Root) -> None:
     if not isinstance(est, Classifier):
+        not_checked("not a Classifier")
         return
-    x = _sample_x()
+    x = _sample_x(est)
+    keys = _keys(est)
     for i in range(20):
         try:
-            est.learn_one({"a": float(i % 2), "b": float(i)}, i % 2)
+            est.learn_one({k: float(i % 2) * (j + 1) + 0.01 * i for j, k in enumerate(keys)}, i % 2)
         except NotImplementedError:
+            not_checked("learn_one is not implemented")
             return
     try:
         p = est.predict_proba_one(x)
     except NotImplementedError:
+        not_checked("predict_proba_one is not implemented")
         return
     if not p:
+        not_checked("predict_proba_one returned nothing after 20 samples")
         return
     s = sum(p.values())
     assert abs(s - 1.0) < 1e-9, f"proba sums to {s}"
 
 
 def check_classifier_multiclass_bool(est: Root) -> None:
-    if isinstance(est, Classifier):
-        assert isinstance(est._multiclass, bool)
+    if not isinstance(est, Classifier):
+        not_checked("not a Classifier")
+        return
+    assert isinstance(est._multiclass, bool)
 
 
 def check_roc_auc(est: Root) -> None:
@@ -293,14 +448,15 @@ def check_roc_auc(est: Root) -> None:
 
     The detector is trained on a small synthetic inlier stream, then
     scored on a mixture of inliers and anomalies. ROC-AUC must be
-    above 0.5 (better than chance); a value at or below 0.5 means the
+    above ``MIN_AUC``; a value at or below 0.5 means the
     score anti-correlates with the truth, which is never correct for a
-    detector whose contract is "higher = more anomalous". The check is
-    skipped when a general-purpose machine-learning library is not installed.
+    detector whose contract is "higher = more anomalous". The scores must be
+    finite. The check does not apply to a detector that gives the same score
+    to every flat dict.
     """
     if not isinstance(est, AnomalyDetector):
+        not_checked("not an AnomalyDetector")
         return
-    _ = None
 
     fk = getattr(est, "feature_keys", None)
     keys = ["f0", "f1", "f2"] if fk is None else list(fk)
@@ -323,16 +479,13 @@ def check_roc_auc(est: Root) -> None:
         X.append({k: float(v) for k, v in zip(keys, vals)})
 
     scores = np.array([float(est.score_one(x)) for x in X])
+    assert np.isfinite(scores).all(), f"{type(est).__name__} returned a non-finite score"
     if np.allclose(scores, scores[0], atol=1e-12):
-        # The detector ignores flat float features: it expects a
-        # structured input (a dict of tensors, positions, or similar)
-        # and returns the same score for any flat dict. Skip, this
-        # check exercises only detectors that take flat numeric
-        # features.
+        not_checked("the detector gives the same score to every flat dict")
         return
     auc = _roc_auc_score(y, scores)
-    assert auc > 0.5, (
-        f"{type(est).__name__} ROC-AUC {auc:.3f} <= 0.5 on an obvious "
+    assert auc > MIN_AUC, (
+        f"{type(est).__name__} ROC-AUC {auc:.3f} <= {MIN_AUC} on an obvious "
         f"inlier/anomaly split"
     )
 
@@ -361,7 +514,9 @@ def check_estimator(
 ) -> dict:
     """Run every applicable check on ``est``.
 
-    A check that raises ``AttributeError`` or ``NotImplementedError`` is
+    A check that returns before it examined the estimator calls
+    :func:`dense_armor.checks.robot.not_checked` and is listed under ``not_checked``,
+    never under ``run``. A check that raises ``AttributeError`` or ``NotImplementedError`` is
     reported as "not applicable", not silently passed. A not-applicable
     check must be listed in ``allow_not_applicable`` with its reason,
     otherwise it counts as a failure: this prevents a check from being
@@ -374,14 +529,18 @@ def check_estimator(
             reason the check does not apply to this estimator.
 
     Returns:
-        A dict with keys ``run`` (checks that executed and passed),
-        ``not_applicable`` (check, reason), ``skipped`` (declared
-        skips), ``failed`` (always empty here; failures raise).
+        A dict with keys ``run`` (checks that examined the estimator and
+        passed), ``not_checked`` (check, reason: the check returned before
+        it examined the estimator), ``notes`` (check, finding that does not
+        fail the check), ``not_applicable`` (check, reason),
+        ``skipped`` (declared skips), ``failed`` (always empty here;
+        failures raise).
 
     Raises:
-        AssertionError: if any check fails, or if a check raised
+        AssertionError: if any check fails, if a check raised
             ``AttributeError`` / ``NotImplementedError`` and is not in
-            ``allow_not_applicable``.
+            ``allow_not_applicable``, or if ``_unit_test_skips`` names a
+            check that does not exist.
     """
     allow_not_applicable = dict(allow_not_applicable or {})
     skip_fn = getattr(est, "_unit_test_skips", None)
@@ -418,20 +577,36 @@ def check_estimator(
     ]
     failures = []
     ran: list = []
+    not_checked_list: list = []
+    notes: list = []
     not_applicable: list = []
     skip_names = {s.removeprefix("check_") for s in skip}
+    unknown = sorted(skip_names - {c.__name__.removeprefix("check_") for c in checks})
+    if unknown:
+        raise AssertionError(f"{type(est).__name__}: _unit_test_skips names no check: {unknown}")
     for chk in checks:
         if chk.__name__.removeprefix("check_") in skip_names:
             continue
+        reasons: list[str] = []
+        found: list[str] = []
+        token = _REASONS.set(reasons)
+        token_notes = _NOTES.set(found)
         try:
             chk(est)
-            ran.append(chk.__name__)
+            notes.extend((chk.__name__, m) for m in found)
+            if reasons:
+                not_checked_list.append((chk.__name__, reasons[0]))
+            else:
+                ran.append(chk.__name__)
         except AssertionError as e:
             failures.append((chk.__name__, str(e)))
         except (NotImplementedError, AttributeError) as e:
             not_applicable.append((chk.__name__, f"{type(e).__name__}: {e}"))
         except Exception as e:  # noqa: BLE001
             failures.append((chk.__name__, f"{type(e).__name__}: {e}"))
+        finally:
+            _REASONS.reset(token)
+            _NOTES.reset(token_notes)
     if failures:
         lines = "\n".join(f"  - {n}: {m}" for n, m in failures)
         raise AssertionError(f"{type(est).__name__} failed check_estimator:\n{lines}")
@@ -443,13 +618,17 @@ def check_estimator(
         )
     return {
         "run": ran,
+        "not_checked": not_checked_list,
+        "notes": notes,
         "not_applicable": not_applicable,
         "skipped": sorted(skip),
         "failed": [],
     }
 
 
-from dense_armor.checks.robot import (
+from dense_armor.checks.robot import (  # noqa: E402
+    _NOTES,
+    _REASONS,
     check_checkpoint_roundtrip,
     check_estimate_variance_non_negative,
     check_health_is_reachable,
@@ -458,4 +637,6 @@ from dense_armor.checks.robot import (
     check_schema_json,
     check_step_is_jittable,
     check_step_is_pure,
+    not_checked,
+    note,
 )
