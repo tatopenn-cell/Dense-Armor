@@ -143,8 +143,10 @@ prediction tested before learning, so it includes the early samples, when the tr
   Functions 3.2 and 3.3.
 - Hoeffding tree options: `criterion` is `"entropy"` (default) or `"gini"`; `splitter` is
   `"class_means"` (default, the midpoints above), `"gaussian"` (`n_splits` evenly spaced
-  thresholds, the Gaussian CDF of each class on both sides), `"ebst"` (every distinct value is
-  kept and every boundary is evaluated exactly, Ikonomovska et al. 2011) or `"quantile"` (values
+  thresholds, the Gaussian CDF of each class on both sides), `"ebst"` (the distinct values are
+  kept and every boundary between them is evaluated, Ikonomovska et al. 2011; at most 256 per
+  feature and leaf, then the two neighbouring values with the fewest samples are merged, so
+  above 256 the search is an approximation, a limit chosen here and not in the paper) or `"quantile"` (values
   quantized into slots of width `quantile_radius`, a third of the standard deviation of the first
   30 values by default, Mastelini and de Carvalho 2021). Features named in `nominal_attributes`
   (or all non-numeric strings with `"auto"`) are categorical: the split is "equals this

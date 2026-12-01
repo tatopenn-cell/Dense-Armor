@@ -4,6 +4,9 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+- `splitter="ebst"` of `HoeffdingTreeClassifier` and `HoeffdingTreeRegressor`: a split attempt took a time and a memory that grew with the number of distinct values of a leaf. The scan is now vectorised with NumPy and at most 256 values are kept per feature and leaf; above 256 the two neighbouring values with the fewest samples are merged, so the search is then an approximation.
+
 ### Changed
 - Four long names of the streaming anomaly detectors are shortened, with no alias for the old names: `StreamingDeviationDetector` is now `streamDD`, `StreamingDeviationScorer` is `streamDS`, `MultiChannelStreamingDeviationDetector` is `MultistreamDD` and `classify_segments_multichannel` is `class_seg_multi`. Code that imported the old names has to use the new ones.
 

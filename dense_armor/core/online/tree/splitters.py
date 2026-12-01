@@ -19,11 +19,14 @@ Classification (``HoeffdingTreeClassifier`` and the trees built on it):
       largest value seen, with the class shares from the normal CDF, as the
       Gaussian numeric observer of MOA and of River.
   ``"ebst"``
-      the exhaustive search: every distinct value seen is kept, with its class
-      counts, and every boundary between two consecutive values is a
-      candidate, evaluated on exact counts (the extended binary search tree
-      of Ikonomovska, Gama and Dzeroski 2011, here with class counts instead
-      of target sums). Memory grows with the number of distinct values.
+      the exhaustive search: the distinct values seen are kept, with their
+      class counts, and every boundary between two consecutive values is a
+      candidate (the extended binary search tree of Ikonomovska, Gama and
+      Dzeroski 2011, here with class counts instead of target sums). At most
+      ``max_values`` values are kept (256): when there are more, the two
+      neighbouring values with the fewest samples are merged and the larger
+      one is kept. Below the limit the search is exact; above it, it is an
+      approximation. The limit is a choice of this library, not of the paper.
   ``"quantile"``
       a quantization observer: the values fall in slots of a fixed width, a
       slot keeps its mean and its class counts, and the boundaries between
@@ -47,6 +50,10 @@ target, and the criterion is the reduction of the variance.
 
 import bisect
 import math
+from itertools import chain
+from operator import itemgetter
+
+import numpy as np
 
 from dense_armor.core.online.tree._stats import _Gauss, _phi
 
@@ -54,6 +61,7 @@ CRITERIA = ("entropy", "gini")
 SPLITTERS = ("class_means", "gaussian", "ebst", "quantile")
 TARGET_SPLITTERS = ("ebst", "quantile")
 _WARMUP = 30
+MAX_VALUES = 256
 
 
 def entropy(counts: dict) -> float:
@@ -113,31 +121,38 @@ def _scan(criterion: str, points: list):
     """
     if len(points) < 2:
         return -1.0, None
-    total = _totals(points)
-    n_obs = float(sum(total.values()))
-    parent_imp = impurity(criterion, total)
-    left: dict = {}
-    best_gain, best_thr = -1.0, None
-    for i in range(len(points) - 1):
-        pos, counts = points[i]
-        for k, c in counts.items():
-            left[k] = left.get(k, 0) + c
-        right = {
-            k: total[k] - left.get(k, 0) for k in total if total[k] - left.get(k, 0) > 0
-        }
-        n_l = sum(left.values())
-        n_r = n_obs - n_l
-        if n_l <= 0 or n_r <= 0:
-            continue
-        gain = (
-            parent_imp
-            - (n_l / n_obs) * impurity(criterion, left)
-            - (n_r / n_obs) * impurity(criterion, right)
-        )
-        if gain > best_gain:
-            best_gain = gain
-            best_thr = 0.5 * (pos + points[i + 1][0])
-    return best_gain, best_thr
+    keys = list(dict.fromkeys(chain.from_iterable(map(itemgetter(1), points))))
+    table = np.array(
+        [[counts.get(k, 0) for k in keys] for _, counts in points], dtype=np.float64
+    )
+    total = table.sum(axis=0)
+    left = np.cumsum(table, axis=0)[:-1]
+    right = total - left
+    n_obs = total.sum()
+    n_l = left.sum(axis=1)
+    n_r = right.sum(axis=1)
+    valid = (n_l > 0) & (n_r > 0)
+    if not valid.any():
+        return -1.0, None
+    gain = (
+        _impurity_rows(criterion, total[None, :])[0]
+        - (n_l / n_obs) * _impurity_rows(criterion, left)
+        - (n_r / n_obs) * _impurity_rows(criterion, right)
+    )
+    gain = np.where(valid, gain, -np.inf)
+    i = int(np.argmax(gain))
+    if not gain[i] > -1.0:
+        return -1.0, None
+    return float(gain[i]), 0.5 * (points[i][0] + points[i + 1][0])
+
+
+def _impurity_rows(criterion: str, counts: np.ndarray) -> np.ndarray:
+    """``impurity`` of every row of a table of class counts."""
+    n = counts.sum(axis=1, keepdims=True)
+    p = counts / np.where(n > 0, n, 1.0)
+    if criterion == "entropy":
+        return -(p * np.log2(np.where(p > 0, p, 1.0))).sum(axis=1)
+    return np.where(n[:, 0] > 0, 1.0 - (p**2).sum(axis=1), 0.0)
 
 
 def _exact_gain(criterion: str, points: list, threshold: float):
@@ -154,13 +169,29 @@ def _exact_gain(criterion: str, points: list, threshold: float):
     return split_gain(criterion, _totals(points), n_obs, left, right)
 
 
+def _closest_pair(sizes: list) -> int:
+    """Index ``i`` of the neighbours ``i, i + 1`` that hold the fewest samples."""
+    a = np.array(sizes)
+    return int(np.argmin(a[:-1] + a[1:]))
+
+
 class NumericObserver(dict):
     """``{class: _Gauss}`` of one numeric feature at one leaf, and the state of its splitter."""
 
     kind = "num"
 
-    def __init__(self, splitter="class_means", dtype=None, n_splits=10, radius=None):
+    max_values = None
+
+    def __init__(
+        self,
+        splitter="class_means",
+        dtype=None,
+        n_splits=10,
+        radius=None,
+        max_values=MAX_VALUES,
+    ):
         super().__init__()
+        self.max_values = max_values
         self.splitter = splitter
         self.dtype = dtype
         self.n_splits = n_splits
@@ -168,6 +199,7 @@ class NumericObserver(dict):
         self.hi = -math.inf
         self._vals: list = []
         self._cnts: list = []
+        self._sizes: list = []
         self._radius = radius
         self._slots: dict = {}
         self._warm: list = []
@@ -187,11 +219,32 @@ class NumericObserver(dict):
             if i < len(self._vals) and self._vals[i] == v:
                 c = self._cnts[i]
                 c[y] = c.get(y, 0) + 1
+                if self.max_values is not None:
+                    self._sizes[i] += 1
             else:
                 self._vals.insert(i, v)
                 self._cnts.insert(i, {y: 1})
+                if self.max_values is not None:
+                    self._sizes.insert(i, 1)
+                if self.max_values is not None and len(self._vals) > self.max_values:
+                    self._merge_closest()
         elif self.splitter == "quantile":
             self._quantile_update(v, y)
+
+    def _merge_closest(self) -> None:
+        """Merge the two neighbouring values that hold the fewest samples.
+
+        The larger value is kept, so the counts of ``x <= value`` stay exact
+        at every value that remains, for the samples seen up to the merge. A value
+        that first arrives later can undercount what was merged above it.
+        """
+        i = _closest_pair(self._sizes)
+        self._sizes[i + 1] += self._sizes[i]
+        del self._sizes[i]
+        keep = self._cnts[i + 1]
+        for k, c in self._cnts[i].items():
+            keep[k] = keep.get(k, 0) + c
+        del self._vals[i], self._cnts[i]
 
     def _quantile_update(self, v: float, y) -> None:
         if self._radius is None:
@@ -346,45 +399,54 @@ def _target_scan(points: list):
     """Best variance reduction between consecutive points of ``[(pos, [n, sum, sum_sq])]``."""
     if len(points) < 2:
         return -1.0, None
-    n = sum(p[1][0] for p in points)
-    s = sum(p[1][1] for p in points)
-    s2 = sum(p[1][2] for p in points)
-    parent = _variance(n, s, s2)
-    ln = ls = ls2 = 0.0
-    best_gain, best_thr = -1.0, None
-    for i in range(len(points) - 1):
-        pos, (cn, cs, cs2) = points[i]
-        ln += cn
-        ls += cs
-        ls2 += cs2
-        rn = n - ln
-        if ln <= 0 or rn <= 0:
-            continue
-        gain = (
-            parent
-            - (ln / n) * _variance(ln, ls, ls2)
-            - (rn / n) * _variance(rn, s - ls, s2 - ls2)
-        )
-        if gain > best_gain:
-            best_gain = gain
-            best_thr = 0.5 * (pos + points[i + 1][0])
-    return best_gain, best_thr
+    table = np.array([stats for _, stats in points], dtype=np.float64)
+    sums = np.cumsum(table, axis=0)
+    n, s, s2 = sums[-1]
+    left = sums[:-1]
+    ln, ls = left[:, 0], left[:, 1]
+    rn = n - ln
+    valid = (ln > 0) & (rn > 0)
+    if not valid.any():
+        return -1.0, None
+    gain = (
+        _variance(n, s, s2)
+        - (ln / n) * _variance_rows(ln, ls, left[:, 2])
+        - (rn / n) * _variance_rows(rn, s - ls, s2 - left[:, 2])
+    )
+    gain = np.where(valid, gain, -np.inf)
+    i = int(np.argmax(gain))
+    if not gain[i] > -1.0:
+        return -1.0, None
+    return float(gain[i]), 0.5 * (points[i][0] + points[i + 1][0])
+
+
+def _variance_rows(n: np.ndarray, s: np.ndarray, s2: np.ndarray) -> np.ndarray:
+    """``_variance`` of every row."""
+    d = np.where(n > 0, n, 1.0)
+    m = s / d
+    return np.where(n > 0, np.maximum(0.0, s2 / d - m * m), 0.0)
 
 
 class TargetNumericObserver:
     """Target statistics of one numeric feature at one leaf, for the variance reduction.
 
-    ``splitter`` is ``"ebst"`` (every distinct value, exhaustive, the E-BST of
+    ``splitter`` is ``"ebst"`` (the distinct values, exhaustive, the E-BST of
     Ikonomovska et al. 2011) or ``"quantile"`` (slots of a fixed width, the
-    quantizer of Mastelini and de Carvalho 2021).
+    quantizer of Mastelini and de Carvalho 2021). ``"ebst"`` keeps at most
+    ``max_values`` values (256): when there are more, the two neighbouring
+    values with the fewest samples are merged and the larger one is kept.
     """
 
     kind = "num"
 
-    def __init__(self, splitter="ebst", radius=None):
+    max_values = None
+
+    def __init__(self, splitter="ebst", radius=None, max_values=MAX_VALUES):
         self.splitter = splitter
+        self.max_values = max_values
         self._vals: list = []
         self._stats: list = []
+        self._sizes: list = []
         self._radius = radius
         self._slots: dict = {}
         self._warm: list = []
@@ -392,15 +454,21 @@ class TargetNumericObserver:
     def update(self, v: float, y: float) -> None:
         if self.splitter == "ebst":
             i = bisect.bisect_left(self._vals, v)
-            if i < len(self._vals) and self._vals[i] == v:
-                st = self._stats[i]
-            else:
-                st = [0, 0.0, 0.0]
+            new = not (i < len(self._vals) and self._vals[i] == v)
+            if new:
                 self._vals.insert(i, v)
-                self._stats.insert(i, st)
+                self._stats.insert(i, [0, 0.0, 0.0])
+            st = self._stats[i]
             st[0] += 1
             st[1] += y
             st[2] += y * y
+            if self.max_values is not None:
+                if new:
+                    self._sizes.insert(i, 1)
+                    if len(self._vals) > self.max_values:
+                        self._merge_closest()
+                else:
+                    self._sizes[i] += 1
             return
         if self._radius is None:
             self._warm.append((v, y))
@@ -414,6 +482,15 @@ class TargetNumericObserver:
                 self._warm = []
             return
         self._slot_add(v, y)
+
+    def _merge_closest(self) -> None:
+        """As ``NumericObserver._merge_closest``, on the target statistics."""
+        i = _closest_pair(self._sizes)
+        self._sizes[i + 1] += self._sizes[i]
+        keep = self._stats[i + 1]
+        for j, v in enumerate(self._stats[i]):
+            keep[j] += v
+        del self._vals[i], self._stats[i], self._sizes[i]
 
     def _slot_add(self, v: float, y: float) -> None:
         key = math.floor(v / self._radius)
