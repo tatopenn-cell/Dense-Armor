@@ -260,6 +260,8 @@ def test_hedge_predict_before_learn():
     c2 = HedgeNetClassifier(
         [2, 4], jax.random.PRNGKey(0), classes=[0, 1], feature_keys=["a", "b"]
     )
+    assert c2.predict_proba_one({"a": 1.0, "b": 0.0}) == {}
+    c2.learn_one({"a": 1.0, "b": 0.0}, 0)
     proba = c2.predict_proba_one({"a": 1.0, "b": 0.0})
     assert set(proba) == {0, 1}
     assert abs(sum(proba.values()) - 1.0) < 1e-6

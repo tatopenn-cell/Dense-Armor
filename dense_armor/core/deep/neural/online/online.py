@@ -481,6 +481,8 @@ class OnlineNetClassifier(Classifier):
     def predict_proba_one(self, x: dict, t: float | None = None) -> dict:
         """Class probabilities; empty dict if no sample has been learned."""
         del t
+        if self.n_seen_ == 0:
+            return {}
         keys = (
             self.feature_keys if self.feature_keys is not None else self.feature_keys_
         )

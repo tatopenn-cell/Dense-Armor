@@ -60,14 +60,18 @@ def test_queue_resampler_boosts_minority_recall():
 
 
 class _StubClf(Classifier):
+    def __init__(self):
+        self.n_seen_ = 0
+
     def learn_one(self, x, y, t=None):
+        self.n_seen_ += 1
         return self
 
     def predict_one(self, x, t=None):
-        return 0
+        return 0 if self.n_seen_ else None
 
     def predict_proba_one(self, x, t=None):
-        return {0: 1.0}
+        return {0: 1.0} if self.n_seen_ else {}
 
 
 def test_check_estimator_queue():
