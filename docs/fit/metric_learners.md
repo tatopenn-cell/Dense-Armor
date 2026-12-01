@@ -2,6 +2,12 @@
 
 [← Fit](index.md)
 
+## The map of metric learners
+
+Click a class to open its page, or the button at the top to go back to [Fit](index.md).
+
+<object type="image/svg+xml" data="../../assets/maps/metric_learners.svg" style="width:100%"></object>
+
 `LEGO`, `POLA` and `OASIS` are online metric learners: the first three algorithms that the library made online. A metric learner does not predict a label. It learns a distance, and to learn a distance one sample is not enough: there must be at least two on the table, to say if they are near or far. So the unit of these algorithms is not a row `(x, y)`: it is a **pair** (`LEGO`, `POLA`) or a **triplet** (`OASIS`), and the stream that they read is a stream of pairs or triplets, one at a time, that never ends. They learn with `learn_pair` and `learn_triplet`, and the matrix that they update is used to measure the distance between two points for another algorithm, a nearest-neighbour search for example. Their own pages are [LEGO](../learn/lego.md), [POLA](../learn/pola.md) and [OASIS](../learn/oasis.md), under the [metric learning](../learn/metric_learning.md) overview.
 
 ![The share of fresh triplets that OASIS gets right after 0 to 300 triplets learned, for 25 values of C.](../assets/fit/pages/fit_metric_3d.png)
