@@ -7,11 +7,14 @@ lives in attributes with a trailing underscore. Adds robot/LLM extras
 """
 
 import copy
+import functools
 import gc
 import inspect
 import logging
 import math
+import pickle
 import sys
+import types
 import warnings
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -32,6 +35,8 @@ def _get_version() -> str:
     except Exception:  # noqa: BLE001
         return "unknown"
 
+
+_NOT_STATE = (types.FunctionType, types.BuiltinFunctionType, types.MethodType, types.ModuleType, functools.partial)
 
 class InconsistentVersionWarning(UserWarning):
     """Unpickled a Dense-Armor estimator from a different library version."""
@@ -426,12 +431,27 @@ class Root:
 
     # ── state_dict ────────────────────────────────────────────────
     def state_dict(self) -> dict[str, Any]:
-        """Return the learned state (trailing-underscore attributes)."""
-        return {
-            k: copy.deepcopy(v)
-            for k, v in self.__dict__.items()
-            if k.endswith("_") and not (k.startswith("__") and k.endswith("__"))
-        }
+        """Return the learned state: every attribute that is not a constructor parameter.
+
+        Attributes ending in an underscore are always saved. The others are
+        saved unless they are functions or modules, or cannot be copied (a
+        lock, a compiled kernel). The copy is made in one pass, so two names
+        of the same object stay one object.
+        """
+        params = set(self.get_params(deep=False))
+        memo: dict = {}
+        state = {}
+        for k, v in self.__dict__.items():
+            if k.startswith("__") and k.endswith("__"):
+                continue
+            if k.endswith("_"):
+                state[k] = copy.deepcopy(v, memo)
+            elif k not in params and not isinstance(v, _NOT_STATE):
+                try:
+                    state[k] = copy.deepcopy(v, memo)
+                except (TypeError, pickle.PicklingError):
+                    continue
+        return state
 
     def load_state_dict(self, state: dict[str, Any]) -> 'Root':
         """Restore the learned state from ``state_dict()``."""

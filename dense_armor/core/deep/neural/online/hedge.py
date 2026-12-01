@@ -223,6 +223,8 @@ class HedgeNetClassifier(Classifier):
     def predict_proba_one(self, x: dict, t: float | None = None) -> dict:
         """The Hedge-weighted class probabilities ``F(x)``."""
         del t
+        if self.n_seen_ == 0:
+            return {}
         if self.feature_keys_ is None and self.feature_keys is not None:
             self.feature_keys_ = list(self.feature_keys)
         vec = self._read(x)

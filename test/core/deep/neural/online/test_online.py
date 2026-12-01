@@ -138,6 +138,7 @@ def test_classifier_proba_one_logit():
     )
     logit = 1.0
     p1 = 1.0 / (1.0 + np.exp(-logit))
+    c.n_seen_ = 1
     proba = c.predict_proba_one({"x": 1.0})
     assert abs(proba[0] - (1.0 - p1)) < 1e-5
     assert abs(proba[1] - p1) < 1e-5
@@ -152,6 +153,7 @@ def test_classifier_argmax_three_logits():
     c = OnlineNetClassifier(
         d, SoftmaxCrossEntropy(), SGD(0.1), classes=["x", "y", "z"], feature_keys=["a"]
     )
+    c.n_seen_ = 1
     assert c.predict_one({"a": 1.0}) == "y"
 
 

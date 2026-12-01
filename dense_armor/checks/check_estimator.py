@@ -264,11 +264,7 @@ def check_state_dict_roundtrip(est: Root) -> None:
     fresh = est.clone()
     fresh.load_state_dict(learned.state_dict())
     lost = _lost_state(learned, fresh)
-    declared = [k for k in lost if k.endswith("_")]
-    assert not declared, f"state_dict() and load_state_dict() lost the learned state in {declared}"
-    outside = [k for k in lost if not k.endswith("_")]
-    if outside:
-        note(f"learned state outside state_dict(), which saves only attributes ending in an underscore: {outside}")
+    assert not lost, f"state_dict() and load_state_dict() lost the learned state in {lost}"
 
 
 def _keys(est: Any) -> list[str]:
@@ -401,15 +397,13 @@ def check_predict_before_learning(est: Root) -> None:
         return
     x = _sample_x(est)
     try:
-        ok = fresh.predict_one(x) is None and fresh.predict_proba_one(x) == {}
+        pred = fresh.predict_one(x)
+        proba = fresh.predict_proba_one(x)
     except (KeyError, TypeError, ValueError, AttributeError) as e:
         not_checked(f"predict refused the generic sample: {type(e).__name__}")
         return
-    if est._has_learned():
-        if not ok:
-            note("a fresh classifier does not return None and {} before learning")
-        return
-    assert ok, "a fresh classifier must return None and {} before learning"
+    empty = pred is None or (isinstance(pred, dict) and not pred)
+    assert empty and proba == {}, "a fresh classifier must give no prediction and {} before learning"
 
 
 def check_classifier_proba_sum(est: Root) -> None:
@@ -638,5 +632,4 @@ from dense_armor.checks.robot import (  # noqa: E402
     check_step_is_jittable,
     check_step_is_pure,
     not_checked,
-    note,
 )
