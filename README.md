@@ -34,6 +34,12 @@ Check out [the API](https://tatopenn-cell.github.io/Dense-Armor/api/) for a comp
 
 ---
 
+## Why this library exists
+
+I enjoy solving puzzles. I usually pick the oldest issues and the historical problems: that way I know the puzzle is real. Solving a puzzle that is already solved would not even excite me.
+
+Many of those issues hold wishes that never came true, and I like to try to make them real. That is the true inspiration: the fun of solving puzzles. I do not want to throw anything away, so I put the useful things here. `stable_var` and most of the new algorithms are special implementations born this way.
+
 ## Who is this for
 
 Python developers working on systems where data arrives one sample at a time and the model has to learn, or stay stable, while it runs. That is a trading desk watching returns and orders, a neural network training loop that cannot stop, a drone streaming sensors, a robot arm holding a payload, or any pipeline that never asks for the whole dataset first. A fixed dataset works too: the [Machine learning](https://tatopenn-cell.github.io/Dense-Armor/ml/) classes of `dense_armor.ml` read the whole table at once, with the same interface as the online ones.
@@ -335,9 +341,7 @@ Contributions are welcome. The library is built to be extended one estimator at 
 ---
 
 
-## Acknowledgements
-
-Dense-Armor takes inspiration from [River](https://riverml.xyz) (Montiel et al., 2020, [arXiv:2012.04740](https://arxiv.org/abs/2012.04740)), the online machine learning library.
+## Guides
 
 - Drones: [Actuator fault](docs/drones/actuator_fault.md).
 - Drones: [Sensor consistency](docs/drones/sensor_consistency.md).
@@ -373,7 +377,7 @@ Dense-Armor takes inspiration from [River](https://riverml.xyz) (Montiel et al.,
 
 Dense-Armor builds on 236 works across online learning, streaming statistics, robot control, deep learning and finance. The full list is in [REFERENCES.md](REFERENCES.md).
 
-Key references: [River](https://riverml.xyz) (Montiel et al., 2020, [arXiv:2012.04740](https://arxiv.org/abs/2012.04740)), [scikit-learn](https://scikit-learn.org) (Buitinck et al., 2013), [CASPER](https://arxiv.org/abs/2303.01300) (Kayan et al., 2023), ADWIN (Bifet & Gavaldà, 2006), CBF (Ames et al., 2019), EWC (Kirkpatrick et al., 2017).
+Key references: [scikit-learn](https://scikit-learn.org) (Buitinck et al., 2013), [CASPER](https://arxiv.org/abs/2303.01300) (Kayan et al., 2023), ADWIN (Bifet & Gavaldà, 2006), CBF (Ames et al., 2019), EWC (Kirkpatrick et al., 2017).
 
    
 ## License
