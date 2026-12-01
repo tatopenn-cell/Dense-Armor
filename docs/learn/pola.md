@@ -121,29 +121,48 @@ The update shrinks `A` along `z`: the new distance of the same pair is `zᵀ A z
 exactly the new `b − 1 = 0.4`, so the pair now just meets the constraint (a loss of zero).
 
 ```python
+import numpy as np
 from dense_armor.core.online.learn.metric_learning import POLA
 
 learner = POLA()
-learner.learn_pair({"x0": 1.0, "x1": 0.0}, {"x0": 0.0, "x1": 0.0}, 1)
+learner.A = np.eye(2)
+u, v = {"x0": 1.0, "x1": 1.0}, {"x0": 0.0, "x1": 0.0}
+print(round(learner.distance(u, v) ** 2, 4))
+learner.learn_pair(u, v, +1)
+print(np.round(learner.A, 4).tolist(), round(float(learner.b), 4))
+print(round(learner.distance(u, v) ** 2, 4))
 ```
+
+```
+2.0
+[[0.6, -0.4], [-0.4, 0.6]] 1.4
+0.4
+```
+
+The three lines are the distance before the update, the new `A` and `b`, and the distance after it:
+the same numbers as the calculation by hand. `POLA` starts with `A = 0`; the code sets `A = I` only
+to reproduce this case.
 
 ## What the paper says
 
-These points are in Shalev-Shwartz et al. (2004), Section 3; the formulas and the hand case above were
-recomputed with the code of the library:
+These points are from Shalev-Shwartz, Singer and Ng (2004); the section and the page of the PDF are
+given for each. The hand case above was recomputed with the code of the library:
 
 - The loss is an adaptation of the hinge loss, `ℓ(A, b) = max(0, y (d_A(x, x')² − b) + 1)`: a pair is
-  predicted dissimilar when `d² > b`, and the loss is zero only with a margin of 1 on the right side.
-- The algorithm starts with `A = 0`, and `b` any number (the library starts from `b = 1`).
-- The update is **two projections**. First the pair `(A, b)` is projected onto the set of pairs with zero
-  loss on the current example: this gives the step `Â = A − y α v vᵀ`, `b̂ = b + y α`, with
-  `α = ℓ / (1 + ‖v‖⁴)`, where `v = x − x'`. Then the result is projected onto the admissible pairs,
-  `A` positive semi-definite and `b ≥ 1`.
+  predicted dissimilar when `d² > b`, and the loss is zero only with a margin of 1 on the right side
+  (Section 2, equation 2, PDF page 2).
+- The algorithm starts with `A = 0`, and `b` any number (the library starts from `b = 1`) (Figure 1, PDF
+  page 4).
+- The update is **two projections**. First the pair `(A, b)` is projected onto the set of pairs with
+  zero loss on the current example: this gives the step `Â = A − y α v vᵀ`, `b̂ = b + y α`, with `α = ℓ
+  / (1 + ‖v‖⁴)`, where `v = x − x'` (Section 3.1, equation 4, PDF page 3). Then the result is projected
+  onto the admissible pairs, `A` positive semi-definite and `b ≥ 1` (Section 3.2, PDF page 3).
 - The projection of `b̂` is `max(1, b̂)`. For a dissimilar pair (`y = −1`) the step *adds* a positive
   semi-definite term, so `A` stays positive semi-definite; for a similar pair it subtracts one, and the
-  projection of `A` onto the positive semi-definite cone is done with an eigendecomposition.
-- The paper gives a bound on the number of mistakes of the similarity predictions, and a way to turn the
-  online algorithm into a batch one.
+  projection of `A` onto the positive semi-definite cone removes its negative eigenvalue, of which there
+  is at most one (Section 3.2, PDF pages 3 and 4). The library finds it with an eigendecomposition.
+- The paper gives a worst-case bound for the online algorithm (Section 4, from PDF page 5) and a way to
+  turn it into a batch one (Section 6, PDF page 6).
 
 ## Results
 
@@ -222,5 +241,5 @@ The two numbers are the share of 600 new triplets in which a run is closer to on
 - `learn_pair(x, x2, y)` takes two dicts and `y`: any value above 0 is read as `+1`, any other as `−1`.
 - Because `A` starts at 0, the distance of every pair is 0 until the first corrections; `distance` returns
   the square root of `max(zᵀ A z, 1e-12)`.
-- Source: Shalev-Shwartz, S., Singer, Y., Ng, A. Y. (2004), "Online and batch learning of pseudo-metrics",
-  ICML.
+- Source: Shalev-Shwartz, S., Singer, Y., Ng, A. Y. (2004), "Online and batch learning of
+  pseudo-metrics", ICML. Equation 2: PDF page 2; equation 4: PDF page 3; Figure 1: PDF page 4.
