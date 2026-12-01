@@ -95,8 +95,8 @@ it more closely.
 `Orca.protect_and_forward` calls the stabilizer twice: once on the input tensor before
 the model, once on the response after. The four-phase shield described on the
 [Orca](orca.md) page is exactly this: purify, forward, purify, report trust scores.
-Stage 2 (`Orca`'s Collatz-based gate) sits on top and decides how much of the damped
-value to use versus how much of the raw value to trust on the input side; on the output
+Stage 2 (`Orca`'s constant gate) sits on top and takes, on the input side, a weighted mean
+of the damped value (0.15) and the clean reference (0.85); on the output
 side the check is against the model's own response to the clean reference.
 
 If you use `AdaptiveSignalStabilizer` on its own, you get the same soft damping without
@@ -135,7 +135,7 @@ the rows come from different sensors with different amplitudes.
 ## Details
 
 **See also**: [`Orca`](orca.md), which uses `AdaptiveSignalStabilizer` as Stage 1,
-followed by a Collatz-based gate (Stage 2) deciding how much to damp toward the clean
+followed by a constant gate (Stage 2) that moves the result toward the clean
 reference. This is also the engine exercised directly by the adversarial test suite
-(`test/test_boundA-E.py`) behind the
+(`test/experiments/test_boundA.py` to `test_boundE.py`) behind the
 [robustness numbers on the home page](../index.md).

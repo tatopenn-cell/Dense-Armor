@@ -107,9 +107,9 @@ The same choice was made for every streaming detector in the package.
 
 ## 5. In Orca
 
-`Orca.protect_and_forward(..., use_arbiter=True)` runs the Arbiter between Stage 1
-(the adaptive stabilizer) and Stage 2 (the Collatz gate). Verified on the same 7
-scenarios `test/testKalman.py` uses: never worse than the default (no Arbiter), better
+`Orca.protect_and_forward(..., use_arbiter=True)` runs the Arbiter after Stage 1
+(the adaptive stabilizer) and Stage 2 (the constant gate). Verified on the same 7
+scenarios `test/experiments/testKalman.py` uses: never worse than the default (no Arbiter), better
 on 5 of 7.
 
 ```python
