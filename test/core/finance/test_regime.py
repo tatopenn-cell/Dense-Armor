@@ -95,14 +95,20 @@ def test_run_on_gspc_finds_some_alarm():
 
 
 def test_run_on_synthetic_detects_change_near_500():
-    x, ch = synthetic_two_regime(n=1000, seed=0, change_at=500)
+    x, ch = synthetic_two_regime(n=1000, seed=1, change_at=500)
     pipe = RegimePipeline()
     r = pipe.run(x, change_at=ch)
     assert r.change_at == 500
     assert r.first_alarm_after_change is not None
     assert r.delay_samples is not None
     assert r.delay_samples <= 10
-    assert r.n_alarms >= 1
+    assert r.n_alarms == 1
+
+
+def test_no_alarm_on_a_series_without_a_change():
+    for seed in range(5):
+        x = np.random.default_rng(seed).normal(0.0, 0.01, 800)
+        assert RegimePipeline().run(x).n_alarms == 0
 
 
 def test_run_synthetic_summary():

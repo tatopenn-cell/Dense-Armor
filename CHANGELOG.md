@@ -5,6 +5,7 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/).
 ## [Unreleased]
 
 ### Fixed
+- `BayesianOnlineChangepoint`: when the run lengths reached `max_run_length` the mass of the longest run was discarded, and a stable stream raised a false alarm each time (with 252, at samples 252, 505 and 758). The last entry now stands for "this length or longer" and receives that mass. The numbers of the regime page change: on `GSPC.csv` 1 alarm and not 5; a change of volatility from 0.01 to 0.03 is reported in 11 streams out of 20 and not in all of them.
 - `splitter="ebst"` of `HoeffdingTreeClassifier` and `HoeffdingTreeRegressor`: a split attempt took a time and a memory that grew with the number of distinct values of a leaf. The scan is now vectorised with NumPy and at most 256 values are kept per feature and leaf; above 256 the two neighbouring values with the fewest samples are merged, so the search is then an approximation.
 - `splitter="quantile"` of the same trees: the number of slots grew without a limit on a stream with a trend. At most 256 slots are kept per feature and leaf, merged in the same way.
 
