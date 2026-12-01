@@ -166,6 +166,49 @@ for POLA, against 50,000 for the others, for that reason).
 |---|---|---|
 | `b_init` | the starting threshold; a pair is called similar when its squared distance is at most `b` | 1.0 |
 
+## A whole table: there is no `fit`
+
+`POLA` has no `fit`. `fit` reads a table row by row through `learn_one`, and `POLA` learns from pairs with a label, not from rows: calling `POLA().fit(X, y)` raises `TypeError: POLA has no learn_one`. A table is learned with a loop over `learn_pair`, one line of the table at a time. Here a robot has logged runs, stable or shaky, with a speed, a load and two columns of noise, and each line of the table is a run, a second one and a label: +1 for two runs of the same kind, -1 for two of different kinds.
+
+```python
+import numpy as np
+from dense_armor.core.online.learn.metric_learning import POLA
+
+rng = np.random.default_rng(0)
+
+
+def run(stable):
+    return {
+        "speed": rng.normal(1.0 if stable else -1.0, 0.5),
+        "load": rng.normal(-1.0 if stable else 1.0, 0.5),
+        "noise1": rng.normal(0, 3),
+        "noise2": rng.normal(0, 3),
+    }
+
+
+table = []
+for _ in range(2000):
+    sa, sb = rng.random(2) < 0.5
+    a, b = run(sa), run(sb)
+    table.append((a, b, 1 if sa == sb else -1))
+m = POLA()
+for row in table:
+    m.learn_pair(*row)
+plain = learned = 0
+for _ in range(600):
+    s = rng.random() < 0.5
+    a, same, other = run(s), run(s), run(not s)
+    plain += sum((a[k] - same[k]) ** 2 for k in a) < sum((a[k] - other[k]) ** 2 for k in a)
+    learned += m.distance(a, same) < m.distance(a, other)
+print(round(plain / 600, 3), round(learned / 600, 3))
+```
+
+```
+0.622 0.985
+```
+
+The two numbers are the share of 600 new triplets in which a run is closer to one of its own kind than to one of the other kind: 62.2 % with the plain distance, 98.5 % after the 2000 lines of the table.
+
 ## API reference
 
 ::: dense_armor.core.online.learn.metric_learning.POLA

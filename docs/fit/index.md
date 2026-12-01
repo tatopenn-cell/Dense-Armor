@@ -53,11 +53,11 @@ The two give the same prediction, to the last digit: `fit` is the loop, written 
 |---|---|---|
 | [Fit on an estimator](estimators.md) | `LinearRegression`, `StandardScaler` | the same algorithm on the whole table, with passes, shuffle and timestamps |
 | [Algorithms that work on the whole table](../ml/fit_batch.md) (in Machine learning) | `BatchDecisionTreeClassifier`, `OnlineBaggingClassifier`, `TextVectorizer` | the three that need the whole table by nature |
-| [LEGO, POLA and OASIS](metric_learners.md) | `LEGO`, `POLA`, `OASIS` | the first online algorithms of the library: a distance learned from a pair or a triplet at a time |
+| [LEGO, POLA and OASIS](metric_learners.md) | `LEGO`, `POLA`, `OASIS` | a distance learned from pairs or triplets: no `fit`, a loop on each page |
 
 ## What the numbers say: who has `fit`, and what it does
 
-The classes of the library fall in three groups. The classes of the library fall in three groups. The first number counts the classes that have a `fit` of their own, the second those that use the `fit` of the base class and have `learn_one`, and the third those that use the `fit` of the base class and have no `learn_one`: their unit is not a row, it is a value for `update`, or a pair or a triplet for the metric learners `LEGO`, `POLA` and `OASIS`.
+The classes of the library fall in three groups. The first number counts the classes that have a `fit` of their own, the second those that use the `fit` of the base class and have `learn_one`, and the third those that use the `fit` of the base class and have no `learn_one`: their unit is not a row, it is a value for `update`, or a pair or a triplet for the metric learners `LEGO`, `POLA` and `OASIS`.
 
 ```python
 import importlib
@@ -88,16 +88,16 @@ print(own, plain, other)
 92 151 31
 ```
 
-The second group is the one that this section is about. The metric learners are online algorithms whose unit is a pair or a triplet, and the page [LEGO, POLA and OASIS](metric_learners.md) shows them.
+The second group is the one that this section is about. The metric learners are in the third: their unit is a pair or a triplet, and [LEGO, POLA and OASIS](metric_learners.md) leads to their pages.
 
 ## The same problem on a robot
 
-A robot logs a run: the torque that a joint needed for a given speed and a given load. The algorithms are the same, and each page ends with the same code written for a robot.
+A robot logs a run: the torque that a joint needed for a given speed and a given load. The algorithms are the same: [Fit on an estimator](estimators.md) ends with the same code written for a robot.
 
 ## Details
 
 ### What `fit` does and does not do
-`fit` is defined once on the base class `Root`, so every estimator of the library has it. It adds a way in for a whole dataset and changes nothing that exists: `learn_one`, `learn_many` and every algorithm stay as they were. It is a loop over `learn_one`; the classic batch version of each algorithm, written from its original paper, is the next step of the program (row 24 of the master program), one family at a time; the ones that exist today are in section 4.
+`fit` is defined once on the base class `Root`, so every estimator of the library has it. It adds a way in for a whole dataset and changes nothing that exists: `learn_one`, `learn_many` and every algorithm stay as they were. It is a loop over `learn_one`.
 
 ### Arguments
 `X` is a list of rows, `y` a list of labels of the same length, `t` a list of timestamps of the same length, `epochs` an integer of at least 1, `shuffle` a boolean, `seed` an integer. A mismatch of lengths, `epochs < 1`, or `t` with more than one epoch raises `ValueError`; an object without `learn_one` raises `TypeError`.
