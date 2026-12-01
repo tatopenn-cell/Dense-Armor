@@ -258,6 +258,11 @@ def stable_var(x, axis=None, ddof=0, keepdims=False):
     mean(d)**2``, one slice at a time with ``vmap``, with ``d**2`` summed
     by a compensated tree of Kahan, where each merge uses
     ``TwoSum`` (``log2(n)`` vectorised levels).
+    The problem is the one analysed by Chan, Golub and LeVeque (1983); the
+    two-term correction is theirs. The two shifts in sequence, by ``x[0]``
+    and then by the local mean, the compensated tree and the ``vmap``
+    evaluation are by Salvatore Pennacchio.
+
     The result is exactly ``0.0`` on identical values up to ``1e38``, in
     eager mode and under ``jax.jit``. Complex input gives ``E|z -
     mean(z)|**2``, a real number. Integers are computed in ``float32``;
