@@ -109,6 +109,7 @@ _NEVER_COPIED = (
 def check_clone_independent(est: Root) -> None:
     """``clone()`` must hold no object of the original: changing one must not change the other."""
     c = est.clone()
+    assert c is not est, "clone() returns the original"
     for k, v in est.__dict__.items():
         if k.startswith("__") or isinstance(v, _VALUE_TYPES + _NEVER_COPIED):
             continue
