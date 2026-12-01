@@ -2,6 +2,7 @@
 import pickle
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
 import jax.numpy as jnp
 import pytest
@@ -148,6 +149,16 @@ def test_p99_is_not_measured_under_a_tracer(monkeypatch):
     est = _Learner()
     robot.check_p99_within_budget(est)
     assert est.n == 0
+
+
+@pytest.mark.parametrize(
+    "trace, tool, expected",
+    [(object(), None, True), (None, "coverage", True), (None, None, False)],
+)
+def test_tracing_reads_the_tracer_and_the_monitoring_tool(monkeypatch, trace, tool, expected):
+    monitoring = SimpleNamespace(COVERAGE_ID=1, get_tool=lambda i: tool)
+    monkeypatch.setattr(robot, "sys", SimpleNamespace(gettrace=lambda: trace, monitoring=monitoring))
+    assert robot._tracing() is expected
 
 
 def test_p99_skips_without_budget_or_learn():
