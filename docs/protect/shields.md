@@ -68,6 +68,6 @@ See **[Orca](orca.md)**.
 - **[Hybrid engine](hybrid_engine.md)** — the engine behind `Armor`. Generalises the
   logic already verified in `Dense-Evolution`'s own `ia_utils.vector_healing`.
 - **[Adaptive engine](engine.md)** — `AdaptiveSignalStabilizer`, the causal recursive
-  filter that is `Orca`'s Stage 1. `Orca` adds a Collatz-based gate (Stage 2) on top.
+  filter that is `Orca`'s Stage 1. `Orca` adds a constant gate (Stage 2) on top.
 
 Both are also usable on their own, but the two shields above are the recommended way in.

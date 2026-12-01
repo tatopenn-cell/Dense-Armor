@@ -68,11 +68,13 @@ Every phase can be disabled individually: `use_input_shield=False`,
 1. **Stage 1 — `AdaptiveSignalStabilizer`**: a causal recursive filter with a sigmoid
    damping curve. This is the [adaptive engine](engine.md). It does the actual
    purification of the input and the response.
-2. **Stage 2 — Collatz-based gate**: a decision on how much to damp toward the clean
-   reference. This is where `Orca` chooses between "reject the sample" and "trust it".
+2. **Stage 2 — constant gate**: a weighted mean of the Stage 1 result and the clean
+   reference, `0.15 * stage1 + 0.85 * reference`. Where the raw value differs from the
+   reference by more than `hard_clamp_threshold` (0.05), the weight of the reference is 0.99.
 
-With `use_arbiter=True`, a third layer sits between Stage 1 and Stage 2 and decides,
-point by point, which of the two Stage-1 behaviours to use.
+With `use_arbiter=True`, a third layer runs after the two stages and decides, point by
+point: a spike is replaced by the window median, a regime change passes raw, a clean point
+keeps the result of the two stages.
 
 ## 4. What the shield saw, after the fact
 
