@@ -197,6 +197,48 @@ indicative and not decisive.
 |---|---|---|
 | `C` | aggressiveness: the largest step of one triplet. The paper recommends a small value; 0.01 to 0.1 works on the benchmarks above | 0.01 |
 
+## A whole table: there is no `fit`
+
+`OASIS` has no `fit`. `fit` reads a table row by row through `learn_one`, and `OASIS` learns from triplets, not from rows: calling `OASIS().fit(X, y)` raises `TypeError: OASIS has no learn_one`. A table is learned with a loop over `learn_triplet`, one line of the table at a time. Here a robot has logged runs, stable or shaky, with a speed, a load and two columns of noise, and each line of the table is a run, one of its own kind and one of the other kind.
+
+```python
+import numpy as np
+from dense_armor.core.online.learn.metric_learning import OASIS
+
+rng = np.random.default_rng(0)
+
+
+def run(stable):
+    return {
+        "speed": rng.normal(1.0 if stable else -1.0, 0.5),
+        "load": rng.normal(-1.0 if stable else 1.0, 0.5),
+        "noise1": rng.normal(0, 3),
+        "noise2": rng.normal(0, 3),
+    }
+
+
+table = []
+for _ in range(2000):
+    s = rng.random() < 0.5
+    table.append((run(s), run(s), run(not s)))
+m = OASIS(C=0.1)
+for row in table:
+    m.learn_triplet(*row)
+plain = learned = 0
+for _ in range(600):
+    s = rng.random() < 0.5
+    a, same, other = run(s), run(s), run(not s)
+    plain += sum((a[k] - same[k]) ** 2 for k in a) < sum((a[k] - other[k]) ** 2 for k in a)
+    learned += m.distance(a, same) < m.distance(a, other)
+print(round(plain / 600, 3), round(learned / 600, 3))
+```
+
+```
+0.587 0.987
+```
+
+The two numbers are the share of 600 new triplets in which a run is closer to one of its own kind than to one of the other kind: 58.7 % with the plain distance, 98.7 % after the 2000 lines of the table.
+
 ## API reference
 
 ::: dense_armor.core.online.learn.metric_learning.OASIS
