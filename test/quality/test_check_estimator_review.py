@@ -123,7 +123,8 @@ def test_memory_counts_jax_arrays():
     assert h._raw_memory_usage - before >= 30000
 
 
-def test_samples_carry_the_feature_keys_of_the_estimator():
+def test_samples_carry_the_feature_keys_of_the_estimator(monkeypatch):
+    monkeypatch.setattr(robot, "_tracing", lambda: False)
     seen = []
 
     class Keyed(Root):

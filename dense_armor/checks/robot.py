@@ -12,6 +12,7 @@ The checks use only duck typing — no import of :mod:`dense_armor.roles`
 import contextvars
 import inspect
 import json
+import sys
 import tempfile
 import time
 from pathlib import Path
@@ -131,8 +132,21 @@ def check_step_is_jittable(est: Any) -> None:
     assert float(o_eager) == float(o_jit), "step eager vs jitted differ"
 
 
+def _tracing() -> bool:
+    """True when a tracer (coverage, a debugger) is slowing every line down."""
+    if sys.gettrace() is not None:
+        return True
+    monitoring = getattr(sys, "monitoring", None)
+    return monitoring is not None and monitoring.get_tool(monitoring.COVERAGE_ID) is not None
+
+
 def check_p99_within_budget(est: Any) -> None:
-    """If the estimator declares ``budget_s``, p99 must fit it."""
+    """If the estimator declares ``budget_s``, p99 must fit it.
+
+    Under a tracer (coverage, a debugger) the times are not those of the
+    estimator: the latency is not measured and the check is listed as not
+    checked. The lower bound on ``budget_s`` is still enforced.
+    """
     budget = getattr(est, "budget_s", None)
     if budget is None:
         not_checked("no budget_s declared")
@@ -148,6 +162,9 @@ def check_p99_within_budget(est: Any) -> None:
     learn = getattr(est, "learn_one", None)
     if learn is None:
         not_checked("no learn_one")
+        return
+    if _tracing():
+        not_checked("latency not measured under a tracer (coverage or debugger)")
         return
     n_warmup = 64
     n_measured = 200

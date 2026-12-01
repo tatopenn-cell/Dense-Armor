@@ -4,6 +4,9 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+- `check_p99_within_budget` does not measure the latency under a tracer (coverage, a debugger), where the times are not those of the estimator: the check is listed as not checked. The lower bound on `budget_s` is still enforced.
+
 ### Changed
 - Four long names of the streaming anomaly detectors are shortened, with no alias for the old names: `StreamingDeviationDetector` is now `streamDD`, `StreamingDeviationScorer` is `streamDS`, `MultiChannelStreamingDeviationDetector` is `MultistreamDD` and `classify_segments_multichannel` is `class_seg_multi`. Code that imported the old names has to use the new ones.
 

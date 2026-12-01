@@ -404,7 +404,9 @@ checks:
 - `check_step_is_pure` and `check_step_is_jittable` for estimators with
   a `step` method;
 - `check_p99_within_budget` and `check_memory_growth_bounded` for
-  estimators that declare `budget_s` and `memory_class`;
+  estimators that declare `budget_s` and `memory_class`; under a tracer
+  (coverage, a debugger) the latency is not measured and the check is listed
+  as not checked;
 - `check_estimate_variance_non_negative` for estimators that return an
   `Estimate`;
 - `check_schema_json` for every estimator, through `schema`;

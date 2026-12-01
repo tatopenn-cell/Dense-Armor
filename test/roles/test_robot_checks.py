@@ -107,13 +107,14 @@ def test_learn_passes_target_when_accepted():
     assert got == [0.0]
 
 
-def test_p99_within_budget_passes():
+def test_p99_within_budget_passes(monkeypatch):
+    monkeypatch.setattr(robot, "_tracing", lambda: False)
     est = _Learner()
     robot.check_p99_within_budget(est)
     assert est.n == 64 + 200
 
 
-def test_p99_within_budget_fails_on_a_slow_learner():
+def test_p99_within_budget_fails_on_a_slow_learner(monkeypatch):
     """A learner slower than its budget must fail the check.
 
     The check takes 200 measurements after 64 warm-up samples; a
@@ -129,6 +130,7 @@ def test_p99_within_budget_fails_on_a_slow_learner():
         def learn_one(self, x):
             time.sleep(1e-2)
 
+    monkeypatch.setattr(robot, "_tracing", lambda: False)
     with pytest.raises(AssertionError, match="exceeds"):
         robot.check_p99_within_budget(_Slow())
 
@@ -139,6 +141,13 @@ def test_p99_within_budget_fails_on_zero_budget():
     est.learn_one = lambda x: sum(range(10000))
     with pytest.raises(AssertionError, match="is below the 1e-3 s lower bound"):
         robot.check_p99_within_budget(est)
+
+
+def test_p99_is_not_measured_under_a_tracer(monkeypatch):
+    monkeypatch.setattr(robot, "_tracing", lambda: True)
+    est = _Learner()
+    robot.check_p99_within_budget(est)
+    assert est.n == 0
 
 
 def test_p99_skips_without_budget_or_learn():
@@ -240,7 +249,8 @@ def test_schema_json_runs_on_estimator():
     robot.check_schema_json(_R())
 
 
-def test_p99_within_budget_survives_a_burst_of_slow_calls():
+def test_p99_within_budget_survives_a_burst_of_slow_calls(monkeypatch):
+    monkeypatch.setattr(robot, "_tracing", lambda: False)
     """Three slow calls in the first round do not fail a fast learner.
 
     With 200 measurements per round the 99th percentile sits between the

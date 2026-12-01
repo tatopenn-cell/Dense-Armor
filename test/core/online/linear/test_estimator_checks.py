@@ -145,7 +145,10 @@ def test_check_memory_growth_bounded_rejects_growing_estimator():
         check_estimator(_GrowingMemory())
 
 
-def test_check_p99_within_budget_rejects_slow_learner():
+def test_check_p99_within_budget_rejects_slow_learner(monkeypatch):
+    from dense_armor.checks import robot
+
+    monkeypatch.setattr(robot, "_tracing", lambda: False)
     with pytest.raises(AssertionError, match="check_p99_within_budget"):
         check_estimator(_SlowLearner())
 
