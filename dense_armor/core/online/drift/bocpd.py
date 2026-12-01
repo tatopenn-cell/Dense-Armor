@@ -30,7 +30,11 @@ The implementation follows the paper in three points:
   which bounds the memory at ``O(max_run_length)`` per step. The cap is
   this implementation's choice, and so is what happens at it: the last
   entry stands for "this length or longer", it receives the mass of the
-  longer runs and keeps the parameters of the one with more mass.
+  longer runs and keeps the parameters of the one with more mass. The
+  mass threshold is applied to the normalised distribution: before, it was
+  applied to the products with the predictive density, whose size depends on
+  the unit of the data, and on data of large values the whole distribution
+  was cut to one entry.
   Discarding that mass instead would raise a false alarm every time a
   stable stream reached the cap.
 
@@ -248,6 +252,10 @@ class BayesianOnlineChangepoint(DriftDetector):
         new_kappa[1:] = kappa_n
         new_alpha[1:] = alpha_n
         new_beta[1:] = beta_n
+
+        total = float(new_r.sum())
+        if total > 0:
+            new_r /= total
 
         cut = len(new_r)
         tail = 0.0
