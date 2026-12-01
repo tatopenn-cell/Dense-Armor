@@ -1,6 +1,7 @@
 """Tests for the catalog (item D)."""
 import ast
 import builtins
+import subprocess
 import time
 from pathlib import Path
 
@@ -166,12 +167,32 @@ def test_cache_cold_under_3s():
     )
 
 
-def test_cache_warm_under_500ms():
-    ct.get_catalog(REPO, refresh=True)  # scrive la cache
+def test_cache_warm_under_500ms(monkeypatch):
+    """Read from the cache: median of 3 reads, limit 500 ms.
+
+    A rebuild fails the test at once, so the time is that of a real read of
+    the cache. The message also gives the time of ``git rev-parse``, which
+    ``get_catalog`` runs on every read.
+    """
+    ct.get_catalog(REPO, refresh=True)  # writes the cache
+
+    def rebuilt(repo):
+        raise AssertionError("the cache was not used: build_catalog was called")
+
+    monkeypatch.setattr(ct, "build_catalog", rebuilt)
+    tempi = []
+    for _ in range(3):
+        t0 = time.perf_counter()
+        ct.get_catalog(REPO, refresh=False)
+        tempi.append(time.perf_counter() - t0)
+    mediana = sorted(tempi)[1]
     t0 = time.perf_counter()
-    ct.get_catalog(REPO, refresh=False)
-    t = time.perf_counter() - t0
-    assert t < 0.5, f"cache calda: {t * 1e3:.0f} ms (limite 500)"
+    subprocess.run(["git", "rev-parse", "HEAD"], cwd=REPO, capture_output=True)
+    git = time.perf_counter() - t0
+    assert mediana < 0.5, (
+        f"warm cache median: {mediana * 1e3:.0f} ms (limit 500); "
+        f"reads: {[round(t * 1e3) for t in tempi]}; git rev-parse: {git * 1e3:.0f} ms"
+    )
 
 
 # --------------------------------------------------------------
