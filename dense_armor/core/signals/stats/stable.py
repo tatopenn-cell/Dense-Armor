@@ -263,9 +263,11 @@ def stable_var(x, axis=None, ddof=0, keepdims=False):
     The problem is the one analysed by Chan, Golub and LeVeque (1983); the
     two-term correction was pointed out to them by Björck (1978), as they
     report. Section 3 of their paper shows that the computed mean, used as the
-    shift, carries its own rounding error. Starting from there, Salvatore
-    Pennacchio tries to solve it with two shifts in sequence, by ``x[0]`` and
-    then by the local mean, the compensated tree and the ``vmap`` evaluation.
+    shift, carries its own rounding error. Starting from there, the
+    solution is by Salvatore
+    Pennacchio, in two pieces after the shift by ``x[0]``: first the local
+    centring, a variant of its own; second the compensated tree of Kahan,
+    with ``TwoSum``. The ``vmap`` evaluation is also by Salvatore Pennacchio.
 
     The result is exactly ``0.0`` on identical values up to ``1e38``, in
     eager mode and under ``jax.jit``. Complex input gives ``E|z -
