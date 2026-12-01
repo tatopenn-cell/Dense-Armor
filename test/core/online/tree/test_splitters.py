@@ -196,3 +196,15 @@ def test_ebst_below_the_limit_merges_nothing():
     gain, thr = obs.best_candidate("gini", {"a": 7, "b": 9}, 16)
     assert thr == pytest.approx(6.5)
     assert gain == pytest.approx(1.0 - (7 / 16) ** 2 - (9 / 16) ** 2)
+
+
+@pytest.mark.parametrize("observer", [NumericObserver, TargetNumericObserver])
+def test_quantile_keeps_a_bounded_number_of_slots_and_all_the_samples(observer):
+    obs = observer("quantile", radius=1.0, max_values=16)
+    for i in range(500):
+        obs.update(float(i), i % 2)
+    assert len(obs._slots) == 16
+    assert obs._keys == sorted(obs._slots)
+    assert obs._sizes == [obs._slots[k][1] for k in obs._keys]
+    assert sum(obs._sizes) == 500
+    assert sum(slot[0] for slot in obs._slots.values()) == pytest.approx(sum(range(500)))

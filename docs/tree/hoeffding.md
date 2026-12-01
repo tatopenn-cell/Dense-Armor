@@ -148,7 +148,7 @@ prediction tested before learning, so it includes the early samples, when the tr
   feature and leaf, then the two neighbouring values with the fewest samples are merged, so
   above 256 the search is an approximation, a limit chosen here and not in the paper) or `"quantile"` (values
   quantized into slots of width `quantile_radius`, a third of the standard deviation of the first
-  30 values by default, Mastelini and de Carvalho 2021). Features named in `nominal_attributes`
+  30 values by default, Mastelini and de Carvalho 2021; at most 256 slots, merged in the same way). Features named in `nominal_attributes`
   (or all non-numeric strings with `"auto"`) are categorical: the split is "equals this
   category" against the rest and the naive Bayes leaf uses Laplace-smoothed frequencies.
 - The tree has no node or depth limit by default: it grows to whatever depth the data justify.

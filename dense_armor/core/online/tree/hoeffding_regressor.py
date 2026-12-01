@@ -22,8 +22,8 @@ with their target sums and evaluates every boundary between them (the E-BST of
 the paper above), at most 256 per feature and leaf: above that, neighbouring
 values are merged and the search is an approximation; ``splitter="quantile"`` quantizes the values into slots of a
 fixed width and evaluates the boundaries between occupied slots (the quantizer
-of Mastelini and de Carvalho 2021), with a memory bounded by the number of
-slots. **Categorical features** are those named in ``nominal_attributes`` (or all
+of Mastelini and de Carvalho 2021), with at most 256 slots per feature and
+leaf. **Categorical features** are those named in ``nominal_attributes`` (or all
 the features whose first value is a non-numeric string, with ``"auto"``);
 the split is "the value is this category" against the rest.
 

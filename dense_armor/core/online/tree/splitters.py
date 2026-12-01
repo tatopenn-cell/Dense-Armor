@@ -33,7 +33,9 @@ Classification (``HoeffdingTreeClassifier`` and the trees built on it):
       occupied slots are the candidates. The width is a third of the
       standard deviation of the first 30 values, or ``quantile_radius`` (the
       quantizer of Mastelini and de Carvalho 2021, with the class counts of
-      the classification case). Memory is bounded by the number of slots.
+      the classification case). At most ``max_values`` slots are kept (256):
+      when there are more, the two neighbouring slots with the fewest samples
+      are merged. The limit is a choice of this library.
 
 - ``NominalObserver`` keeps the class counts of every category; a candidate
   is "the value is this category" against all the others.
@@ -175,6 +177,29 @@ def _closest_pair(sizes: list) -> int:
     return int(np.argmin(a[:-1] + a[1:]))
 
 
+def _count_slot(obs, key: int, new: bool) -> None:
+    """Keep the sorted keys of the slots of ``obs`` and the samples of each."""
+    i = bisect.bisect_left(obs._keys, key)
+    if new:
+        obs._keys.insert(i, key)
+        obs._sizes.insert(i, 1)
+    else:
+        obs._sizes[i] += 1
+
+
+def _pop_closest_slot(obs):
+    """Remove the lower of the two neighbouring slots with the fewest samples.
+
+    Returns ``(removed slot, slot above it)``, for the caller to add up.
+    """
+    i = _closest_pair(obs._sizes)
+    obs._sizes[i + 1] += obs._sizes[i]
+    low = obs._slots.pop(obs._keys[i])
+    keep = obs._slots[obs._keys[i + 1]]
+    del obs._keys[i], obs._sizes[i]
+    return low, keep
+
+
 class NumericObserver(dict):
     """``{class: _Gauss}`` of one numeric feature at one leaf, and the state of its splitter."""
 
@@ -202,6 +227,7 @@ class NumericObserver(dict):
         self._sizes: list = []
         self._radius = radius
         self._slots: dict = {}
+        self._keys: list = []
         self._warm: list = []
 
     def update(self, v: float, y) -> None:
@@ -263,12 +289,25 @@ class NumericObserver(dict):
     def _slot_add(self, v: float, y) -> None:
         key = math.floor(v / self._radius)
         slot = self._slots.get(key)
-        if slot is None:
+        new = slot is None
+        if new:
             slot = [0.0, 0, {}]
             self._slots[key] = slot
         slot[0] += v
         slot[1] += 1
         slot[2][y] = slot[2].get(y, 0) + 1
+        if self.max_values is not None:
+            _count_slot(self, key, new)
+            if len(self._keys) > self.max_values:
+                self._merge_slots()
+
+    def _merge_slots(self) -> None:
+        """Merge the two neighbouring slots with the fewest samples into the upper one."""
+        low, keep = _pop_closest_slot(self)
+        keep[0] += low[0]
+        keep[1] += low[1]
+        for k, n in low[2].items():
+            keep[2][k] = keep[2].get(k, 0) + n
 
     def _points(self) -> list:
         if self.splitter == "ebst":
@@ -432,9 +471,9 @@ class TargetNumericObserver:
 
     ``splitter`` is ``"ebst"`` (the distinct values, exhaustive, the E-BST of
     Ikonomovska et al. 2011) or ``"quantile"`` (slots of a fixed width, the
-    quantizer of Mastelini and de Carvalho 2021). ``"ebst"`` keeps at most
-    ``max_values`` values (256): when there are more, the two neighbouring
-    values with the fewest samples are merged and the larger one is kept.
+    quantizer of Mastelini and de Carvalho 2021). Both keep at most
+    ``max_values`` values or slots (256): when there are more, the two
+    neighbouring ones with the fewest samples are merged into the upper one.
     """
 
     kind = "num"
@@ -449,6 +488,7 @@ class TargetNumericObserver:
         self._sizes: list = []
         self._radius = radius
         self._slots: dict = {}
+        self._keys: list = []
         self._warm: list = []
 
     def update(self, v: float, y: float) -> None:
@@ -495,13 +535,24 @@ class TargetNumericObserver:
     def _slot_add(self, v: float, y: float) -> None:
         key = math.floor(v / self._radius)
         slot = self._slots.get(key)
-        if slot is None:
+        new = slot is None
+        if new:
             slot = [0.0, 0, 0.0, 0.0]
             self._slots[key] = slot
         slot[0] += v
         slot[1] += 1
         slot[2] += y
         slot[3] += y * y
+        if self.max_values is not None:
+            _count_slot(self, key, new)
+            if len(self._keys) > self.max_values:
+                self._merge_slots()
+
+    def _merge_slots(self) -> None:
+        """As ``NumericObserver._merge_slots``, on the target statistics."""
+        low, keep = _pop_closest_slot(self)
+        for j, v in enumerate(low):
+            keep[j] += v
 
     def _points(self) -> list:
         if self.splitter == "ebst":
