@@ -10,6 +10,8 @@ Click an area to open its page, or one of its pages on the right, or the button 
 
 ## What an online tool is
 
+**Two rules.** An online tool never raises on a value it cannot use: it answers `None` or a neutral value, because a loop that learns one sample at a time cannot stop. The batch classes of [Machine learning](../ml/index.md) do the opposite: they read a whole table, and a class that is not fitted or a table with the wrong number of columns stops at once with a clear error.
+
 An online tool learns from one sample at a time, while the data arrives. There is no separate training phase: the tool is always ready to answer, and every new sample makes it a little better. This page is the map of the whole area. Each box of the figure is a section of this tab, and the pages below tell you which one to open.
 
 ## 1. The four groups

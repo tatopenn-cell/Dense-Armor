@@ -163,9 +163,6 @@ else:
 
 
 REASONS = {
-    "check_n_features_in": "fit does not set n_features_in_",
-    "check_n_features_in_after_fitting": "fit does not set n_features_in_",
-    "check_estimators_unfitted": "predict before fit does not raise NotFittedError",
     "check_complex_data": "complex data is not rejected",
     "check_estimators_empty_data_messages": "empty data is not rejected with the scikit-learn message",
     "check_fit1d": "a 1-D X is accepted as one column, not rejected",
@@ -180,7 +177,6 @@ REASONS = {
     "check_classifiers_classes": "string labels are not supported",
     "check_classifiers_train": "the training checks of scikit-learn on its own data set do not hold",
     "check_classifiers_regression_target": "a continuous target is not rejected",
-    "check_transformer_general": "transform with another number of features is not rejected",
 }
 
 DECLARED = {
@@ -194,27 +190,21 @@ DECLARED = {
         "check_estimator_sparse_tag",
         "check_estimators_empty_data_messages",
         "check_estimators_nan_inf",
-        "check_estimators_unfitted",
         "check_fit1d",
         "check_fit2d_predict1d",
-        "check_n_features_in",
-        "check_n_features_in_after_fitting",
         "check_supervised_y_2d",
         "check_supervised_y_no_nan",
     },
     LinearRegression: {
         "check_complex_data",
+        "check_fit2d_1sample",
         "check_estimator_sparse_array",
         "check_estimator_sparse_matrix",
         "check_estimator_sparse_tag",
         "check_estimators_empty_data_messages",
         "check_estimators_nan_inf",
-        "check_estimators_unfitted",
         "check_fit1d",
-        "check_fit2d_1sample",
         "check_fit2d_predict1d",
-        "check_n_features_in",
-        "check_n_features_in_after_fitting",
         "check_supervised_y_2d",
         "check_supervised_y_no_nan",
     },
@@ -227,9 +217,7 @@ DECLARED = {
         "check_estimators_nan_inf",
         "check_fit1d",
         "check_fit2d_predict1d",
-        "check_n_features_in",
-        "check_n_features_in_after_fitting",
-        "check_transformer_general",
+
     },
 }
 
