@@ -2692,6 +2692,15 @@
    }
   ],
   [
+   "graph",
+   "RoleOpinion",
+   0.25,
+   {
+    "source": "catalog domain of the class",
+    "license": "Dense-Armor"
+   }
+  ],
+  [
    "metrics",
    "Rolling",
    0.25,

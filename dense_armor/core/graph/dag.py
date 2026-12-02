@@ -171,7 +171,7 @@ class ExecutionDAG:
     def _apply(name: str, est: Any, x: Signal, y: Any = None) -> Signal | None:
         # Opinion node: wraps one tool and answers with score and flag
         if getattr(est, "opinion", False) and callable(est):
-            return est(x)
+            return est(x, y) if getattr(est, "supervised", False) else est(x)
         # GateNode: scores, learns only the samples that pass
         if hasattr(est, "blocked") and callable(est):
             return est(x)
