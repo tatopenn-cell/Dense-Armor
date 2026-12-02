@@ -153,14 +153,18 @@ def cbf_advice() -> Callable[[dict], tuple[str, float, str] | None]:
     The context needs ``x``, ``u_des``, ``dt``, ``obstacle`` and ``safe_dist`` and
     may have ``alpha_gain`` and ``n_substeps``, the arguments of
     ``cbf_safety_filter_live``. The advice is ``safe_command`` and
-    ``advice_value`` is the velocity to command for this tick. A context
-    without those keys gives no advice.
+    ``advice_value`` is the velocity to command for this tick. The keys are
+    taken from the context, and the ones it lacks from the channels of the raw
+    sample of the stream, so that ``x`` and ``u_des`` can be channels and ``dt``,
+    ``obstacle`` and ``safe_dist`` the context. Without all of them there is no
+    advice.
     """
     from dense_armor.core.robot.control.cbf_filter import cbf_safety_filter_live
 
     keys = ("x", "u_des", "dt", "obstacle", "safe_dist")
 
     def handler(ctx: dict) -> tuple[str, float, str] | None:
+        ctx = {**(ctx.get("sample") or {}), **ctx}
         if any(k not in ctx for k in keys):
             return None
         extra = {k: ctx[k] for k in ("alpha_gain", "n_substeps") if k in ctx}

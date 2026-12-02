@@ -90,6 +90,46 @@ What the numbers say:
 - Mahalanobis alone sees both events and says which sample is odd, not what kind of event it is. The graph adds the verdict: a glitch is `spike`, a change that stays is `regime`.
 - The cost is in the calm part: 8 `spike` episodes and 1 `regime` in 20 series, against 1 and 0 for the velocity alone. A distance is a noisier series than a velocity, and the rule, chosen on daily returns, was not tuned on it.
 
+## 5. A command that stays away from an obstacle
+
+The last step of the graph is a command. A joint at 100 Hz is asked to go at `u_des = 1.0` (noise 0.2) toward an obstacle at 1.0; the sensor of `x` has a noise of 0.005. The limit opinion is a `BandGuard` on `x`, with the upper limit at `obstacle - safe_dist = 0.8`, and `cbf_advice` reads `x` and `u_des` from the stream; `dt`, `obstacle` and `safe_dist` are the fixed context of the node.
+
+```python
+from dense_armor.core.graph.advice import AdviceNode, advice_of, cbf_advice
+from dense_armor.core.graph.opinion import BandGuard
+from dense_armor.core.graph.orca_graph import OrcaGraph
+
+ctx = {"dt": 0.01, "obstacle": 1.0, "safe_dist": 0.2}
+g = OrcaGraph(feature="x", limits=BandGuard(upper=0.8, feature="x"),
+              advice=AdviceNode(limit=cbf_advice(), context=ctx))
+for x in (0.5, 0.79, 0.85, 0.95):
+    out = g.update({"x": x, "u_des": 1.0})
+    print(x, g.last["label"], advice_of(out), round(float(out["advice_value"]), 3))
+```
+
+```
+0.5 clean none nan
+0.79 clean none nan
+0.85 limit safe_command -0.058
+0.95 limit safe_command -0.361
+```
+
+Below 0.8 there is no advice; above it the filter commands a velocity that moves the joint back, more as it gets closer.
+
+The caller applies the advice: with `safe_command` it commands `advice_value`, otherwise `u_des`. The same loop with no filter commands `u_des` always. 20 seeds of 400 samples, from `python -m pipelines.robot.orca_cbf`.
+
+| | Runs through the obstacle | Least distance to the obstacle | Steps in the limit | Steps with a `safe_command` | Commands above `u_des` | Median cost of a call |
+|---|---|---|---|---|---|---|
+| No filter | 20 / 20 | -3.06 | 0 | 0 | 0 | none |
+| Graph with `cbf_advice` | 0 / 20 | 0.174 | 313.8 | 313.8 | 0 | 7.1 ms (p99 9.4 ms) |
+
+What the table says:
+
+- The graph with the advice never reaches the obstacle, and every step in the limit has its `safe_command`: the filter is the one of `cbf_safety_filter_live`, asked at every step in the limit.
+- The joint does not stay at the safe distance: it stops between 0.174 and 0.181 from the obstacle in all 20 runs, 0.02 to 0.026 inside the 0.2 that was asked. The obstacle is not reached, but the margin is not the whole `safe_dist`. The sensor noise and the way the filter is asked at each tick are two candidate causes; they were not separated here.
+- The velocity is never above the wish: the filter only slows the joint down.
+- The advice is a proposal. A caller that does not apply it gets the first row.
+
 ## Details
 
 ### References
@@ -104,3 +144,4 @@ What the numbers say:
 - The series has one collision and one step, 20 seeds: the table is a count over a small set, not a rate.
 - The three-channel series of section 4 is synthetic, and so are its numbers: the gain of the current from 1.5 to 1.95, the noise of 0.05 and the glitch of 2.5 are choices of this page. With channels the decision has no corrected value, `proposed` is `nan`, because the series that the rule looks at is a distance and not a value of the joint.
 - The measure of the Arbiter uses `radius=20` and `ref_mult=3`, the values of its page.
+- The loop of section 5 is one dimension, with a constant obstacle, a noisy wish and a noisy sensor of the sizes written there, chosen by this page; `cbf_safety_filter_live` is not changed.
