@@ -40,6 +40,7 @@ What the market is doing and how much it can cost: anomalies, tail risk, volatil
 | **Market Surveillance** | Multi-stage statistical processing and online anomaly consensus orchestration. | [Surveillance](surveillance.md) |
 | **Value-at-Risk Estimation** | Sequential quantile sketch architectures for streaming tail-risk monitoring. | [Risk](risk.md) |
 | **Regime** | Bayesian online changepoint detection on daily returns (BOCPD, Adams and MacKay 2007). | [Regime](regime.md) |
+| **OrcaGraph** | One label for each sample, spike or change of regime, from the opinions of several tools. | [OrcaGraph](orca_graph.md) |
 | **Drift vs noise** | Raw tick returns against a pre-averaged statistic, with a paired Wilcoxon and an A12. | [Drift vs noise](drift_vs_noise.md) |
 | **Single Ticker Monitoring** | Dual-model online anomaly isolation for individual equity validation. | [Single ticker](single_ticker.md) |
 | **Static vs Online Analysis** | Statistical divergence benchmarking between fixed-cutoff and adaptive frameworks. | [Static vs online](static_vs_online.md) |
