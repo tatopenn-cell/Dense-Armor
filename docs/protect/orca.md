@@ -319,6 +319,7 @@ The measures of Orca on wrong prints and on changes of volatility are on the pag
 - The labels, the six of the table above, are the positions in `LABELS` of `dense_armor.core.graph.decision`.
 - The default tools are `HampelScorer(radius=10)` for the anomaly opinion and `BayesianOnlineChangepoint(lam=252, max_run_length=252, prior_samples=20)` for the drift opinion, chosen on daily returns of the finance page. The rule of the verdict (`k = 5`, `c = 1.5`, a baseline of 60 samples) is a choice of this implementation.
 - An episode begins on the alarm of the drift opinion; `start_on=("drift", "anomaly")` lets the anomaly opinion begin one too.
+- Orca is not for a tight control loop: at 1 kHz a sample has 1 ms, and one sample costs more than that. Use it on the stream beside the loop, or on a slower one, and keep the commands of the loop themselves in the functions that bound them.
 - One sample costs 11 ms in the median and 19 ms at the 99th percentile with the pressure valve, and 4 ms and 7 ms without it (`Orca(pressure=False)`), measured on 600 samples of noise on this host.
 - A price that is `nan`, or any value that cannot be read, is `unknown`, never an error.
 - Without `JAX_ENABLE_X64`, the samples are float32, and `PreTradeChecker` compares the price of a repeated order exactly, so a `duplicate` is not seen: use float64 for an order flow.

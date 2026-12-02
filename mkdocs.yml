@@ -87,6 +87,9 @@ nav:
       - index.md
       - full API here: api/general.md
       - stable var here: stats/stable_variance.md
+      - Install: install.md
+      - Why: why.md
+      - Contributing: contributing.md
   - Applications:
       - Overview: applications/index.md
       - Finance:
