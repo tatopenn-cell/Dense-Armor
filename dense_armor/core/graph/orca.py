@@ -23,6 +23,7 @@ Choices stated explicitly:
 
 from __future__ import annotations
 
+import copy
 from typing import Any
 
 import numpy as np
@@ -73,6 +74,10 @@ class Orca(_Forward):
         pressure: add the pressure valve (:class:`PressureOpinion`) as one more
             opinion, in the answer only (``pressure_score``, ``pressure_flag``); it does not
             start an episode unless ``start_on`` has ``"pressure"``. Default ``True``.
+        opinions: other opinions to add, ``{name: node}``, each a ``RoleOpinion`` or another
+            opinion node. They are in the answer (``<name>_score``, ``<name>_flag``) and in
+            ``last["opinions"]``, and ``start_on`` may name them. A node of a supervised role
+            (a classifier, a regressor) needs the true value: ``update(x, y=...)``.
         features: the names of the channels of a sample of several channels.
             The anomaly opinion is then ``OnlineRobustMahalanobis`` (or
             ``anomaly``, a detector of dicts) on these channels, with a warm-up
@@ -106,13 +111,14 @@ class Orca(_Forward):
         advice: Any = None,
         features: Any = None,
         pressure: bool = True,
+        opinions: dict[str, Any] | None = None,
         **forward: Any,
     ) -> None:
         _Forward.__init__(self, **forward)
         self._cfg = dict(
             anomaly=anomaly, drift=drift, limits=limits, rule=rule,
             feature=feature, provenance=provenance, start_on=start_on, advice=advice,
-            features=features, pressure=pressure)
+            features=features, pressure=pressure, opinions=opinions)
         if features is not None and feature is not None:
             raise ValueError("give feature or features, not both")
         multi = features is not None
@@ -140,9 +146,16 @@ class Orca(_Forward):
             nodes["pressure"] = PressureOpinion(feature="score" if multi else feature)
         if limits is not None:
             nodes["limits"] = LimitsOpinion(limits, feature=feature)
+        extra = dict(opinions or {})
+        for name, node in extra.items():
+            if name in nodes or name in ("raw", "decision", "advice"):
+                raise ValueError(f"the name {name!r} is taken: choose another for this opinion")
+            if not (getattr(node, "opinion", False) and callable(node)):
+                raise TypeError(f"{name!r} is not an opinion node (use RoleOpinion or LimitsOpinion)")
+            nodes[name] = node
         self.decision = DecisionNode(
             rule=rule, feature=feature, start_on=start_on,
-            series="anomaly" if multi else None)
+            series="anomaly" if multi else None, known=tuple(extra))
         nodes["decision"] = self.decision
         self.advice = advice
         edges = [("raw", n) for n in nodes if n not in ("raw", "decision")]
@@ -169,8 +182,12 @@ class Orca(_Forward):
             return Signal(list(x.values()), names=[str(k) for k in x], units=[""] * len(x))
         return Signal([float(x)], names=["x"], units=[""])
 
-    def update(self, x: Any) -> Signal | None:
+    def update(self, x: Any, y: Any = None) -> Signal | None:
         """Decide one sample: a number, a dict or a ``Signal``.
+
+        ``y`` is the true value for the supervised opinions (a classifier or a regressor added
+        with ``opinions``): one value for all of them, or a dict ``{name: value}``. Without
+        it they give no opinion and do not learn.
 
         Returns the decision ``Signal`` (see :class:`DecisionNode`).
         """
@@ -178,7 +195,15 @@ class Orca(_Forward):
             s = self._signal(x)
         except (TypeError, ValueError):
             s = Signal([float("nan")], names=["x"], units=[""])
-        return self.dag.run({"raw": s})["advice" if self.advice is not None else "decision"]
+        labels = None
+        if y is not None:
+            sup = [n for n, nd in self.dag.nodes.items() if getattr(nd, "supervised", False)]
+            labels = dict(y) if isinstance(y, dict) else {n: y for n in sup}
+        return self.dag.run({"raw": s}, labels=labels)["advice" if self.advice is not None else "decision"]
+
+    def _fresh(self) -> "Orca":
+        """A new graph with the settings of this one and its own copy of every tool."""
+        return type(self)(**copy.deepcopy(self._cfg))
 
     def label(self, x: Any) -> str | None:
         """Like :meth:`update`, but the label as text."""
@@ -278,7 +303,7 @@ class Orca(_Forward):
         rows = a.reshape(a.shape[0], -1) if a.ndim > 1 else a[None, :]
         labels, proposed, episodes = [], [], []
         for row in rows:
-            g = type(self)(**self._cfg)
+            g = self._fresh()
             lab, prop = [], []
             for v in row:
                 g.update(float(v))

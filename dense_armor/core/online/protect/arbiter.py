@@ -154,7 +154,7 @@ def classify_segments(
 
     kind = _detector_kind(detector)
     if kind == "graph":
-        det = type(detector)(**detector._cfg)
+        det = detector._fresh()
     else:
         det = detector.clone() if kind and hasattr(detector, "clone") else detector
     thr = _detector_threshold(detector, threshold, n_sigmas, eps) if kind == "point" else None

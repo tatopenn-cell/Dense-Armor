@@ -110,6 +110,8 @@ class DecisionNode:
         start_on: the opinions whose flag starts an episode, a subset of
             ``("drift", "anomaly", "pressure")``; default ``("drift",)``. The other
             opinions are still in the output.
+        known: the names of other opinions that ``start_on`` may name, as the ones that
+            ``Orca(opinions=...)`` adds. Default ``()``.
         series: the name of an opinion whose ``score`` is the series that the
             rule looks at, in place of the raw value: for a sample of several
             channels, the score of a multichannel detector. Default ``None``,
@@ -155,9 +157,11 @@ class DecisionNode:
         drift: str = "drift",
         start_on: tuple[str, ...] = ("drift",),
         series: str | None = None,
+        known: tuple[str, ...] = (),
     ) -> None:
-        if not start_on or not set(start_on) <= {"drift", "anomaly", "pressure"}:
-            raise ValueError(f"start_on must be a non-empty subset of drift, anomaly, pressure: {start_on}")
+        allowed = {"drift", "anomaly", "pressure"} | set(known)
+        if not start_on or not set(start_on) <= allowed:
+            raise ValueError(f"start_on must be a non-empty subset of {sorted(allowed)}: {start_on}")
         self.start_on = tuple(start_on)
         self.series = series
         self.rule = rule if rule is not None else MedianZRule()
@@ -213,9 +217,8 @@ class DecisionNode:
 
     def _step(self, v: float, index: int, flags: dict[str, bool | None]) -> tuple[str, float, int]:
         limit = bool(flags.get(self.limits))
-        trigger = ("drift" in self.start_on and bool(flags.get(self.drift))) or (
-            "anomaly" in self.start_on and bool(flags.get(self.anomaly))) or (
-            "pressure" in self.start_on and bool(flags.get("pressure")))
+        alias = {"drift": self.drift, "anomaly": self.anomaly}
+        trigger = any(bool(flags.get(alias.get(n, n))) for n in self.start_on)
         answered = any(f is not None for f in flags.values())
         label, proposed, since = ("clean" if answered else "unknown"), float("nan"), 0
         if self._pending is not None:
