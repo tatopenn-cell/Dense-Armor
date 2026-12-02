@@ -194,9 +194,7 @@ nav:
       - Finance: finance/orca_finance.md
       - Robot: protect/orca_robot.md
       - Advice: protect/advice.md
-      - Adaptive engine (online): protect/engine.md
-      - Armor (offline): protect/armor.md
-      - Hybrid engine (offline): protect/hybrid_engine.md
+      - Armor: protect/armor.md
   - Detection:
       - detection/index.md
       - Anomaly detection:
@@ -345,6 +343,7 @@ nav:
       - Adaptive learners:
           - learn/index.md
           - Platt scaling (calibration): learn/calibration.md
+          - Engine: protect/engine.md
           - Metric learning:
               - learn/metric_learning.md
               - OASIS: learn/oasis.md

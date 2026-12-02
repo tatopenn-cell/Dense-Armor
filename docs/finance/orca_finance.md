@@ -172,6 +172,37 @@ What the numbers say, and what they do not:
 - The cost, 8 ms, is twice that of the graph on three channels (section 4 of [Orca on a robot joint](../protect/orca_robot.md)): the guard and the handler each copy the checker.
 - The stream is read in the precision of `Signal`. Without `JAX_ENABLE_X64` it is float32, and the checker compares the price of a repeated order exactly, so the graph does not see the `duplicate`. Use float64 for an order flow.
 
+## 7. Arm a detector
+
+A detector of the library goes into the graph with `Armor().arm`, and it gives its opinion on every return next to the others. Here a `HampelScorer` with a window of 10, named `hampel`, on the same wrong print.
+
+```python
+from dense_armor import Armor
+from dense_armor.core.online.anomaly.filters import HampelScorer
+from pipelines.finance import orca_finance as og
+
+c = og.load_closes(og.GSPC)
+x = og.returns_of(og.with_wrong_print(c, 600, 0.10))
+orca = Armor().arm(HampelScorer(radius=10), name="hampel")
+for i, v in enumerate(x[:612]):
+    out = orca.update(float(v))
+    if 598 <= i <= 605:
+        print(i, round(float(v), 4), orca.last["label"], round(float(out["hampel_score"]), 1), float(out["hampel_flag"]))
+```
+
+```
+598 -0.0102 clean 1.7 0.0
+599 0.1004 deviating 14.1 1.0
+600 -0.0851 deviating 12.0 1.0
+601 -0.0065 deviating 0.9 0.0
+602 -0.0011 deviating 0.1 0.0
+603 0.0111 deviating 1.6 0.0
+604 -0.0019 spike 0.2 0.0
+605 -0.0029 clean 0.3 0.0
+```
+
+The two moves of the wrong print get a score of 14.1 and 12.0 and raise the flag of `hampel`, and the next returns fall back under 2. The label follows the same path as in step 2: `deviating` while the level may be new, `spike` after 5 samples that came back, and the opinion of the detector is in the answer with the name that you chose. On the whole series of 1,253 returns, with this error planted at 29 positions one at a time, Orca armed this way labels a `spike` within a day of the error in 29 cases out of 29, and on the series without an error it labels 45 returns as `spike`, about 3.6 %: each is a proposal that you may refuse.
+
 ## Details
 
 ### References
