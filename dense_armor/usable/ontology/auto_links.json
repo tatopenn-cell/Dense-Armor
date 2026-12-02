@@ -667,6 +667,15 @@
    }
   ],
   [
+   "graph",
+   "DecisionNode",
+   0.25,
+   {
+    "source": "catalog domain of the class",
+    "license": "Dense-Armor"
+   }
+  ],
+  [
    "ml",
    "DecisionTreeClassifier",
    0.25,
@@ -1794,6 +1803,15 @@
   [
    "metrics",
    "MeanSquaredError",
+   0.25,
+   {
+    "source": "catalog domain of the class",
+    "license": "Dense-Armor"
+   }
+  ],
+  [
+   "graph",
+   "MedianZRule",
    0.25,
    {
     "source": "catalog domain of the class",
