@@ -2260,6 +2260,15 @@
    }
   ],
   [
+   "graph",
+   "OrcaGraph",
+   0.25,
+   {
+    "source": "catalog domain of the class",
+    "license": "Dense-Armor"
+   }
+  ],
+  [
    "ml",
    "OutputCodeClassifier",
    0.25,

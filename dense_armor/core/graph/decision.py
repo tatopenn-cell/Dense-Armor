@@ -110,6 +110,17 @@ class DecisionNode:
     and ``<name>_flag`` (``nan`` if it did not answer). ``last`` holds the
     same as text, and ``episodes`` the list of ``(index, verdict)``.
 
+    Example:
+        >>> from dense_armor.core.graph.decision import DecisionNode, label_of
+        >>> from dense_armor.roles import Signal
+        >>> node = DecisionNode()
+        >>> raw = Signal([0.01], names=["x"], units=[""])
+        >>> hot = Signal([0.0, 1.0], names=["score", "flag"], units=["score", ""])
+        >>> label_of(node({"raw": raw, "anomaly": hot}))
+        'deviating'
+        >>> node.last["provisional"]
+        True
+
     The budget, 27 ms, is about ten times the 99th percentile of a call
     (2.7 ms, median 1.6 ms) measured on this host on 5,000 samples, most of
     it the building of the output ``Signal``.
@@ -149,12 +160,7 @@ class DecisionNode:
 
     def __call__(self, inputs: dict[str, Signal | None]) -> Signal | None:
         raw = inputs.get(self.raw)
-        v = None
-        if raw is not None:
-            try:
-                v = _feature_value(raw, self.feature)
-            except (ValueError, TypeError, KeyError):
-                v = None
+        v = None if raw is None else _feature_value(raw, self.feature)
         ops = {n: s for n, s in inputs.items() if n != self.raw}
         flags = {n: self._flag(s) for n, s in ops.items()}
         index = self._n

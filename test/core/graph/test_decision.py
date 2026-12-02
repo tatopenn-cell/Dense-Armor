@@ -132,3 +132,20 @@ def _graph(seed, vol_high=0.03):
 def test_the_graph_sees_a_change_of_volatility_as_a_regime():
     seen = sum("regime" in _graph(s)[500:610] for s in range(8))
     assert seen >= 4
+
+
+def test_label_of_none_and_a_rule_that_cannot_decide():
+    assert label_of(None) is None
+    rule = MedianZRule()
+    assert rule.verdict(np.zeros(60), np.ones(5)) is None
+    assert rule.verdict(np.arange(10.0), np.ones(5)) is None
+    assert rule.verdict(np.arange(60.0), np.ones(3)) is None
+
+
+def test_an_opinion_without_a_flag_or_a_score_is_read_as_missing():
+    odd = Signal([1.0], names=["other"], units=[""])
+    out = DecisionNode()({"raw": _s(1.0), "anomaly": odd})
+    assert label_of(out) == "unknown"
+    assert np.isnan(float(out["anomaly_flag"])) and np.isnan(float(out["anomaly_score"]))
+    nan_flag = Signal([0.0, float("nan")], names=["score", "flag"], units=["", ""])
+    assert label_of(DecisionNode()({"raw": _s(1.0), "anomaly": nan_flag})) == "unknown"
