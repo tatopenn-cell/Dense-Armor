@@ -240,6 +240,7 @@ nav:
           - Arbiter: protect/arbiter.md
           - Shields: protect/shields.md
           - Orca (online): protect/orca.md
+          - OrcaGraph: protect/orca_graph.md
           - Adaptive engine (online): protect/engine.md
           - Armor (offline): protect/armor.md
           - Hybrid engine (offline): protect/hybrid_engine.md
