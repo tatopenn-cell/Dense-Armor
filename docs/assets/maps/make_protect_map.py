@@ -1,4 +1,4 @@
-"""The interactive map of the Protection section, with the exact names of `usable`.
+"""The interactive map of the Arm section, with the exact names of `usable`.
 
 Draws docs/assets/maps/protect.svg with the same drawing as the other section maps (make_tree_map.py). The two engines
 are modules, not classes of the catalog, so their cards carry a line of text.
@@ -23,10 +23,10 @@ def main():
     draw(
         PAGES,
         ("protect", "core"),
-        "THE MAP OF PROTECTION",
+        "THE MAP OF ARM",
         "the job, the page of each tool and its classes; pass over a page to light its classes, click to open it",
         HERE / "protect.svg",
-        "The map of protection",
+        "The map of Arm",
         {"Classifier": "C", "Regressor": "R"},
         "",
         "docs/assets/maps/make_protect_map.py",

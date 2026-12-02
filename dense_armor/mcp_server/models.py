@@ -16,14 +16,12 @@ class CleanSignalInput(BaseModel):
     x_reference: list[float | None] | None = Field(
         default=None,
         description="Known-clean reference values, same length as 'values', if you have one. "
-        "Omit for blind mode (Orca estimates a causal baseline from the series itself).",
+        "Omit for blind mode.",
     )
     use_arbiter: bool = Field(
         default=True,
-        description="Route each point to the right corrector (isolated spike vs sustained "
-        "regime change vs no anomaly) instead of one gate for the whole series. "
-        "Verified never worse than the default, better on most anomaly types -- see "
-        "dense_armor's utility/arbiter.py.",
+        description="Kept for old calls and without effect: Orca always labels each sample "
+        "with its graph.",
     )
 
 

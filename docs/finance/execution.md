@@ -3,7 +3,7 @@
 
 *All timings on this page were measured on a Kaggle CPU with 4 cores.*
 
-When an automated trading strategy accidentally tries to buy an enormous amount of crypto or stock in a single shot, it can move the market and cause large financial losses. This pipeline acts as a high-speed protective shield: it compares each incoming order size against historical averages, allowing safe trades to pass in microseconds while safely shrinking suspicious volumes or blocking extreme anomalies before they hit the exchange.
+When an automated trading strategy accidentally tries to buy an enormous amount of crypto or stock in a single shot, it can move the market and cause large financial losses. This pipeline works at high speed: it compares each incoming order size against historical averages, allowing safe trades to pass in microseconds while safely shrinking suspicious volumes or blocking extreme anomalies before they hit the exchange.
 
 
 ## The scene
@@ -17,11 +17,11 @@ The pipeline sees the size, compares it to the usual one, and either sends it sm
 | Tool | Its one job | Example |
 |---|---|---|
 | Rolling mean | Remember the usual order size | Size 5 is normal, 50 is suspicious |
-| Orca | Dampen a suspicious order before it leaves | A 6x order goes out at 3x, smaller but valid |
+| Orca | Read the flow of orders and propose a smaller size for one that is out of the flow | A 6x order goes out at the median size, smaller but valid |
 
 ![What happened to 1,000 real BTC/USD orders: 967 sent as they are, 11 checked by Orca, 22 refused](../assets/finance/execution.png)
 
-*Green: orders that left as they were. Grey: orders checked by Orca. Red: orders refused.*
+*Green: orders that left as they were. Grey: orders asked of Orca. Red: orders refused.*
 
 ## 1. Refusing the enormous orders (rolling mean)
 
@@ -29,9 +29,9 @@ The first check is the simplest: is this order ten times bigger than the usual o
 
 ## 2. Dampening the suspicious ones (Orca)
 
-Between 5x and 10x the rolling mean there is a middle ground. The order is not absurd, but not ordinary either. Orca is called here, and only here: it dampens the size, the order still goes out, but smaller.
+Between 5x and 10x the rolling mean there is a middle ground. The order is not absurd, but not ordinary either. Orca reads the flow of the sizes of all the orders, and here its opinion decides: if the size is out of the flow, Orca proposes the median of the recent sizes, the pipeline applies the proposal, and the order still goes out, but smaller.
 
-Orca costs about 3 milliseconds per call. On real BTC/USD trades only 11 orders out of 1,000 (1.1%) fell in this range, so the typical check stays at 2 microseconds.
+Orca reads every order, because its baseline is the flow, and an order costs 3.4 milliseconds in the median and 4.4 at the 99th percentile. On real BTC/USD trades only 11 orders out of 1,000 (1.1%) fell in this range.
 
 ## The chain
 
@@ -39,7 +39,7 @@ For every order:
 
 1. The order size is compared to the **rolling mean**.
 2. Above 10x: refused outright.
-3. Between 5x and 10x: goes through **Orca**, comes out smaller.
+3. Between 5x and 10x: **Orca** gives its opinion, and the order comes out smaller if it is out of the flow.
 4. Below 5x: passes without further check.
 
 ## What you get on 1,000 real BTC/USD trades
@@ -48,13 +48,13 @@ One thousand trades from the Coinbase public API on 14 October 2026. Sizes from 
 
 | Metric | Value |
 |---|---|
-| Passed directly (no Orca) | 967 (96.7%) |
-| Went through Orca | 11 (1.1%) |
+| Passed directly (below 5x) | 967 (96.7%) |
+| Between 5x and 10x, Orca asked | 11 (1.1%) |
 | Refused (10x rule) | 22 (2.2%) |
-| Dampened by Orca (went out smaller) | 9 |
-| Time per order | 2 microseconds median; 3 milliseconds at the 99th percentile (the Orca calls) |
+| Went out smaller on the proposal of Orca | 10 |
+| Time per order | 3.4 milliseconds median; 4.4 milliseconds at the 99th percentile |
 
-Of the 11 orders sent to Orca, 9 went out smaller. The 5x-10x range is thin on real trades, and Orca covers it. 
+Of the 11 orders in the middle range, 10 went out smaller. The 5x-10x range is thin on real trades, and Orca covers it. 
 
 ## When you need it
 

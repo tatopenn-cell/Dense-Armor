@@ -12,7 +12,7 @@ A system that reads numbers all day has three questions to ask of them: what is 
 
 **Drift detection.** While anomaly detection tools spot a single, sudden weird reading, drift detection tools look at the bigger picture. They notice when the baseline level of a system is slowly drifting over time, accumulating tiny, subtle changes that would look perfectly normal if judged on their own.
 
-**Protection.** When a reading looks wrong, what should you do with it? This section explains the cases (a single glitch, a real change, a slow drift) and which tool handles each.
+**Arm.** When a reading looks wrong, what should you do with it? This section explains the cases (a single glitch, a real change, a slow drift) and which tool handles each.
 
 ## The three branches
 
@@ -20,7 +20,7 @@ A system that reads numbers all day has three questions to ask of them: what is 
 |---|---|---|
 | [Anomaly detection](../anomaly/index.md) | Each tool learns from the recent readings what is usual, and gives every new reading a score: the higher the score, the less it looks like the recent past. | `streamDD`, `MultistreamDD`, `streamDS`, `HampelScorer`, `TukeyScorer`, `ChauvenetScorer`, `SigmaClipScorer`, `HampelFilter`, `OnlineRobustMahalanobis`, `LODA`, `HalfSpaceTrees`, `OneClassSGD`, `OnlineIsolationForest`, `LocalOutlierFactor` |
 | [Drift detection](../drift/index.md) | Anomaly detection flags samples. Drift detection flags a change of the average: something that happens over many samples, each of which looks plausible on its own. | `ADWIN`, `BayesianOnlineChangepoint`, `CUSUMDriftDetector`, `KSWIN`, `PageHinkley` |
-| [Protection](../protect/index.md) | Once a sample looks wrong, what do you do with it? | `Orca` |
+| [Arm](../protect/index.md) | Once a sample looks wrong, what do you do with it? | `Orca` |
 
 ## The pages of each branch
 
@@ -47,7 +47,7 @@ A system that reads numbers all day has three questions to ask of them: what is 
 | [Offline algorithm](../drift/offline.md) | the offline side: a change detector reads a series of values and says where its level shifts |
 | [Drift detectors](../drift/detectors/index.md) | how a system notices slow, gradual changes before an outright failure: four tools that pinpoint when a shift has happened, each trading off reaction delay against false alarms |
 
-### Protection
+### Arm
 
 | Page | What it shows |
 |---|---|

@@ -54,8 +54,8 @@ Across the 1,004-day active monitoring window (1,253 trading days minus the 249-
 When scaled to individual asset monitoring, the baseline parameters automatically adapt to specific ticker volatility envelopes: Apple (AAPL) yielded 50 anomalies (including the June 11th, 2024, structural expansion following product announcements), Microsoft (MSFT) yielded 66 anomalies (65 after the warm-up), and Tesla (TSLA) yielded 38 anomalies (35 after the warm-up). All three from the same command above.
 
 
-## 5. Algorithmic trade execution shielding (Orca)
-During verified anomalous volatility windows, downstream execution strategies face heightened slippage risks. Orca monitors the final output layer, automatically applying adaptive damping constraints to incoming order sizes to mitigate market-impact costs. On the S&P 500 stream the shield dampened 1 order out of 1,253; on the BTC/USD execution stream, `python docs/assets/finance/measure_market.py` reports `execution orders 1000 direct 967 orca 11 refused 22 dampened 9`, so 9 of the 11 orders that reached Orca went out smaller.
+## 5. Algorithmic trade execution (Orca)
+During verified anomalous volatility windows, downstream execution strategies face heightened slippage risks. Orca reads the flow of the relative volumes: when a volume is out of the flow, it proposes a smaller order, the median of the recent volumes, and the pipeline applies the proposal. On the S&P 500 stream Orca proposed a smaller order for 5 ticks out of 1,253; on the BTC/USD execution stream, `python docs/assets/finance/measure_market.py` reports `execution orders 1000 direct 967 orca 11 refused 22 dampened 10`, so 10 of the 11 orders that Orca was asked about went out smaller.
 
 
 ## Execution Workflow
@@ -65,9 +65,9 @@ For every arriving asset tick, the multi-stage surveillance architecture process
 1. **Sanitization Filter:** **Armor** checks and purges anomalous data-feed artifacts.
 2. **Statistical Updates:** Clean data is dispatched to **CUSUM** for regime tracking and to the **Quantile sketch** for value-at-risk evaluation.
 3. **Consensus Profiling:** Joint price-volume attributes are evaluated by **LODA** and **Half-Space Trees** to detect multi-dimensional outliers.
-4. **Execution Damping:** If downstream algorithms attempt execution, **Orca** scales or clamps order sizes based on current anomaly scores.
+4. **Execution:** **Orca** reads the flow of the volumes and proposes a smaller simulated order for a tick that is out of it.
 
-**Compute Footprint:** The complete sequence has a median execution time of **3.85 milliseconds** and 5.27 milliseconds at the 99th percentile on standard 4-core hardware.
+**Compute Footprint:** The complete sequence has a median execution time of **4.48 milliseconds** and 5.7 milliseconds at the 99th percentile on standard 4-core hardware.
 
 
 ## Strategic Business Takeaway

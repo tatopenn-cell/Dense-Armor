@@ -57,7 +57,7 @@ def _row(rng, gain):
     return {"v": v, "tau": tau, "i": gain * tau + 0.05 * rng.standard_normal()}
 
 
-def test_orca_graph_on_several_channels_sees_a_change_of_relation():
+def test_orca_on_several_channels_sees_a_change_of_relation():
     rng = np.random.default_rng(1)
     g = Orca(features=["v", "tau", "i"], anomaly=OnlineRobustMahalanobis(n_init=30))
     labels = [g.label(_row(rng, 1.5)) for _ in range(300)]
@@ -69,6 +69,6 @@ def test_orca_graph_on_several_channels_sees_a_change_of_relation():
     assert ("anomaly", "drift") in g.dag.edges and ("raw", "drift") not in g.dag.edges
 
 
-def test_features_and_feature_are_exclusive_in_orca_graph():
+def test_features_and_feature_are_exclusive_in_orca():
     with pytest.raises(ValueError):
         Orca(features=["a", "b"], feature="a")

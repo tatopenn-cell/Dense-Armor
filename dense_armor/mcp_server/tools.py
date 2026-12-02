@@ -117,26 +117,31 @@ async def dense_armor_health() -> str:
     }, indent=2)
 
 
-@mcp.tool(name="dense_armor_clean_signal", annotations={"title": "Clean a corrupted 1D signal with Orca", **COMPUTE_IDEMPOTENT})
+@mcp.tool(name="dense_armor_clean_signal", annotations={"title": "Label a 1D series with Orca and propose the corrected series", **COMPUTE_IDEMPOTENT})
 @catch_errors
 async def dense_armor_clean_signal(params: CleanSignalInput) -> str:
-    """Run Dense-Armor's full Orca shield over a raw 1D series -- the same
-    pipeline used to protect an AI model's input, called directly on data
-    with no model in between (Orca's own "simple data test" mode).
+    """Run Orca, the orchestrator of Dense-Armor, over a raw 1D series, with
+    no model in between. Orca never changes the series that it is given: it
+    labels each sample and proposes a corrected copy, where a ``spike`` gets
+    the value that Orca proposes and every other sample keeps its raw value.
 
     Use x_reference when you have a known-clean version of the same
-    series (e.g. a calibration run); omit it for blind mode, where Orca
-    estimates a causal baseline from the series' own history.
+    series (e.g. a calibration run); omit it for blind mode.
 
     Args:
-        params (CleanSignalInput): values, optional x_reference, use_arbiter.
+        params (CleanSignalInput): values, optional x_reference. ``use_arbiter`` is
+        kept for old calls and has no effect: Orca always labels.
 
     Returns:
-        str: JSON with {cleaned, margine_ingresso_medio, margine_ingresso_max,
-        etichette_arbitro, incertezza_arbitro_media} -- etichette_arbitro/
-        incertezza_arbitro_media are null unless use_arbiter=True.
+        str: JSON with {cleaned, labels, proposed, episodes, margine_ingresso_medio,
+        margine_ingresso_max, etichette_arbitro, incertezza_arbitro_media}.
+        ``labels`` is the label of the graph for each sample (clean, limit,
+        deviating, spike, regime, unknown), ``proposed`` the value proposed for a
+        spike (null elsewhere), ``episodes`` the [index, verdict] list;
+        ``etichette_arbitro`` is the label of each sample as the Arbiter function of
+        Orca gives it (clean, spike, regime).
     """
-    from dense_armor.core.online.protect.orca import Orca
+    from dense_armor.core.graph.orca import Orca
 
     orca = Orca()
     x = _to_array(params.values)
@@ -146,6 +151,9 @@ async def dense_armor_clean_signal(params: CleanSignalInput) -> str:
     )
     return json.dumps({
         "cleaned": _nan_to_none(cleaned),
+        "labels": orca.labels_in_[0],
+        "proposed": _nan_to_none(np.asarray(orca.proposed_in_[0])),
+        "episodes": [[i, v] for i, v in orca.episodes_in_[0]],
         "margine_ingresso_medio": orca.margine_ingresso_medio,
         "margine_ingresso_max": orca.margine_ingresso_max,
         "etichette_arbitro": orca.etichette_arbitro.tolist() if orca.etichette_arbitro is not None else None,

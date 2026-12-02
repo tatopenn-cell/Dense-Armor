@@ -92,10 +92,9 @@ it more closely.
 
 ## 4. Where Orca uses it
 
-`Orca.protect_and_forward` calls the stabilizer twice: once on the input tensor before
-the model, once on the response after. The four-phase shield described on the
-[Orca](orca.md) page is exactly this: purify, forward, purify, report trust scores.
-Stage 2 (`Orca`'s constant gate) sits on top and takes, on the input side, a weighted mean
+`Orca.protect_and_forward` calls the stabilizer on the response of the model. The input
+before the model is read by the graph of [Orca](orca.md): the model receives a copy in
+which a spike has the value that Orca proposes. Stage 2 (`Orca`'s constant gate) sits on top and takes, on the input side, a weighted mean
 of the damped value (0.15) and the clean reference (0.85); on the output
 side the check is against the model's own response to the clean reference.
 

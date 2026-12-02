@@ -43,7 +43,7 @@ SECTION = {
     "multioutput": "Classification",
     "anomaly": "Anomaly detection",
     "drift": "Drift detection",
-    "protect": "Protection",
+    "protect": "Arm",
     "bandit": "Bandits",
     "active": "Active learning",
     "reco": "Recommenders",

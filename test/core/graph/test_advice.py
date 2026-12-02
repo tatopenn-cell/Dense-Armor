@@ -134,7 +134,7 @@ def test_the_codes_are_the_positions_in_the_tuples():
     assert len(set(ADVICE)) == len(ADVICE) and len(set(REASONS)) == len(REASONS)
 
 
-def test_orca_graph_with_an_advice_node_keeps_the_label_and_the_raw_value():
+def test_orca_with_an_advice_node_keeps_the_label_and_the_raw_value():
     drift = ExternalDrift()
     g = Orca(advice=AdviceNode(targets=[drift]))
     rng = np.random.default_rng(3)

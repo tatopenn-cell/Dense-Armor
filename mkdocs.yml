@@ -235,7 +235,7 @@ nav:
               - KSWIN: drift/detectors/kswin.md
               - The four side by side: drift/detectors/compare.md
           - Offline algorithm: drift/offline.md
-      - Protection:
+      - Arm:
           - protect/index.md
           - Orca: protect/orca.md
           - Orca: protect/orca_robot.md

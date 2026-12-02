@@ -24,7 +24,7 @@ OUT = HERE / "detection.svg"
 AREAS = (
     ("anomaly", "Anomaly detection", CYAN),
     ("drift", "Drift detection", PINK),
-    ("protect", "Protection", ORANGE),
+    ("protect", "Arm", ORANGE),
 )
 
 
