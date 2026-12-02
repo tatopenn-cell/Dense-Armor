@@ -36,9 +36,9 @@ Check out [the API](https://tatopenn-cell.github.io/Dense-Armor/api/) for a comp
 
 ## Why this library exists
 
-I enjoy solving puzzles. I usually pick the oldest issues and the historical problems: that way I know the puzzle is real. Solving a puzzle that is already solved would not even excite me.
+I love solving puzzles. When I look for a problem to work on, I usually choose the oldest issues and historical bugs to be sure it is a genuine challenge. Solving something that has already been revealed simply does not excite me.
 
-Many of those issues hold wishes that never came true, and I like to try to make them real. That is the true inspiration: the fun of solving puzzles. I do not want to throw anything away, so I put the useful things here. `stable_var` and most of the new algorithms are special implementations born this way.
+Many of those old reports hold wishes forgotten for a long time and I have fun making them reality. This is the true inspiration behind this project: the pure joy of solving problems. Rather than wasting good solutions, I gather here everything that is useful. Most of the new algorithms in this library are custom implementations born precisely from this process.
 
 ## Who is this for
 
