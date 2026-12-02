@@ -2,6 +2,8 @@
 
 The classes of `dense_armor.ml` read a whole table at once. `fit(X, y)` takes the rows, leaves the results in attributes with a trailing underscore (`mean_`, `classes_`, `components_`), and the class then answers with `predict`, `transform` or `score`. The data in every block of these pages are `synthetic`.
 
+**Two rules.** A class here stops at once, with a clear error, when something is wrong: `predict` or `transform` before `fit` raises `NotFittedError`, and a table with another number of columns than the one the class was fitted on raises `ValueError`. The online classes of the library do the opposite: they never raise and answer `None` or a neutral value, because a loop that learns one sample at a time cannot stop; see [Online learning](../online/index.md).
+
 ![The map of machine learning: fourteen families in three groups, with the number of classes in each](../assets/ml/map.png)
 
 *The families of this section in three groups: prepare a table, predict from it, and describe or detect. The number in each box is the count of classes of that family in the catalog of the library; the figure is drawn by a script, so it follows the code.*
