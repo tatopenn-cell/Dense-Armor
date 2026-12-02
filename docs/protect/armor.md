@@ -77,7 +77,7 @@ After 60 samples of two well separated classes, a sample at 0.0 that carries the
 
 ## 4. A model
 
-A model that goes from tensor to tensor is not armed with `arm`. It goes to `orca.protect_and_forward(model, x)`, which reads its input and its output as shown in step 5 of [Orca](orca.md). Any other function is refused, because `arm` cannot know what its arguments mean.
+A model that goes from tensor to tensor is not armed with `arm`. It goes to `orca.protect_and_forward(model, x)`, which reads its input and its output as shown on the page [Model](orca_model.md). Any other function is refused, because `arm` cannot know what its arguments mean.
 
 ## Details
 

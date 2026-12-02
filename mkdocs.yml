@@ -190,7 +190,14 @@ nav:
       - Causality: ontology/causal.md
   - Arm:
       - protect/index.md
-      - Orca: protect/orca.md
+      - Orca:
+          - protect/orca.md
+          - Label: protect/orca_label.md
+          - Limit: protect/orca_limit.md
+          - Model: protect/orca_model.md
+          - Channels: protect/orca_channels.md
+          - Valve: protect/orca_valve.md
+          - Segments: protect/orca_segments.md
       - Finance: finance/orca_finance.md
       - Robot: protect/orca_robot.md
       - Advice: protect/advice.md
