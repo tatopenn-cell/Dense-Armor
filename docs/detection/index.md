@@ -12,7 +12,7 @@ A system that reads numbers all day has three questions to ask of them: what is 
 
 **Drift detection.** While anomaly detection tools spot a single, sudden weird reading, drift detection tools look at the bigger picture. They notice when the baseline level of a system is slowly drifting over time, accumulating tiny, subtle changes that would look perfectly normal if judged on their own.
 
-**Protection.** When a reading looks wrong, what should you do with it? This section explains the cases (a single glitch, a real change, a slow drift) and which tool handles each.
+**Arm.** When a reading looks wrong, what should you do with it? This section explains the cases (a single glitch, a real change, a slow drift) and which tool handles each.
 
 ## The three branches
 
@@ -20,7 +20,7 @@ A system that reads numbers all day has three questions to ask of them: what is 
 |---|---|---|
 | [Anomaly detection](../anomaly/index.md) | Each tool learns from the recent readings what is usual, and gives every new reading a score: the higher the score, the less it looks like the recent past. | `streamDD`, `MultistreamDD`, `streamDS`, `HampelScorer`, `TukeyScorer`, `ChauvenetScorer`, `SigmaClipScorer`, `HampelFilter`, `OnlineRobustMahalanobis`, `LODA`, `HalfSpaceTrees`, `OneClassSGD`, `OnlineIsolationForest`, `LocalOutlierFactor` |
 | [Drift detection](../drift/index.md) | Anomaly detection flags samples. Drift detection flags a change of the average: something that happens over many samples, each of which looks plausible on its own. | `ADWIN`, `BayesianOnlineChangepoint`, `CUSUMDriftDetector`, `KSWIN`, `PageHinkley` |
-| [Protection](../protect/index.md) | Once a sample looks wrong, what do you do with it? | `Orca`, `StreamingArbiter`, `StreamingHealing` |
+| [Arm](../protect/index.md) | Once a sample looks wrong, what do you do with it? | `Orca` |
 
 ## The pages of each branch
 
@@ -47,13 +47,11 @@ A system that reads numbers all day has three questions to ask of them: what is 
 | [Offline algorithm](../drift/offline.md) | the offline side: a change detector reads a series of values and says where its level shifts |
 | [Drift detectors](../drift/detectors/index.md) | how a system notices slow, gradual changes before an outright failure: four tools that pinpoint when a shift has happened, each trading off reaction delay against false alarms |
 
-### Protection
+### Arm
 
 | Page | What it shows |
 |---|---|
-| [Arbiter](../protect/arbiter.md) | per-point routing: it decides, reading by reading, whether a glitch should be replaced or a real change kept, and treats it accordingly |
-| [Shields](../protect/shields.md) | a shield cleans a series of numbers or a model |
-| [Orca (online)](../protect/orca.md) | protects a whole model: it cleans the input, runs the model, and checks the answer |
+| [Orca](../protect/orca.md) | the orchestrator: it labels each sample from the opinions of several tools and proposes what to do about it |
 | [Adaptive engine (online)](../protect/engine.md) | follows a signal that drifts slowly, so that a slow drift is not mistaken for a glitch |
 | [Armor (offline)](../protect/armor.md) | cleans one series of numbers: it finds the readings that are obviously broken and replaces them |
 | [Hybrid engine (offline)](../protect/hybrid_engine.md) | the part inside Armor that decides whether a value is genuine or broken |

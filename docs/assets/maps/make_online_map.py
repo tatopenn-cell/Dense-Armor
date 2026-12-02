@@ -43,7 +43,7 @@ SECTION = {
     "multioutput": "Classification",
     "anomaly": "Anomaly detection",
     "drift": "Drift detection",
-    "protect": "Protection",
+    "protect": "Arm",
     "bandit": "Bandits",
     "active": "Active learning",
     "reco": "Recommenders",
@@ -63,9 +63,9 @@ def nav_sections():
     tab = []
     for entry in _nav_cfg():
         if isinstance(entry, dict):
-            for name in ("Online learning", "Detection"):
+            for name in ("Online learning", "Detection", "Arm"):
                 if name in entry:
-                    tab = tab + entry[name]
+                    tab = tab + ([{"Arm": entry[name]}] if name == "Arm" else entry[name])
     out = {}
 
     def walk(items, title, nested=False):

@@ -1,8 +1,8 @@
-"""Tests for the OrcaGraph finance pipeline (small sizes; the page has the full tables)."""
+"""Tests for the Orca finance pipeline (small sizes; the page has the full tables)."""
 
 import numpy as np
 
-from pipelines.finance import orca_graph as og
+from pipelines.finance import orca_finance as og
 
 
 def test_with_wrong_print_changes_one_close_only():
@@ -23,4 +23,4 @@ def test_a_wrong_print_on_gspc_is_not_called_a_regime_in_one_case():
 
 def test_measure_volatility_small():
     r = og.measure_volatility(n_seeds=2)
-    assert r["n_seeds"] == 2 and r["graph"]["seen"] >= 1 and r["arbiter"]["seen"] == 0
+    assert r["n_seeds"] == 2 and r["graph"]["seen"] >= 1

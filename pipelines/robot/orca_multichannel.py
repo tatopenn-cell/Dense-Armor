@@ -1,4 +1,4 @@
-"""OrcaGraph on three channels of a robot joint: a glitch of the sensor, a change of a relation.
+"""Orca on three channels of a robot joint: a glitch of the sensor, a change of a relation.
 
 The channels, at 100 Hz: the velocity ``v`` (noise 0.1 around 0.5), the torque
 ``tau = 2 v + noise`` and the current ``i = 1.5 tau + noise``, with noise 0.05.
@@ -10,9 +10,9 @@ Two events:
   fault of the motor: ``v`` and ``tau`` do not change, only the relation between
   the channels does, and the right answer is ``regime``.
 
-Three tools are measured: OrcaGraph on the three channels (the detector is
-``OnlineRobustMahalanobis``, the drift detector watches its score); OrcaGraph on
-the velocity alone, the channel that the page of the Arbiter uses; and
+Three tools are measured: Orca on the three channels (the detector is
+``OnlineRobustMahalanobis``, the drift detector watches its score); Orca on
+the velocity alone; and
 ``OnlineRobustMahalanobis`` alone with its threshold of 7.
 
 Run ``python -m pipelines.robot.orca_multichannel`` from the repository to print
@@ -25,7 +25,7 @@ import time
 
 import numpy as np
 
-from dense_armor.core.graph.orca_graph import OrcaGraph
+from dense_armor.core.graph.orca import Orca
 from dense_armor.core.online.anomaly.mahalanobis import OnlineRobustMahalanobis
 
 N, GLITCH, CHANGE = 3000, 1500, 2000
@@ -51,7 +51,7 @@ def _rows(d: dict[str, np.ndarray]):
 
 def run_graph(d: dict[str, np.ndarray], multi: bool):
     """The closed episodes as ``(position, verdict)``, with the position in the series."""
-    g = OrcaGraph(features=CHANNELS) if multi else OrcaGraph(feature="v")
+    g = Orca(features=CHANNELS) if multi else Orca(feature="v")
     pos: list[int] = []
     for k, row in enumerate(_rows(d)):
         before = g.decision._n
@@ -99,7 +99,7 @@ def measure(n_seeds: int = 20) -> dict:
 
 def measure_cost(seed: int = 0) -> dict:
     d = series(seed)
-    g = OrcaGraph(features=CHANNELS)
+    g = Orca(features=CHANNELS)
     ms = []
     for row in _rows(d):
         t = time.perf_counter()

@@ -1,8 +1,7 @@
-"""OrcaGraph: the tools of the library connected through the graph.
+"""Orca: the tools of the library connected through the graph.
 
-``OrcaGraph`` builds an :class:`ExecutionDAG` in which the raw sample
-goes to several opinion nodes (anomaly, drift and, if given, limits and
-arbiter) and, together with their opinions, to a
+``Orca`` builds an :class:`ExecutionDAG` in which the raw sample
+goes to several opinion nodes (anomaly, drift and, if given, limits) and, together with their opinions, to a
 :class:`DecisionNode` that gives one label for the sample. It tells what
 each tool sees; it does not clean the stream:
 
@@ -26,14 +25,18 @@ from __future__ import annotations
 
 from typing import Any
 
+import numpy as np
+
 from dense_armor.core.graph.decision import DecisionNode, MedianZRule, label_of
 from dense_armor.core.graph.opinion import (
-    AnomalyOpinion, ArbiterOpinion, DriftOpinion, LimitsOpinion)
+    AnomalyOpinion, DriftOpinion, LimitsOpinion, PressureOpinion)
 from dense_armor.core.graph.provenance import Provenance
 from dense_armor.core.graph.dag import ExecutionDAG
 from dense_armor.core.online.anomaly.filters import HampelScorer
 from dense_armor.core.online.anomaly.mahalanobis import OnlineRobustMahalanobis
 from dense_armor.core.online.drift.bocpd import BayesianOnlineChangepoint
+from dense_armor.core.online.protect import arbiter as _arbiter
+from dense_armor.core.online.protect.orca import _Forward
 from dense_armor.roles import Signal
 
 
@@ -46,7 +49,7 @@ class _NoLog(Provenance):
         return None
 
 
-class OrcaGraph:
+class Orca(_Forward):
     """One label for each sample, from the opinions of several tools.
 
     Args:
@@ -58,9 +61,6 @@ class OrcaGraph:
         limits: a guard, a callable that is True when a limit is
             violated (``BandGuard``, ``PhysicalLimitsGuard``), or ``None``
             for no limits node.
-        arbiter: a ``StreamingArbiter`` added as one more opinion, or
-            ``None``. Its opinion is about earlier samples and does not
-            start an episode.
         rule: the decision rule; default :class:`MedianZRule`.
         feature: the channel of the sample to read; default the smallest key.
         provenance: keep the log of what each node did. Default ``False``.
@@ -70,6 +70,9 @@ class OrcaGraph:
         advice: an :class:`~dense_armor.core.graph.advice.AdviceNode` after
             the decision, or ``None``. The answer then has its channels
             ``advice``, ``advice_value`` and ``advice_reason`` too.
+        pressure: add the pressure valve (:class:`PressureOpinion`) as one more
+            opinion, in the answer only (``pressure_score``, ``pressure_flag``); it does not
+            start an episode unless ``start_on`` has ``"pressure"``. Default ``True``.
         features: the names of the channels of a sample of several channels.
             The anomaly opinion is then ``OnlineRobustMahalanobis`` (or
             ``anomaly``, a detector of dicts) on these channels, with a warm-up
@@ -81,8 +84,8 @@ class OrcaGraph:
 
     Example:
         >>> import numpy as np
-        >>> from dense_armor.core.graph.orca_graph import OrcaGraph
-        >>> g = OrcaGraph()
+        >>> from dense_armor.core.graph.orca import Orca
+        >>> g = Orca()
         >>> x = list(np.random.default_rng(0).normal(0, 0.01, 100))
         >>> labels = [g.label(v) for v in x]
         >>> labels[-1]
@@ -96,14 +99,20 @@ class OrcaGraph:
         anomaly: Any = None,
         drift: Any = None,
         limits: Any = None,
-        arbiter: Any = None,
         rule: MedianZRule | None = None,
         feature: str | None = None,
         provenance: bool = False,
         start_on: tuple[str, ...] = ("drift",),
         advice: Any = None,
         features: Any = None,
+        pressure: bool = True,
+        **forward: Any,
     ) -> None:
+        _Forward.__init__(self, **forward)
+        self._cfg = dict(
+            anomaly=anomaly, drift=drift, limits=limits, rule=rule,
+            feature=feature, provenance=provenance, start_on=start_on, advice=advice,
+            features=features, pressure=pressure)
         if features is not None and feature is not None:
             raise ValueError("give feature or features, not both")
         multi = features is not None
@@ -127,10 +136,10 @@ class OrcaGraph:
                     drift if drift is not None else BayesianOnlineChangepoint(
                         lam=252.0, max_run_length=252, prior_samples=20), feature=feature),
             }
+        if pressure:
+            nodes["pressure"] = PressureOpinion(feature="score" if multi else feature)
         if limits is not None:
             nodes["limits"] = LimitsOpinion(limits, feature=feature)
-        if arbiter is not None:
-            nodes["arbiter"] = ArbiterOpinion(arbiter, feature=feature)
         self.decision = DecisionNode(
             rule=rule, feature=feature, start_on=start_on,
             series="anomaly" if multi else None)
@@ -140,6 +149,9 @@ class OrcaGraph:
         if multi:
             edges.remove(("raw", "drift"))
             edges.append(("anomaly", "drift"))
+            if pressure:
+                edges.remove(("raw", "pressure"))
+                edges.append(("anomaly", "pressure"))
         edges += [(n, "decision") for n in nodes if n not in ("raw", "decision")]
         edges.append(("raw", "decision"))
         if advice is not None:
@@ -171,6 +183,111 @@ class OrcaGraph:
     def label(self, x: Any) -> str | None:
         """Like :meth:`update`, but the label as text."""
         return label_of(self.update(x))
+
+    def protect_and_forward(
+        self,
+        ai_model_callable: Any,
+        x_corrupted: Any,
+        x_reference: Any = None,
+        use_input_shield: bool = True,
+        use_model_injection: bool = True,
+        use_output_shield: bool = True,
+        use_arbiter: bool = False,
+    ) -> np.ndarray:
+        """Run a model on an input that the graph has read, without changing your array.
+
+        With ``use_input_shield`` (the default) each element of the first axis (a batch, one series per element, flattened) goes through a
+        fresh graph with the settings of this one. The model receives a copy in which
+        a sample that the graph calls ``spike`` has the value that the graph proposes
+        and every other sample, including a ``regime``, is the raw value; a value that is not finite is the median of the 10 samples before it, and its label is ``unknown``. The array
+        that you give is not changed. The model is then run and its output is checked
+        as before (``use_output_shield``); ``use_arbiter`` is kept for the old calls
+        and has no other effect, because the graph always decides.
+
+        What the graph saw: ``labels_in_``, ``proposed_in_`` and ``episodes_in_`` for
+        the raw input, ``labels_out_``, ``proposed_out_`` and ``episodes_out_`` for the
+        output (one list per row), ``etichette_arbitro`` (the label of each input
+        sample) and ``margine_ingresso`` (how far the copy is from the raw input).
+        """
+        raw = np.array(x_corrupted, dtype=float, copy=True)
+        x_in = raw
+        if use_input_shield:
+            rows = raw.reshape(raw.shape[0], -1) if raw.ndim > 1 else raw[None, :]
+            fixed, labs = [], []
+            for row in rows:
+                f, lab, _ = self._applica_arbitro(row, row)
+                for k in np.flatnonzero(~np.isfinite(row)):
+                    past = f[max(0, k - 10):k]
+                    past = past[np.isfinite(past)]
+                    f[k] = float(np.median(past)) if past.size else 0.0
+                    lab[k] = "unknown"
+                fixed.append(f)
+                labs.append(lab)
+            x_in = np.array(fixed).reshape(raw.shape)
+        out = _Forward.protect_and_forward(
+            self, ai_model_callable, x_in, x_reference=x_reference,
+            use_input_shield=False, use_model_injection=use_model_injection,
+            use_output_shield=use_output_shield, use_arbiter=False)
+        if use_input_shield:
+            self.etichette_arbitro = np.array(labs, dtype=object).reshape(raw.shape).astype(str)
+            if x_reference is not None:
+                shape_one = raw.shape[1:] if raw.ndim > 1 else raw.shape
+                for lab in labs:
+                    self._aggiorna_memoria_corruzione(np.asarray(lab), tuple(shape_one))
+            self.incertezza_arbitro = np.zeros(raw.shape)
+            self.incertezza_arbitro_media = 0.0
+            self.margine_ingresso = np.abs(np.nan_to_num(x_in - raw))
+            self.margine_ingresso_medio = float(np.mean(self.margine_ingresso))
+            self.margine_ingresso_max = float(np.max(self.margine_ingresso))
+        self.labels_in_, self.proposed_in_, self.episodes_in_ = self._read(raw)
+        self.labels_out_, self.proposed_out_, self.episodes_out_ = self._read(np.asarray(out, dtype=float))
+        return out
+
+    def classify_segments(self, x: Any) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """The labels of the Arbiter for a whole series.
+
+        This is ``classify_segments`` of ``core.online.protect.arbiter``, which reads all the
+        opinions of this graph (a fresh copy of it), and no longer one detector. Returns
+        ``(labels, deviation, uncertainty)``.
+        """
+        return _arbiter.classify_segments(x, detector=self)
+
+    def route_and_correct(self, x: Any) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """``route_and_correct`` of the Arbiter, reading all the opinions of this graph.
+
+        A ``spike`` gets the median of the wide window of the Arbiter, the other samples keep
+        their raw value. The array that you give is not changed. Returns
+        ``(corrected, labels, uncertainty)``.
+        """
+        return _arbiter.route_and_correct(
+            np.array(x, dtype=float, copy=True), detector=self)
+
+    def _applica_arbitro(
+        self, co_row_flat: np.ndarray, purified_row_flat: np.ndarray, radius: int = 10
+    ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """The routing of the input phase: the Arbiter, armed by this graph."""
+        co_safe = np.where(np.isfinite(co_row_flat), co_row_flat, purified_row_flat)
+        arbiter_out, labels, unc = _arbiter.route_and_correct(
+            co_safe, radius=radius, detector=self)
+        corrected = np.where(
+            labels == "spike", arbiter_out,
+            np.where(labels == "regime", co_safe, np.asarray(purified_row_flat, dtype=float)))
+        return corrected, labels, unc
+
+    def _read(self, a: np.ndarray):
+        rows = a.reshape(a.shape[0], -1) if a.ndim > 1 else a[None, :]
+        labels, proposed, episodes = [], [], []
+        for row in rows:
+            g = type(self)(**self._cfg)
+            lab, prop = [], []
+            for v in row:
+                g.update(float(v))
+                lab.append(g.last["label"])
+                prop.append(float(g.last["proposed"]))
+            labels.append(lab)
+            proposed.append(prop)
+            episodes.append(list(g.episodes))
+        return labels, proposed, episodes
 
     @property
     def last(self) -> dict[str, Any]:

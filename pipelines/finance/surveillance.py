@@ -21,6 +21,7 @@ Note:
     percentile, on a 4-core CPU with 31 GB of RAM.
 """
 
+from collections import deque
 from dataclasses import dataclass
 
 import numpy as np
@@ -29,7 +30,7 @@ from dense_armor.core.online.anomaly.filters import HampelScorer
 from dense_armor.core.online.anomaly.hst import HalfSpaceTrees
 from dense_armor.core.online.anomaly.loda import LODA
 from dense_armor.core.online.drift.detector import CUSUMDriftDetector
-from dense_armor.core.online.protect.orca import Orca
+from dense_armor.core.graph.orca import Orca
 
 
 @dataclass
@@ -51,8 +52,10 @@ class TickResult:
         hst_score: Half-Space Trees strangeness score on the same pair.
         anomalous: True if both LODA and HST are above their own
             adaptive thresholds.
-        orca_reduction: fraction of the norm removed by Orca on the
-            simulated order. 0.0 if Orca was not invoked.
+        orca_reduction: fraction of the simulated order that Orca proposes to
+            remove: if its anomaly opinion says that the volume is out of the
+            flow, the volume goes back to the median of the recent ones.
+            0.0 otherwise.
         orca_dampened: True if the reduction is above the configured
             threshold.
     """
@@ -81,8 +84,9 @@ class FinancePipeline:
        flags a change of trend.
     3. **LODA** and **Half-Space Trees** score the (return, volume)
        pair; a day is anomalous when both scores pass their thresholds.
-    4. **Orca** (:class:`~dense_armor.core.online.protect.orca.Orca`)
-       dampens the simulated order derived from the tick.
+    4. **Orca** (:class:`~dense_armor.core.graph.orca.Orca`)
+       reads the flow of the relative volumes and proposes a smaller
+       simulated order for a tick that is out of it.
 
     Args:
         range_ret: (min, max) of the daily return, from a calibration
@@ -92,8 +96,8 @@ class FinancePipeline:
             calibration window.
         armor_threshold: Hampel score above which the tick is discarded.
             Default 5.0 (about five robust sigmas).
-        orca_threshold: norm-reduction fraction above which the simulated
-            order counts as dampened. Default 0.50.
+        orca_threshold: fraction of the simulated order that Orca proposes to
+            remove, above which the order counts as dampened. Default 0.50.
         seed: seed for the random projections and the tree splits.
 
     Raises:
@@ -142,7 +146,8 @@ class FinancePipeline:
             feature_ranges=[range_ret, range_vol],
             seed=seed,
         )
-        self.orca = Orca()
+        self.orca = Orca(pressure=False)
+        self._volumes: deque = deque(maxlen=60)
         self.orca_threshold = orca_threshold
         self.storico: list[float] = []
         self.n_ticks = 0
@@ -197,22 +202,12 @@ class FinancePipeline:
         self.loda.learn_one(x)
         self.hst.learn_one(x)
 
-        x_ord = np.array([float(relative_volume), float(ret), 1.0])
-        try:
-            out = self.orca.protect_and_forward(
-                ai_model_callable=None,
-                x_corrupted=x_ord,
-                x_reference=x_ord,
-                use_input_shield=True,
-                use_model_injection=False,
-                use_output_shield=True,
-                use_arbiter=False,
-            )
-            reduction = 1.0 - float(
-                np.linalg.norm(out) / max(np.linalg.norm(x_ord), 1e-12)
-            )
-        except (ValueError, TypeError, RuntimeError):
-            reduction = 0.0
+        vol = float(relative_volume)
+        self.orca.update(vol)
+        out_of_flow = bool(self.orca.last["opinions"].get("anomaly"))
+        base = float(np.median(self._volumes)) if self._volumes else vol
+        reduction = max(0.0, 1.0 - base / max(vol, 1e-12)) if (out_of_flow and 0.0 < base < vol) else 0.0
+        self._volumes.append(vol)
         smorzato = reduction > self.orca_threshold
 
         return TickResult(

@@ -17,7 +17,7 @@ An online tool learns from one sample at a time, while the data arrives. There i
 | Group | The question | Where to go |
 |---|---|---|
 | **Predict** | Given the features of a sample, what is its label or its number? | [Adaptive learners](../learn/index.md) (with [metric learning](../learn/metric_learning.md)), [Trees](../tree/index.md), [Forests](../forest/index.md), [Ensembles](../ensemble/index.md), [Linear models](../linear/glm.md), [Naive Bayes](../bayes/index.md), [Neighbours](../neighbors/index.md), [Multiclass](../multiclass/index.md), [Multi-output](../multioutput/index.md) |
-| **Detect** | What is strange, what has changed, what must stay out of the model? | [Anomaly detection](../anomaly/index.md), [Drift detection](../drift/index.md), [Protection](../protect/index.md) |
+| **Detect** | What is strange, what has changed, what must stay out of the model? | [Anomaly detection](../anomaly/index.md), [Drift detection](../drift/index.md), [Arm](../protect/index.md) |
 | **Decide and suggest** | Which action to take, which label to ask for, which item to recommend? | [Bandits](../bandit/index.md), [Active learning](../active/index.md), [Recommenders](../reco/index.md), [Factorization machines](../facto/index.md) |
 | **Model the stream** | How do the numbers move in time, and how are they distributed? | [Time series](../timeseries/index.md), [Distributions](../proba/index.md), [Optimizers](../optim/index.md), [Clustering](../cluster/index.md), [Rules](../rules/index.md) |
 

@@ -1,4 +1,4 @@
-# Armor (1D series shield)
+# Armor (1D series)
 
 Armor cleans one series of numbers: it finds the readings that are obviously broken (a sudden huge value, a missing reading) and replaces them with sensible values. You get back the cleaned series and the list of places it changed.
 
@@ -7,7 +7,7 @@ returns NaN. A token-likelihood stream that goes from 0.9 to 0 for one sample. T
 the kinds of single-value glitches that break a downstream pipeline silently: the model
 does not complain, it just produces wrong numbers from that point on.
 
-`Armor` is the shield for a **single 1D series**. You give it an array; you get back
+`Armor` is the tool for a **single 1D series**. You give it an array; you get back
 the same array, with the broken samples replaced by the local baseline, plus the list of
 indices that were replaced.
 
@@ -41,7 +41,7 @@ as static, which are replaced by the local median without being listed in `anoma
 with `K = 0`.
 
 `livello_ia = 0` means "actively filter". `livello_ia = 1` means "only mark, do not
-change the values" — useful when you want to log what the shield *would* have done
+change the values" — useful when you want to log what `Armor` *would* have done
 without altering the stream.
 
 ## 2. What "local baseline" means
@@ -56,15 +56,15 @@ The consequence, on the running example:
 
 - The value 9999 at sample 100 is far above the baseline of the previous samples, so it is
   replaced. Index 100 appears in `anomalies`.
-- The NaN at sample 200 never enters the window (the shield drops non-finite samples
+- The NaN at sample 200 never enters the window (`Armor` drops non-finite samples
   before the comparison), so the next finite sample is scored against the window ending
   at sample 199. Index 200 appears in `anomalies`, and `clean[200]` is the baseline.
 
 ## 3. What it is not for
 
-`Armor` is a **point-level** shield. It removes isolated spikes and non-finite values.
+`Armor` is a **point-level** tool. It removes isolated spikes and non-finite values.
 It does not remove a slow drift, and it does not classify a regime change: those need a
-different tool (see [CUSUM](../drift/cusum/index.md) and [Arbiter](../protect/arbiter.md)).
+different tool (see [CUSUM](../drift/cusum/index.md) and [Orca](../protect/orca.md)).
 If your signal is a step change that is genuinely intended, `Armor` leaves it alone
 after the first few samples, because after those samples the step is the new local
 baseline.
@@ -76,6 +76,29 @@ the logic already verified in Dense-Evolution's own
 `ia_utils.vector_healing.enhanced_dense_healing_hybrid`. See
 [Hybrid engine](hybrid_engine.md) for the internals.
 
+## 5. Armor and Orca
+
+`Armor` cleans: it gives back a corrected copy. [Orca](orca.md) labels each sample and proposes a correction, and never applies it. On the series of step 1, with the 9999 at sample 100, both find it.
+
+```python
+import numpy as np
+from dense_armor import Armor
+from dense_armor.core.graph.orca import Orca
+
+rng = np.random.default_rng(42)
+x = 0.5 + 0.1 * rng.standard_normal(300)
+x[100] = 9999.0
+clean, K, anomalies = Armor(livello_ia=0.0).analizza(x)
+y, lab, unc = Orca().route_and_correct(x)
+print(100 in anomalies, lab[100], round(float(clean[100]), 3), round(float(y[100]), 3), float(x[100]))
+```
+
+```
+True spike 0.463 0.479 9999.0
+```
+
+`Armor` lists sample 100 in `anomalies` and puts 0.463 in its place; Orca labels it `spike` and its corrected copy has 0.479 there. Both leave `x` as it is: the 9999 is still in your array. The difference is the question that each one answers. `Armor` says that a value is broken, and whether it replaces it depends on `livello_ia`. Orca also tells a `spike` from a `regime`: a level that changes and stays is passed through raw, and its `unc` says how sure the label is.
+
 ## API reference
 
 ::: dense_armor.armor
@@ -85,5 +108,5 @@ the logic already verified in Dense-Evolution's own
 ## Details
 
 **See also**: [Hybrid engine](hybrid_engine.md) — the `utility/hybrid_engine.py` module
-`Armor` is built on. [Orca](orca.md) — the full input + output shield for an entire
-model, if you have a model rather than a bare series.
+`Armor` is built on. [Orca](orca.md) — the orchestrator: it labels each sample of a stream, a series or a model
+and proposes the correction, where `Armor` applies it.

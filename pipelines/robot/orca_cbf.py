@@ -1,11 +1,11 @@
-"""OrcaGraph with ``cbf_advice`` in a loop: a joint that is asked to go through an obstacle.
+"""Orca with ``cbf_advice`` in a loop: a joint that is asked to go through an obstacle.
 
 A joint at 100 Hz starts at ``x = 0`` and is asked to move at ``u_des = 1.0`` (noise
 0.2) toward an obstacle at 1.0. The sensor of ``x`` has a noise of 0.005. The stream
 has the channels ``x`` and ``u_des``; ``dt``, ``obstacle`` and ``safe_dist`` (0.2) are
 the fixed context of the node.
 
-The graph is ``OrcaGraph(feature="x", limits=BandGuard(upper=obstacle - safe_dist,
+The graph is ``Orca(feature="x", limits=BandGuard(upper=obstacle - safe_dist,
 feature="x"), advice=AdviceNode(limit=cbf_advice(), context=...))``. The caller reads
 the advice: with ``safe_command`` it commands ``advice_value``, with anything else it
 commands ``u_des``. The comparison is the same loop with no filter, which commands
@@ -18,7 +18,7 @@ commands ``u_des``. The comparison is the same loop with no filter, which comman
 * the cost of one call.
 
 Run ``python -m pipelines.robot.orca_cbf`` from the repository to print the numbers of
-the section 5 of ``protect/orca_graph.md``.
+the section 5 of ``protect/orca_robot.md``.
 """
 
 from __future__ import annotations
@@ -29,14 +29,14 @@ import numpy as np
 
 from dense_armor.core.graph.advice import AdviceNode, advice_of, cbf_advice
 from dense_armor.core.graph.opinion import BandGuard
-from dense_armor.core.graph.orca_graph import OrcaGraph
+from dense_armor.core.graph.orca import Orca
 
 N, DT, OBSTACLE, SAFE = 400, 0.01, 1.0, 0.2
 
 
-def make_graph() -> OrcaGraph:
+def make_graph() -> Orca:
     ctx = {"dt": DT, "obstacle": OBSTACLE, "safe_dist": SAFE}
-    return OrcaGraph(feature="x", limits=BandGuard(upper=OBSTACLE - SAFE, feature="x"),
+    return Orca(feature="x", limits=BandGuard(upper=OBSTACLE - SAFE, feature="x"),
                      advice=AdviceNode(limit=cbf_advice(), context=ctx))
 
 

@@ -143,10 +143,9 @@ same data.
 **Detection** — one number per sample, high means the sample does not look like the recent
 past.
 
-- **[Arbiter](../protect/arbiter.md)** — classifies each point as clean / spike / regime
-  against a wide causal reference window, then routes it.
+- **[Orca](../protect/orca.md)** — the orchestrator: it labels each point clean / spike / regime from the opinions of several tools, with the Arbiter functions inside.
 - **[Streaming](../anomaly/streaming/index.md)** — a per-sample port of
-  Arbiter's causal deviation check, plus native multi-channel wrappers.
+  the causal deviation check of Orca's Arbiter functions, plus native multi-channel wrappers.
 - **[Robust filters](../anomaly/robust_filters/index.md)** — Chauvenet, Tukey, Hampel, sigma
   clipping on whole series, plus `pressure_valve`.
 - **[Curvature](../anomaly/curvature.md)** — a bounded proximity-to-reference score in

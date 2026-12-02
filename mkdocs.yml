@@ -87,6 +87,9 @@ nav:
       - index.md
       - full API here: api/general.md
       - stable var here: stats/stable_variance.md
+      - Install: install.md
+      - Why: why.md
+      - Contributing: contributing.md
   - Applications:
       - Overview: applications/index.md
       - Finance:
@@ -95,7 +98,6 @@ nav:
               - Surveillance: finance/surveillance.md
               - Risk: finance/risk.md
               - Regime: finance/regime.md
-              - OrcaGraph: finance/orca_graph.md
               - Drift vs noise: finance/drift_vs_noise.md
               - Single ticker: finance/single_ticker.md
               - Static vs online: finance/static_vs_online.md
@@ -186,6 +188,15 @@ nav:
       - Learning a graph: ontology/learning.md
       - Following a graph online: ontology/online.md
       - Causality: ontology/causal.md
+  - Arm:
+      - protect/index.md
+      - Orca: protect/orca.md
+      - Finance: finance/orca_finance.md
+      - Robot: protect/orca_robot.md
+      - Advice: protect/advice.md
+      - Adaptive engine (online): protect/engine.md
+      - Armor (offline): protect/armor.md
+      - Hybrid engine (offline): protect/hybrid_engine.md
   - Detection:
       - detection/index.md
       - Anomaly detection:
@@ -235,16 +246,6 @@ nav:
               - KSWIN: drift/detectors/kswin.md
               - The four side by side: drift/detectors/compare.md
           - Offline algorithm: drift/offline.md
-      - Protection:
-          - protect/index.md
-          - Arbiter: protect/arbiter.md
-          - Shields: protect/shields.md
-          - Orca (online): protect/orca.md
-          - OrcaGraph: protect/orca_graph.md
-          - AdviceNode: protect/advice.md
-          - Adaptive engine (online): protect/engine.md
-          - Armor (offline): protect/armor.md
-          - Hybrid engine (offline): protect/hybrid_engine.md
   - Roles:
       - Overview: roles/index.md
       - The base (Root): roles/base.md

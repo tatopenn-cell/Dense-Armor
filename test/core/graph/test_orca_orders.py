@@ -9,7 +9,7 @@ from dense_armor.core.graph.advice import (
     AdviceNode, advice_of, cbf_advice, pretrade_advice, reason_of)
 from dense_armor.core.graph.decision import LABELS
 from dense_armor.core.graph.opinion import LimitsOpinion, PretradeGuard, order_from_sample
-from dense_armor.core.graph.orca_graph import OrcaGraph
+from dense_armor.core.graph.orca import Orca
 from dense_armor.roles import Signal
 
 ORDER = dict(size=10.0, price=100.0, ref_price=100.0, t=1.0, side=1.0)
@@ -95,7 +95,7 @@ def test_an_order_with_a_price_that_is_not_finite_is_invalid_not_an_error():
 
 def test_the_graph_rejects_the_wrong_orders_of_a_flow_and_leaves_the_checker_alone():
     chk = _chk()
-    g = OrcaGraph(feature="price", limits=PretradeGuard(chk),
+    g = Orca(feature="price", limits=PretradeGuard(chk),
                   advice=AdviceNode(limit=pretrade_advice(chk)))
     got = []
     for k, d in enumerate([ORDER, dict(ORDER, t=2.0, price=130.0), dict(ORDER, t=3.0, size=500.0),
@@ -106,7 +106,7 @@ def test_the_graph_rejects_the_wrong_orders_of_a_flow_and_leaves_the_checker_alo
     assert got == [("none", ""), ("reject", "price_band"), ("reject", "size"),
                    ("reject", "invalid"), ("reject", "invalid"), ("none", "")]
     assert chk.open_notional("default") == 0.0
-    plain = OrcaGraph(feature="price", advice=AdviceNode())
+    plain = Orca(feature="price", advice=AdviceNode())
     assert advice_of(plain.update(ORDER)) == "none"
 
 

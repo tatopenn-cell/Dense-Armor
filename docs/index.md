@@ -75,9 +75,9 @@ Every big section has its own interactive map on top of its page: the jobs on th
 
 *Each layer uses the ones below it. The counts are the classes in the catalog of the library and are drawn by a script, so they follow the code.*
 
-The three kinds of learning are the core. The protection layer (`Armor`, `Orca`, `StreamingArbiter`, `StreamingHealing`) is optional and goes around an online model. Robot control, drones, finance, vision, audio and the IoT and biomedical pipelines are the applications this core was built for. Below the core are the signals, the statistics and the graphs, and at the bottom the [roles](roles/index.md): the short list of methods that the tools follow.
+The three kinds of learning are the core. The orchestrator, `Orca`, is optional and goes around an online model: it reads the opinions of the tools and labels each sample. Robot control, drones, finance, vision, audio and the IoT and biomedical pipelines are the applications this core was built for. Below the core are the signals, the statistics and the graphs, and at the bottom the [roles](roles/index.md): the short list of methods that the tools follow.
 
-## Online learning in practice: four ways to use it, and where the shield goes
+## Online learning in practice: four ways to use it, and where Orca goes
 
 Four ways to use the online part, from the simplest to the most protected.
 
@@ -227,10 +227,9 @@ same data.
 **Detection** — one number per sample, high means the sample does not look like the recent
 past.
 
-- **[Arbiter](protect/arbiter.md)** — classifies each point as clean / spike / regime
-  against a wide causal reference window, then routes it.
+- **[Orca](protect/orca.md)** — the orchestrator: it labels each point clean / spike / regime from the opinions of several tools, with the Arbiter functions inside.
 - **[Streaming](anomaly/streaming/index.md)** — a per-sample port of
-  Arbiter's causal deviation check, plus native multi-channel wrappers.
+  the causal deviation check of Orca's Arbiter functions, plus native multi-channel wrappers.
 - **[Robust filters](anomaly/robust_filters/index.md)** — Chauvenet, Tukey, Hampel, sigma
   clipping on whole series, plus `pressure_valve`.
 - **[Curvature](anomaly/curvature.md)** — a bounded proximity-to-reference score in

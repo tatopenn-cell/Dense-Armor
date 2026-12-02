@@ -1,4 +1,4 @@
-"""Tests for the multichannel OrcaGraph robot pipeline."""
+"""Tests for the multichannel Orca robot pipeline."""
 
 import numpy as np
 

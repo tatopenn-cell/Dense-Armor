@@ -272,12 +272,6 @@ def readme_block(jobs, order):
         [
             START,
             f'<p align="center"><a href="{SITE}api/general/"><img src="docs/assets/maps/jobs.png" alt="The map of Dense-Armor by job: what you want to do, and the domains that serve it" width="860"></a></p>',
-            "",
-            f"*What you want to do, and the domains of Dense-Armor that serve it, as `usable` knows them ({len(order)} jobs). Click the picture for the interactive map, where a domain opens its page and its classes are listed; the table below has the same links.*",
-            "",
-            "| Job | Domains |",
-            "|---|---|",
-            *rows,
             END,
         ]
     )

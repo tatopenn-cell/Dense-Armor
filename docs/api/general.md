@@ -5416,7 +5416,7 @@ Public methods:
 
 
 *Module:* `dense_armor.core.online.protect.streaming_arbiter`
-*Guide:* [protect/arbiter.md](../protect/arbiter.md)
+*Guide:* [protect/orca.md](../protect/orca.md)
 
 Bounded-delay streaming version of `arbiter.classify_segments`.
 
@@ -5429,7 +5429,7 @@ Public methods:
 
 
 *Module:* `dense_armor.core.online.protect.streaming_arbiter`
-*Guide:* [protect/arbiter.md](../protect/arbiter.md)
+*Guide:* [protect/orca.md](../protect/orca.md)
 
 One-sample-at-a-time version of `healing.healing_filter`.
 

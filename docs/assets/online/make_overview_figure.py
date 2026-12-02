@@ -47,7 +47,7 @@ GROUPS = (
         (
             ("anomaly", "Anomaly detection"),
             ("drift", "Drift detection"),
-            ("protect", "Protection"),
+            ("protect", "Arm"),
         ),
     ),
     (

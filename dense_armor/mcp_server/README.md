@@ -1,6 +1,6 @@
 # dense_armor_mcp
 
-An MCP server that lets Claude (or any MCP client) call Dense-Armor's anomaly-shielding
+An MCP server that lets Claude (or any MCP client) call Dense-Armor's anomaly-detection
 functions directly -- clean a corrupted series, classify each point as an isolated spike vs a
 genuine regime change, or run the classic robust-statistics detectors -- without writing Python.
 
@@ -53,7 +53,7 @@ same environment a bare top-level name is a real, observed collision, not a hypo
 | Tool | What it does |
 |---|---|
 | `dense_armor_health` | Confirms `dense_armor` is importable, reports host RAM/backend -- call first if unsure. |
-| `dense_armor_clean_signal` | Runs the full Orca shield over a raw series (Orca's own "simple data test" mode, no AI model in the loop). Optional `x_reference`; optional `use_arbiter` for per-point routing. |
+| `dense_armor_clean_signal` | Runs Orca, the orchestrator, over a raw series with no model in the loop: it labels each sample (`clean`, `limit`, `deviating`, `spike`, `regime`, `unknown`), proposes the value of each spike and returns a corrected copy; the series you give is never changed |
 | `dense_armor_detect_anomalies` | Classifies each point as `clean`/`spike`/`regime` without correcting anything -- the routing logic behind `use_arbiter`, exposed standalone. |
 | `dense_armor_robust_filter` | One of the four classic detectors (Chauvenet, Tukey, Hampel, sigma-clipping) or their combined `pressure_valve` orchestrator. |
 | `dense_armor_heal_series` | The neighbor-consensus `healing_filter` -- strong on pervasive noise and genuine sustained jumps, standalone. |

@@ -1,4 +1,4 @@
-"""A classifier that adapts when OrcaGraph says ``regime``, against one with its own detector.
+"""A classifier that adapts when Orca says ``regime``, against one with its own detector.
 
 The stream is one feature ``a`` and a label. Two classes, with means 0 and 2
 and standard deviation 0.4, until sample ``DRIFT``; from there the means are
@@ -9,7 +9,7 @@ Three setups of ``DriftAdaptiveClassifier(OnlineGaussianNB)``:
 
 * ``own``: its own detector on the log-loss (``CUSUMDriftDetector``);
 * ``graph``: an :class:`~dense_armor.core.graph.advice.ExternalDrift` fired by
-  an :class:`~dense_armor.core.graph.advice.AdviceNode` after OrcaGraph, which
+  an :class:`~dense_armor.core.graph.advice.AdviceNode` after Orca, which
   reads the feature;
 * ``none``: a detector that never fires.
 
@@ -22,7 +22,7 @@ from __future__ import annotations
 import numpy as np
 
 from dense_armor.core.graph.advice import AdviceNode, ExternalDrift
-from dense_armor.core.graph.orca_graph import OrcaGraph
+from dense_armor.core.graph.orca import Orca
 from dense_armor.core.online.drift.detector import CUSUMDriftDetector
 from dense_armor.core.online.learn.online_classifiers import (
     DriftAdaptiveClassifier, OnlineGaussianNB)
@@ -52,7 +52,7 @@ def run_setup(name: str, seed: int, shift: float = 3.0) -> dict:
         det = CUSUMDriftDetector(reference="fixed", radius=20, ref_mult=5, two_sided=False)
     elif name == "graph":
         det = ExternalDrift()
-        graph = OrcaGraph(advice=AdviceNode(targets=[det]))
+        graph = Orca(advice=AdviceNode(targets=[det]))
     else:
         det = _Never()
     clf = DriftAdaptiveClassifier(OnlineGaussianNB(alpha=0.01), det, smooth_window=20)
