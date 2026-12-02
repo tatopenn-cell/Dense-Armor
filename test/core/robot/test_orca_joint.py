@@ -1,4 +1,4 @@
-"""Tests for the OrcaGraph robot joint pipeline."""
+"""Tests for the Orca robot joint pipeline."""
 
 from pipelines.robot import orca_joint as oj
 
@@ -16,7 +16,6 @@ def test_the_collision_is_a_limit_then_a_spike_and_the_step_a_regime():
     assert g.dag.nodes["limits"].tool.upper == oj.VELOCITY_LIMIT
 
 
-def test_the_arbiter_and_bocpd_helpers_see_both_events():
+def test_the_bocpd_helper_sees_the_collision():
     v = oj.joint_series(1)
     assert any(a in (oj.HIT, oj.HIT + 1) for a in oj.bocpd_alarms(v))
-    assert oj.arbiter_labels(v)[oj.HIT] == "spike"

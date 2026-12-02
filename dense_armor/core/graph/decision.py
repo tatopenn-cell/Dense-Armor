@@ -108,7 +108,7 @@ class DecisionNode:
             ignored. Other predecessors are carried in the output as
             opinions but do not start an episode.
         start_on: the opinions whose flag starts an episode, a subset of
-            ``("drift", "anomaly")``; default ``("drift",)``. The other
+            ``("drift", "anomaly", "pressure")``; default ``("drift",)``. The other
             opinions are still in the output.
         series: the name of an opinion whose ``score`` is the series that the
             rule looks at, in place of the raw value: for a sample of several
@@ -156,8 +156,8 @@ class DecisionNode:
         start_on: tuple[str, ...] = ("drift",),
         series: str | None = None,
     ) -> None:
-        if not start_on or not set(start_on) <= {"drift", "anomaly"}:
-            raise ValueError(f"start_on must be a non-empty subset of drift, anomaly: {start_on}")
+        if not start_on or not set(start_on) <= {"drift", "anomaly", "pressure"}:
+            raise ValueError(f"start_on must be a non-empty subset of drift, anomaly, pressure: {start_on}")
         self.start_on = tuple(start_on)
         self.series = series
         self.rule = rule if rule is not None else MedianZRule()
@@ -214,7 +214,8 @@ class DecisionNode:
     def _step(self, v: float, index: int, flags: dict[str, bool | None]) -> tuple[str, float, int]:
         limit = bool(flags.get(self.limits))
         trigger = ("drift" in self.start_on and bool(flags.get(self.drift))) or (
-            "anomaly" in self.start_on and bool(flags.get(self.anomaly)))
+            "anomaly" in self.start_on and bool(flags.get(self.anomaly))) or (
+            "pressure" in self.start_on and bool(flags.get("pressure")))
         answered = any(f is not None for f in flags.values())
         label, proposed, since = ("clean" if answered else "unknown"), float("nan"), 0
         if self._pending is not None:

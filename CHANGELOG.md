@@ -4,6 +4,16 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/).
 
 ## [Unreleased]
 
+### Changed
+- `Orca` is now the orchestrator, one class in `dense_armor.core.graph.orca` (the old module path still gives it). It absorbs the earlier `Orca` and the earlier name `OrcaGraph`, which is gone: the tools of the library give their opinions, a decision node puts them together, and `AdviceNode` proposes what to do; the raw value is never changed. `protect_and_forward` keeps its arguments and its output, and the graph now does the input phase: the model receives a copy in which a `spike` has the value that the graph proposes, and your array is not changed (the earlier input filter, `AdaptiveSignalStabilizer`, is no longer in this path). It also sets `labels_in_`, `proposed_in_`, `episodes_in_` and the same for the output.
+- The Arbiter is a function of the graph: `Orca.classify_segments` and `Orca.route_and_correct`. `classify_segments` and `route_and_correct` of `core.online.protect.arbiter` accept an `Orca` as their `detector`: the Arbiter reads all the opinions of the graph and keeps its rules (run length, coherence, persistence, uncertainty).
+- The pressure valve is an opinion of every `Orca` (`PressureOpinion`): four robust estimates combined with the Lagrange weights; `pressure=False` leaves it out. `DecisionNode(start_on=...)` accepts `"pressure"`.
+- The pages `protect/arbiter.md` and `protect/shields.md` are removed, and the menu, the maps and the indexes point to `protect/orca.md`, which is written again from the start. The pages `finance/orca_finance.md` and `protect/orca_robot.md` have the measures.
+
+### Removed
+- `ArbiterOpinion` and the `arbiter=` argument of `Orca`; the comparisons with the Arbiter alone in the measure pages. `use_arbiter` of `protect_and_forward` is kept for old calls and has no other effect.
+- The MCP tool is not updated yet.
+
 ### Added
 - `cbf_advice` takes `x` and `u_des` (and any other key it lacks) from the channels of the raw sample, so the context needs only `dt`, `obstacle` and `safe_dist`. A pipeline, `pipelines/robot/orca_cbf.py`, closes the loop on a joint asked to go through an obstacle (20 runs of 20 go through it with no filter, none with the graph, which stops 0.17 to 0.18 from it), and the page `protect/orca_graph.md` has the section.
 - Order flow in `OrcaGraph`: `PretradeGuard` (`dense_armor.core.graph.opinion`), a limit guard that is true when `PreTradeChecker` would refuse the order in the sample, asked on a copy, and `order_from_sample`, which reads `size`, `price`, `ref_price`, `t` and `side` from the channels. `AdviceNode` is now a join: it reads the raw sample too, and `pretrade_advice(checker, account)` takes the order from the stream with no context; the `ValueError` of the checker is a `reject` with the reason `invalid`, also for a price that is not finite (label `unknown`). `OrcaGraph(advice=...)` connects the raw sample to the node. A pipeline, `pipelines/finance/orca_orders.py`, measures it on 2,030 orders with planted errors, and the page `finance/orca_graph.md` has the section.

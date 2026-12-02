@@ -48,17 +48,13 @@ def test_orca_hard_clamp_threshold_is_a_parameter():
     assert Orca().hard_clamp_threshold == 0.05
 
 
-def test_orca_resets_the_arbiter_results_at_every_call():
-    logging.disable(logging.CRITICAL)
-    try:
-        orca = Orca()
-        x = 120.0 + np.random.default_rng(0).normal(0, 0.01, 40)
-        x[20] = 500.0
-        orca.protect_and_forward(None, x, use_arbiter=True, use_model_injection=False)
-        assert orca.etichette_arbitro is not None
-        orca.protect_and_forward(None, x[:10], use_arbiter=False, use_model_injection=False)
-        assert orca.etichette_arbitro is None
-        assert orca.incertezza_arbitro is None
-        assert orca.incertezza_arbitro_media == 0.0
-    finally:
-        logging.disable(logging.NOTSET)
+def test_orca_resets_the_labels_at_every_call():
+    orca = Orca()
+    x = 120.0 + np.random.default_rng(0).normal(0, 0.01, 40)
+    x[20] = 500.0
+    orca.protect_and_forward(None, x, use_model_injection=False)
+    assert orca.etichette_arbitro.shape == (40,) and orca.etichette_arbitro[20] == "spike"
+    orca.protect_and_forward(None, np.full(10, 120.0), use_model_injection=False)
+    assert orca.etichette_arbitro.shape == (10,)
+    assert set(orca.etichette_arbitro) == {"clean"}
+    assert orca.incertezza_arbitro_media == 0.0

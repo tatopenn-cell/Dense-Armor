@@ -205,7 +205,7 @@ For each joint, the modules that work with it, grouped by purpose.
 **Protection**
 
 - [`HealthMonitor`](../api/robot_roles.md)
-- [`StreamingHealing`](../protect/arbiter.md)
+- [`StreamingHealing`](../protect/orca.md)
 
 ### panda_joint6
 

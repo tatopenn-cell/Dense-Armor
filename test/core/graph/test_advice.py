@@ -11,7 +11,7 @@ from dense_armor.core.graph.advice import (
     ADVICE, REASONS, AdviceNode, ExternalDrift, advice_of, cbf_advice, pretrade_advice,
     reason_of)
 from dense_armor.core.graph.decision import LABELS
-from dense_armor.core.graph.orca_graph import OrcaGraph
+from dense_armor.core.graph.orca import Orca
 from dense_armor.core.online.drift.detector import CUSUMDriftDetector
 from dense_armor.core.online.learn.online_classifiers import (
     DriftAdaptiveClassifier, OnlineGaussianNB)
@@ -136,13 +136,13 @@ def test_the_codes_are_the_positions_in_the_tuples():
 
 def test_orca_graph_with_an_advice_node_keeps_the_label_and_the_raw_value():
     drift = ExternalDrift()
-    g = OrcaGraph(advice=AdviceNode(targets=[drift]))
+    g = Orca(advice=AdviceNode(targets=[drift]))
     rng = np.random.default_rng(3)
     for v in list(rng.normal(0.0, 0.01, 150)) + list(rng.normal(0.1, 0.01, 40)):
         out = g.update(float(v))
     assert "advice" in out.names and g.label(0.1) in ("clean", "deviating", "regime", "spike")
     assert drift.n_fired_ >= 1
-    plain = OrcaGraph()
+    plain = Orca()
     assert "advice" not in plain.update(0.01).names
 
 

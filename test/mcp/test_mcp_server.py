@@ -44,10 +44,9 @@ def test_clean_signal_detects_and_corrects_isolated_spikes():
     assert out["margine_ingresso_max"] > 100.0  # ha davvero visto e corretto il salto
 
 
-def test_clean_signal_without_arbiter_leaves_labels_none():
+def test_clean_signal_always_gives_the_labels_of_the_graph():
     out = _call("dense_armor_clean_signal", {"values": [120.0] * 10, "use_arbiter": False})
-    assert out["etichette_arbitro"] is None
-    assert out["incertezza_arbitro_media"] is None
+    assert out["etichette_arbitro"] == ["clean"] * 10
 
 
 def test_clean_signal_accepts_null_for_missing_readings():

@@ -1,7 +1,7 @@
-"""OrcaGraph on the daily close of an index: spike or change of regime?
+"""Orca on the daily close of an index: spike or change of regime?
 
 The pipeline reads a daily close series, turns it into log returns, and
-gives them to :class:`~dense_armor.core.graph.orca_graph.OrcaGraph`, which
+gives them to :class:`~dense_armor.core.graph.orca.Orca`, which
 connects a robust outlier scorer (Hampel 1974), the Bayesian online
 changepoint detector (Adams and MacKay 2007, arXiv:0710.3742) and a
 decision rule. The functions here plant two events in the series and
@@ -13,8 +13,8 @@ measure what the graph says, and what the tools say alone:
 * a change of volatility, from 0.01 to 0.03 at a known sample, and the
   right answer is ``regime``.
 
-Run ``python -m pipelines.finance.orca_graph`` from the repository to
-print the tables of the page ``finance/orca_graph.md``.
+Run ``python -m pipelines.finance.orca_finance`` from the repository to
+print the tables of the page ``finance/orca_finance.md``.
 """
 
 from __future__ import annotations
@@ -25,9 +25,8 @@ from collections import Counter
 
 import numpy as np
 
-from dense_armor.core.graph.orca_graph import OrcaGraph
+from dense_armor.core.graph.orca import Orca
 from dense_armor.core.online.drift.bocpd import BayesianOnlineChangepoint
-from dense_armor.core.online.protect.streaming_arbiter import StreamingArbiter
 from dense_armor.roles import Signal
 from pipelines.finance.regime import synthetic_two_regime
 
@@ -62,8 +61,8 @@ def new_drift() -> BayesianOnlineChangepoint:
 
 
 def graph_episodes(x, start_on=("drift",)) -> list[tuple[int, str]]:
-    """The ``(start, verdict)`` episodes OrcaGraph closes on the series ``x``."""
-    g = OrcaGraph(start_on=start_on)
+    """The ``(start, verdict)`` episodes Orca closes on the series ``x``."""
+    g = Orca(start_on=start_on)
     for v in x:
         g.update(float(v))
     return list(g.episodes)
@@ -78,18 +77,6 @@ def bocpd_alarms(x) -> list[int]:
     return out
 
 
-def arbiter_labels(x, detector=None) -> list[str | None]:
-    """Final labels of a ``StreamingArbiter``, alone or with a detector inside."""
-    arb = StreamingArbiter(detector=detector)
-    lab: list[str | None] = [None] * len(x)
-    for v in x:
-        for i, name, _ in arb.update(float(v)):
-            lab[i] = name
-    for i, name, _ in arb.flush():
-        lab[i] = name
-    return lab
-
-
 def _near(start: int, p: int) -> bool:
     return p - 1 <= start <= p + 15
 
@@ -101,8 +88,7 @@ def measure_bad_prints(path=GSPC, amps=(0.02, 0.05, 0.10), step=40, margin=60) -
     that begins within 15 days of the error and is not in the series
     without the error (``regime`` wins over ``unknown``, which wins over
     ``spike``; ``none`` if no episode begins); BOCPD alone, a new alarm in
-    the same days; the arbiter alone, both days ``spike``; the arbiter with
-    BOCPD inside, both days ``regime``.
+    the same days.
     """
     c = load_closes(path)
     base = returns_of(c)
@@ -111,7 +97,7 @@ def measure_bad_prints(path=GSPC, amps=(0.02, 0.05, 0.10), step=40, margin=60) -
     base_alarms = set(bocpd_alarms(base))
     out: dict = {"positions": len(positions), "base_episodes": sorted(base_eps), "amps": {}}
     for amp in amps:
-        graph, bocpd, arb, naive = Counter(), 0, 0, 0
+        graph, bocpd = Counter(), 0
         for p in positions:
             x = returns_of(with_wrong_print(c, p, amp))
             new = [e for e in set(graph_episodes(x)) - base_eps if _near(e[0], p)]
@@ -119,18 +105,13 @@ def measure_bad_prints(path=GSPC, amps=(0.02, 0.05, 0.10), step=40, margin=60) -
             graph["regime" if "regime" in verdicts else "unknown" if "unknown" in verdicts
                   else "spike" if verdicts else "none"] += 1
             bocpd += any(_near(a, p) for a in set(bocpd_alarms(x)) - base_alarms)
-            lab = arbiter_labels(x)
-            arb += lab[p - 1] == "spike" and lab[p] == "spike"
-            lab = arbiter_labels(x, new_drift())
-            naive += lab[p - 1] == "regime" or lab[p] == "regime"
-        out["amps"][amp] = {"graph": dict(graph), "bocpd_alarm": bocpd,
-                            "arbiter_spike": arb, "arbiter_with_bocpd_regime": naive}
+        out["amps"][amp] = {"graph": dict(graph), "bocpd_alarm": bocpd}
     return out
 
 
 def measure_volatility(n_seeds=50, n=1000, change_at=500, vol_low=0.01, vol_high=0.03) -> dict:
     """What each tool says about a change of volatility at ``change_at``."""
-    res: dict = {k: {"seen": 0, "delays": [], "calm": 0} for k in ("graph", "bocpd", "arbiter")}
+    res: dict = {k: {"seen": 0, "delays": [], "calm": 0} for k in ("graph", "bocpd")}
     calm_spikes = []
     for s in range(n_seeds):
         x = synthetic_two_regime(n=n, seed=s, change_at=change_at,
@@ -146,11 +127,6 @@ def measure_volatility(n_seeds=50, n=1000, change_at=500, vol_low=0.01, vol_high
         res["bocpd"]["seen"] += bool(after)
         res["bocpd"]["delays"] += [after[0] - change_at] if after else []
         res["bocpd"]["calm"] += sum(a < change_at for a in al)
-        lab = arbiter_labels(x)
-        reg = [i for i in range(change_at, change_at + 100) if lab[i] == "regime"]
-        res["arbiter"]["seen"] += bool(reg)
-        res["arbiter"]["delays"] += [reg[0] - change_at] if reg else []
-        res["arbiter"]["calm"] += sum(v == "regime" for v in lab[WARMUP:change_at])
     for r in res.values():
         r["median_delay"] = float(np.median(r["delays"])) if r["delays"] else None
         r["calm_per_run"] = r["calm"] / n_seeds
@@ -160,9 +136,9 @@ def measure_volatility(n_seeds=50, n=1000, change_at=500, vol_low=0.01, vol_high
 
 
 def measure_cost(n=12000, seed=0) -> dict:
-    """Latency per sample and size of the state of OrcaGraph on a long calm stream."""
+    """Latency per sample and size of the state of Orca on a long calm stream."""
     x = np.random.default_rng(seed).normal(0.0, 0.01, n)
-    g = OrcaGraph()
+    g = Orca()
     ms = []
     same = True
     for v in x:
@@ -183,7 +159,7 @@ def main() -> None:
         print(f"  +{amp:.0%}: {r}")
     vol = measure_volatility()
     print(f"volatility 0.01 -> 0.03, {vol['n_seeds']} seeds")
-    for k in ("graph", "bocpd", "arbiter"):
+    for k in ("graph", "bocpd"):
         r = vol[k]
         print(f"  {k}: seen {r['seen']}/{vol['n_seeds']} median delay {r['median_delay']} "
               f"false in calm {r['calm_per_run']:.2f}/run")

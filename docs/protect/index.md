@@ -31,29 +31,14 @@ gear drift from 20 s.
 
 ![Joint velocity: nominal, spike at 15 s, drift from 20 s](../assets/running_example/signal.png)
 
-The spike is one sample; the drift is a run. The Arbiter decides which is which.
+The spike is one sample; the drift is a run. Orca decides which is which.
 
 ## Pages
 
-- **[Arbiter](arbiter.md)** — labels each point clean, spike or regime change, and
-  routes it to the correct corrector. Both a batch version (`classify_segments` +
-  `route_and_correct`) and a streaming version (`StreamingArbiter`) with bounded delay.
-  Also wired into `Orca(use_arbiter=True)`.
-- **[Shields](shields.md)** — a shield is a tool that cleans: you give it a series of numbers or a model, and you
-  get back a cleaned series or a protected answer.
-
-Online (they keep a state and learn the stream):
-
-- **[Orca](orca.md)** — protects a whole model: it cleans the input before the model sees it, runs the model, and
-  checks that the model's answer is not broken either.
-- **[OrcaGraph](orca_graph.md)** — one label for each sample of a robot joint (clean, limit, deviating, spike, regime), from the opinions of several tools; the raw value stays untouched.
-- **[AdviceNode](advice.md)** — what to do about a verdict of OrcaGraph: replace a spike, tell a model to adapt on a regime, reject an order or command a safe velocity on a limit; it proposes and never applies.
-- **[Adaptive engine](engine.md)** — follows a signal that drifts slowly, keeps updating what it considers normal
-  and pulls the signal gently toward it, so that a slow drift is not mistaken for a glitch.
-
-Offline (a pure function of a whole series, with no state):
-
-- **[Armor](armor.md)** — cleans one series of numbers: it finds the readings that are obviously broken and
-  replaces them with sensible values.
-- **[Hybrid engine](hybrid_engine.md)** — the part inside Armor that decides, reading by reading, whether a value
-  is genuine or broken, and what to put in place of a broken one.
+- **[Orca](orca.md)** — the orchestrator: it connects the tools of the library with a graph, gives one label for each sample (`clean`, `limit`, `deviating`, `spike`, `regime`, `unknown`), proposes what to do about it, and never changes your data. It labels a stream, a series and a model; its Arbiter functions, `classify_segments` and `route_and_correct`, read all the opinions of the graph.
+- **[Orca on finance](../finance/orca_finance.md)** — wrong prints and changes of volatility, measured against BOCPD alone.
+- **[Orca on a robot](orca_robot.md)** — a joint velocity with a collision and a step, several channels, a safe command, a model that adapts.
+- **[AdviceNode](advice.md)** — what to do about a verdict: replace a spike, tell a model to adapt on a regime, reject an order or command a safe velocity on a limit; it proposes and never applies.
+- **[Adaptive engine](engine.md)** — follows a signal that drifts slowly, keeps updating what it considers normal and pulls the signal gently toward it, so that a slow drift is not mistaken for a glitch.
+- **[Armor](armor.md)** — cleans one series of numbers: it finds the readings that are obviously broken and replaces them with sensible values.
+- **[Hybrid engine](hybrid_engine.md)** — the part inside Armor that decides, reading by reading, whether a value is genuine or broken, and what to put in place of a broken one.

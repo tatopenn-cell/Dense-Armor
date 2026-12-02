@@ -1,6 +1,6 @@
 # AdviceNode: what to do about a verdict
 
-[OrcaGraph](orca_graph.md) says what each sample is: `clean`, `limit`, `deviating`, `spike` or `regime`. It does not clean the stream. `AdviceNode` is the next step: for each verdict it proposes what to do, in three more channels of the answer, `advice`, `advice_value` and `advice_reason`. It proposes and never applies. The raw value, the label and the other channels come out as they went in, no node blocks the flow, and a node that cannot answer gives `None`.
+[Orca](orca_robot.md) says what each sample is: `clean`, `limit`, `deviating`, `spike` or `regime`. It does not clean the stream. `AdviceNode` is the next step: for each verdict it proposes what to do, in three more channels of the answer, `advice`, `advice_value` and `advice_reason`. It proposes and never applies. The raw value, the label and the other channels come out as they went in, no node blocks the flow, and a node that cannot answer gives `None`.
 
 | Verdict | Advice | `advice_value` |
 |---|---|---|
@@ -12,12 +12,12 @@
 
 ```python
 from dense_armor.core.graph.advice import AdviceNode, advice_of
-from dense_armor.core.graph.orca_graph import OrcaGraph
-from pipelines.finance import orca_graph as og
+from dense_armor.core.graph.orca import Orca
+from pipelines.finance import orca_finance as og
 
 c = og.load_closes(og.GSPC)
 x = og.returns_of(og.with_wrong_print(c, 600, 0.10))
-g = OrcaGraph(advice=AdviceNode())
+g = Orca(advice=AdviceNode())
 for i, v in enumerate(x[:606]):
     out = g.update(float(v))
     if i in (599, 604, 605):
@@ -38,12 +38,12 @@ A `regime` verdict can make a model adapt. `DriftAdaptiveClassifier` starts a ba
 
 ```python
 from dense_armor.core.graph.advice import AdviceNode, ExternalDrift, advice_of
-from dense_armor.core.graph.orca_graph import OrcaGraph
+from dense_armor.core.graph.orca import Orca
 from pipelines.finance.regime import synthetic_two_regime
 
 xs, _ = synthetic_two_regime(n=700, seed=0, change_at=500, vol_low=0.01, vol_high=0.1)
 det = ExternalDrift()
-g = OrcaGraph(advice=AdviceNode(targets=[det]))
+g = Orca(advice=AdviceNode(targets=[det]))
 for i, v in enumerate(xs):
     if advice_of(g.update(float(v))) == "adapt":
         print(i, det.n_fired_)
@@ -74,7 +74,7 @@ What the table says:
 
 ## 3. A limit: reject an order, or command a safe velocity
 
-The handlers of `limit` read a `context`, a dict given to the node apart from the stream. `pretrade_advice` can also read the order from the stream, with no context: see section 6 of [OrcaGraph on finance](../finance/orca_graph.md). It can be a callable that returns a dict, called at every sample, or it can be set between samples with `node.context = {...}`.
+The handlers of `limit` read a `context`, a dict given to the node apart from the stream. `pretrade_advice` can also read the order from the stream, with no context: see section 6 of [Orca on finance](../finance/orca_finance.md). It can be a callable that returns a dict, called at every sample, or it can be set between samples with `node.context = {...}`.
 
 ```python
 from dense_armor.core.finance.pretrade import PreTradeChecker

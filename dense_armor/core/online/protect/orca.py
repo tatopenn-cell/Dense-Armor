@@ -25,7 +25,7 @@ from dense_armor.utility.noise import AIHardwareProfiler
 logger = logging.getLogger(__name__)
 
 
-class Orca:
+class _Forward:
     # reference chunk_threshold (the old fixed default) for a "base"
     # host according to AIHardwareProfiler: RAM < 12GB, no GPU/TPU
     # (max_tensor_dim=2048, see utility/noise.py). The auto-derived chunk_threshold
@@ -748,3 +748,11 @@ class Orca:
             time.time() - t_start,
         )
         return x_final
+
+
+def __getattr__(name: str):
+    if name == "Orca":
+        from dense_armor.core.graph.orca import Orca
+
+        return Orca
+    raise AttributeError(name)

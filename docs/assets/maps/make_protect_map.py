@@ -10,15 +10,13 @@ Run from the repo root:
 from make_tree_map import CYAN, HERE, ORANGE, PINK, draw
 
 PAGES = [
-    ("Arbiter", "label each point, route it", "protect/arbiter.md", CYAN, ["StreamingArbiter", "StreamingHealing"]),
-    ("Shields", "one for a series, one for a model", "protect/shields.md", ORANGE, ["Armor", "Orca"]),
-    ("Orca (online)", "a shield for a whole model", "protect/orca.md", PINK, ["Orca"]),
+    ("Orca", "the orchestrator of the graph", "protect/orca.md", PINK, []),
     ("Adaptive engine (online)", "follows a slow drift", "protect/engine.md", CYAN, ["engine"]),
-    ("Armor (offline)", "a shield for one series", "protect/armor.md", ORANGE, ["Armor"]),
+    ("Armor (offline)", "cleans one series", "protect/armor.md", ORANGE, ["Armor"]),
     ("Hybrid engine (offline)", "the core of Armor", "protect/hybrid_engine.md", PINK, ["hybrid_engine"]),
 ]
 
-SUMMARIES = {"Adaptive engine (online)": "engine", "Hybrid engine (offline)": "hybrid_engine"}
+SUMMARIES = {"Orca": "Orca", "Adaptive engine (online)": "engine", "Hybrid engine (offline)": "hybrid_engine"}
 
 
 def main():

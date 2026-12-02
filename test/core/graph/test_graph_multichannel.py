@@ -1,11 +1,11 @@
-"""Tests for the multichannel graph: warm-up of an opinion, series of the decision, OrcaGraph(features=)."""
+"""Tests for the multichannel graph: warm-up of an opinion, series of the decision, Orca(features=)."""
 
 import numpy as np
 import pytest
 
 from dense_armor.core.graph.decision import DecisionNode, label_of
 from dense_armor.core.graph.opinion import AnomalyOpinion
-from dense_armor.core.graph.orca_graph import OrcaGraph
+from dense_armor.core.graph.orca import Orca
 from dense_armor.core.online.anomaly.filters import HampelScorer
 from dense_armor.core.online.anomaly.mahalanobis import OnlineRobustMahalanobis
 from dense_armor.roles import Signal
@@ -59,7 +59,7 @@ def _row(rng, gain):
 
 def test_orca_graph_on_several_channels_sees_a_change_of_relation():
     rng = np.random.default_rng(1)
-    g = OrcaGraph(features=["v", "tau", "i"], anomaly=OnlineRobustMahalanobis(n_init=30))
+    g = Orca(features=["v", "tau", "i"], anomaly=OnlineRobustMahalanobis(n_init=30))
     labels = [g.label(_row(rng, 1.5)) for _ in range(300)]
     assert set(labels[:30]) == {"unknown"} and "regime" not in labels
     for _ in range(60):
@@ -71,4 +71,4 @@ def test_orca_graph_on_several_channels_sees_a_change_of_relation():
 
 def test_features_and_feature_are_exclusive_in_orca_graph():
     with pytest.raises(ValueError):
-        OrcaGraph(features=["a", "b"], feature="a")
+        Orca(features=["a", "b"], feature="a")

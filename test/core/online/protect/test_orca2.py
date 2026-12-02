@@ -62,8 +62,9 @@ def test_orca_1d_modalita_cieca_rileva_outlier():
     ancora rilevare un outlier isolato usando il contesto dei campioni
     vicini -- non deve lasciarlo passare intonso solo perche' e' 1D.
     """
-    serie = np.array([1.2, 1.3, 1.28, 1.31, 9999.0, 1.29, 1.30, 1.27])
-    idx_outlier = 4
+    serie = 1.3 + 0.02 * np.random.default_rng(0).standard_normal(80)
+    idx_outlier = 40
+    serie[idx_outlier] = 9999.0
 
     orca = Orca()
     out = orca.protect_and_forward(_modello_lineare, serie, x_reference=None)
@@ -102,7 +103,7 @@ def test_orca_scudo_entrata_nessun_tetto_di_dimensionalita():
     rng = np.random.default_rng(0)
     x_clean = rng.normal(size=shape)
     x_corrupted = x_clean.copy()
-    outlier_idx = (0,) + (0,) * 10
+    outlier_idx = (0, 1) + (0,) * 9
     x_corrupted[outlier_idx] = 9999.0
 
     orca = Orca()

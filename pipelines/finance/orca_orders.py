@@ -1,4 +1,4 @@
-"""OrcaGraph on a flow of orders, with ``PreTradeChecker`` as the limit.
+"""Orca on a flow of orders, with ``PreTradeChecker`` as the limit.
 
 The stream is one order per sample, with the channels ``size``, ``price``,
 ``ref_price``, ``t`` and ``side``: no context apart from the stream. Every ``PLANT``
@@ -8,7 +8,7 @@ orders in a twentieth of a second (``rate``), a size of -1, a price that is ``na
 and a ``t`` that goes back (the last three are ``invalid``: ``PreTradeChecker.check``
 raises ``ValueError`` on them).
 
-The graph is ``OrcaGraph(feature="price", limits=PretradeGuard(chk),
+The graph is ``Orca(feature="price", limits=PretradeGuard(chk),
 advice=AdviceNode(limit=pretrade_advice(chk)))``. The caller does what the advice
 says: an order that is not rejected is sent to the checker, as a real flow would do, and
 its notional is released at once, as a fill would. The measures:
@@ -23,7 +23,7 @@ its notional is released at once, as a fill would. The measures:
   caller sent.
 
 Run ``python -m pipelines.finance.orca_orders`` from the repository to print the
-numbers of the section "An order flow" of ``finance/orca_graph.md``.
+numbers of the section "An order flow" of ``finance/orca_finance.md``.
 """
 
 from __future__ import annotations
@@ -36,7 +36,7 @@ import numpy as np
 from dense_armor.core.finance.pretrade import PreTradeChecker
 from dense_armor.core.graph.advice import AdviceNode, advice_of, pretrade_advice, reason_of
 from dense_armor.core.graph.opinion import PretradeGuard
-from dense_armor.core.graph.orca_graph import OrcaGraph
+from dense_armor.core.graph.orca import Orca
 
 N, PLANT = 2000, 50
 KINDS = ("price_band", "size", "duplicate", "rate", "invalid_size", "invalid_price", "invalid_t")
@@ -98,7 +98,7 @@ def _says(chk: PreTradeChecker, o: dict) -> str:
 
 def run(seed: int = 0) -> dict:
     chk, sent = checker(), checker()
-    g = OrcaGraph(feature="price", limits=PretradeGuard(chk),
+    g = Orca(feature="price", limits=PretradeGuard(chk),
                   advice=AdviceNode(limit=pretrade_advice(chk)))
     r = {"orders": 0, "wrong": 0, "caught": 0, "agree": 0, "state_same": 0, "none": 0, "replace": 0}
     ms: list[float] = []

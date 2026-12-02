@@ -258,6 +258,65 @@ class PretradeGuard:
             return True
 
 
+class PressureOpinion(_Opinion):
+    """Opinion of the pressure valve: four robust detectors combined with Lagrange weights.
+
+    ``pressure_valve`` takes the local centre and scale of four detectors
+    (Chauvenet, sigma clipping, Hampel, Tukey) and combines them with the weights
+    that minimise the variance under ``sum(w) = 1``, found with a Lagrange
+    multiplier: ``w_k = (1 / s_k^2) / sum_j (1 / s_j^2)``. The pressure of a sample
+    is its distance from the combined centre in units of the combined scale. Here the
+    window is the last ``radius`` samples before the one that is scored, so the
+    opinion is causal. The score is the pressure and the flag is pressure above the
+    threshold of the valve. The first 5 samples only fill the window and give ``None``.
+
+    Args:
+        radius: samples of the window before the scored one (default 10).
+        feature: the channel to read; default the smallest key.
+
+    Example:
+        >>> node = PressureOpinion()
+        >>> for v in (0.1, -0.2, 0.0, 0.2, -0.1, 0.1, 0.0, -0.1):
+        ...     _ = node({"x": v})
+        >>> float(node({"x": 9.0})["flag"])
+        1.0
+    """
+
+    def __init__(self, radius: int = 10, feature: str | None = None) -> None:
+        from dense_armor.core.online.anomaly.robust_filters import pressure_valve
+
+        super().__init__(pressure_valve, feature)
+        if radius < 3:
+            raise ValueError(f"radius must be >= 3, got {radius}")
+        self.radius = int(radius)
+        self._win: deque = deque(maxlen=self.radius)
+
+    @property
+    def budget_s(self) -> float | None:
+        return 2.0e-2
+
+    @property
+    def memory_class(self) -> str:
+        return "O(window)"
+
+    def __call__(self, x: Any) -> Signal | None:
+        v = self._value(x)
+        if v is None:
+            return None
+        try:
+            if len(self._win) < 5:
+                return None
+            _, _, p, t = self.tool(np.append(np.asarray(self._win, dtype=float), v), radius=self.radius)
+            score, thr = float(p[-1]), float(np.ravel(t)[-1])
+        except _ERRORS:
+            return None
+        finally:
+            self._win.append(v)
+        if np.isnan(score):
+            return None
+        return _opinion(score, score > thr)
+
+
 class LimitsOpinion(_Opinion):
     """Opinion of a limit guard: a callable that is True when a limit is violated.
 
@@ -272,48 +331,6 @@ class LimitsOpinion(_Opinion):
         except _ERRORS:
             return None
         return _opinion(float(violated), violated)
-
-
-class ArbiterOpinion(_Opinion):
-    """Opinion of a ``StreamingArbiter``, one opinion among the others.
-
-    The arbiter decides the label of a sample only after some later
-    samples, so this opinion is about samples decided at this step, not
-    about this one. ``score`` is the number of samples decided at this
-    step as ``spike`` or ``regime``, ``flag`` is 1 if there is one, and
-    the extra channel ``delay`` is the largest number of samples that
-    were waited for. The budget, 11 ms, is about ten times the 99th
-    percentile of an ``update`` (1.1 ms) measured on this host on 3,000
-    samples; the budget of ``BandGuard``, 0.02 ms, is set the same way.
-    """
-
-    def __init__(self, arbiter: Any, feature: str | None = None) -> None:
-        super().__init__(arbiter, feature)
-        self._n = 0
-
-    @property
-    def budget_s(self) -> float | None:
-        return 1.1e-2
-
-    @property
-    def memory_class(self) -> str:
-        return "O(window)"
-
-    def __call__(self, x: Any) -> Signal | None:
-        v = self._value(x)
-        if v is None:
-            return None
-        try:
-            decided = self.tool.update(v)
-        except _ERRORS:
-            return None
-        now = self._n
-        self._n += 1
-        bad = [i for i, lab, _ in decided if lab in ("spike", "regime")]
-        delay = max((now - i for i, _, _ in decided), default=0)
-        return Signal(
-            [float(len(bad)), 1.0 if bad else 0.0, float(delay)],
-            names=["score", "flag", "delay"], units=["score", "", "samples"])
 
 
 class RoleOpinion(_Opinion):

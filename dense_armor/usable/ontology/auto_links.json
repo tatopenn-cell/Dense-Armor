@@ -146,15 +146,6 @@
   ],
   [
    "graph",
-   "ArbiterOpinion",
-   0.25,
-   {
-    "source": "catalog domain of the class",
-    "license": "Dense-Armor"
-   }
-  ],
-  [
-   "graph",
    "ArcObject",
    0.25,
    {
@@ -2269,17 +2260,8 @@
    }
   ],
   [
-   "protect",
-   "Orca",
-   0.25,
-   {
-    "source": "catalog domain of the class",
-    "license": "Dense-Armor"
-   }
-  ],
-  [
    "graph",
-   "OrcaGraph",
+   "Orca",
    0.25,
    {
     "source": "catalog domain of the class",
@@ -2460,6 +2442,15 @@
   [
    "graph",
    "PredicateType",
+   0.25,
+   {
+    "source": "catalog domain of the class",
+    "license": "Dense-Armor"
+   }
+  ],
+  [
+   "graph",
+   "PressureOpinion",
    0.25,
    {
     "source": "catalog domain of the class",
