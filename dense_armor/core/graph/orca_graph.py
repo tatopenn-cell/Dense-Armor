@@ -32,6 +32,7 @@ from dense_armor.core.graph.opinion import (
 from dense_armor.core.graph.provenance import Provenance
 from dense_armor.core.graph.dag import ExecutionDAG
 from dense_armor.core.online.anomaly.filters import HampelScorer
+from dense_armor.core.online.anomaly.mahalanobis import OnlineRobustMahalanobis
 from dense_armor.core.online.drift.bocpd import BayesianOnlineChangepoint
 from dense_armor.roles import Signal
 
@@ -69,6 +70,14 @@ class OrcaGraph:
         advice: an :class:`~dense_armor.core.graph.advice.AdviceNode` after
             the decision, or ``None``. The answer then has its channels
             ``advice``, ``advice_value`` and ``advice_reason`` too.
+        features: the names of the channels of a sample of several channels.
+            The anomaly opinion is then ``OnlineRobustMahalanobis`` (or
+            ``anomaly``, a detector of dicts) on these channels, with a warm-up
+            of its ``n_init`` samples; the drift detector watches the score of
+            the anomaly opinion, and the rule of the decision looks at that
+            score. The answer has no corrected value (``proposed`` is ``nan``),
+            and the first ``n_init`` samples are ``unknown``. Not with
+            ``feature``.
 
     Example:
         >>> import numpy as np
@@ -93,23 +102,44 @@ class OrcaGraph:
         provenance: bool = False,
         start_on: tuple[str, ...] = ("drift",),
         advice: Any = None,
+        features: Any = None,
     ) -> None:
-        nodes: dict[str, Any] = {
-            "raw": _Identity(),
-            "anomaly": AnomalyOpinion(
-                anomaly if anomaly is not None else HampelScorer(radius=10), feature=feature),
-            "drift": DriftOpinion(
-                drift if drift is not None else BayesianOnlineChangepoint(
-                    lam=252.0, max_run_length=252, prior_samples=20), feature=feature),
-        }
+        if features is not None and feature is not None:
+            raise ValueError("give feature or features, not both")
+        multi = features is not None
+        if multi:
+            det = anomaly if anomaly is not None else OnlineRobustMahalanobis()
+            nodes: dict[str, Any] = {
+                "raw": _Identity(),
+                "anomaly": AnomalyOpinion(
+                    det, features=features, warmup=int(getattr(det, "n_init", 0))),
+                "drift": DriftOpinion(
+                    drift if drift is not None else BayesianOnlineChangepoint(
+                        lam=252.0, max_run_length=252, prior_samples=20), feature="score"),
+            }
+        else:
+            nodes = {
+                "raw": _Identity(),
+                "anomaly": AnomalyOpinion(
+                    anomaly if anomaly is not None else HampelScorer(radius=10),
+                    feature=feature),
+                "drift": DriftOpinion(
+                    drift if drift is not None else BayesianOnlineChangepoint(
+                        lam=252.0, max_run_length=252, prior_samples=20), feature=feature),
+            }
         if limits is not None:
             nodes["limits"] = LimitsOpinion(limits, feature=feature)
         if arbiter is not None:
             nodes["arbiter"] = ArbiterOpinion(arbiter, feature=feature)
-        self.decision = DecisionNode(rule=rule, feature=feature, start_on=start_on)
+        self.decision = DecisionNode(
+            rule=rule, feature=feature, start_on=start_on,
+            series="anomaly" if multi else None)
         nodes["decision"] = self.decision
         self.advice = advice
         edges = [("raw", n) for n in nodes if n not in ("raw", "decision")]
+        if multi:
+            edges.remove(("raw", "drift"))
+            edges.append(("anomaly", "drift"))
         edges += [(n, "decision") for n in nodes if n not in ("raw", "decision")]
         edges.append(("raw", "decision"))
         if advice is not None:

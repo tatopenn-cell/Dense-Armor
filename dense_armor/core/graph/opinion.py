@@ -89,6 +89,10 @@ class AnomalyOpinion(_Opinion):
             given to the detector as a dict, for a detector of several
             channels such as ``OnlineRobustMahalanobis``. A sample with a
             missing or non-finite channel gives ``None``.
+        warmup: the first ``warmup`` samples only teach the detector and the
+            answer is ``None``: a detector such as ``OnlineRobustMahalanobis``
+            scores 0.0 until it has seen ``n_init`` samples, and that 0.0 is
+            not an opinion. Default 0.
 
     Example:
         >>> from dense_armor.core.online.anomaly.filters import HampelScorer
@@ -101,9 +105,13 @@ class AnomalyOpinion(_Opinion):
 
     def __init__(
         self, detector: Any, threshold: float | None = None, feature: str | None = None,
-        features: Any = None,
+        features: Any = None, warmup: int = 0,
     ) -> None:
         super().__init__(detector, feature, features)
+        if warmup < 0:
+            raise ValueError(f"warmup must be >= 0, got {warmup}")
+        self.warmup = int(warmup)
+        self._seen = 0
         self.threshold = _detector_threshold(detector, threshold, 3.0, 1e-9)
 
     def __call__(self, x: Any) -> Signal | None:
@@ -119,7 +127,8 @@ class AnomalyOpinion(_Opinion):
             self.tool.learn_one(payload)
         except _ERRORS:
             return None
-        if np.isnan(score):
+        self._seen += 1
+        if self._seen <= self.warmup or np.isnan(score):
             return None
         return _opinion(score, score > self.threshold)
 
