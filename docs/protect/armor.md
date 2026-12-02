@@ -94,7 +94,10 @@ A model that goes from tensor to tensor is not armed with `arm`. It goes to `orc
 
 ## API reference
 
-::: dense_armor.armor
+::: dense_armor.armor.Armor
+    options:
+      members:
+        - arm
 
 ---
 
