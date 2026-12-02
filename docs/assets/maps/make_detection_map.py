@@ -1,4 +1,4 @@
-"""The interactive map of the Detection section: anomaly detection, drift detection and protection, with every page.
+"""The interactive map of the Detection section: anomaly detection and drift detection, with every page.
 
 Draws docs/assets/maps/detection.svg as a clickable SVG with three columns, in the drawing of the map of online
 learning (make_online_map.py), whose helpers it uses:
@@ -24,7 +24,6 @@ OUT = HERE / "detection.svg"
 AREAS = (
     ("anomaly", "Anomaly detection", CYAN),
     ("drift", "Drift detection", PINK),
-    ("protect", "Arm", ORANGE),
 )
 
 

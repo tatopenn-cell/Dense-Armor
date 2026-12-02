@@ -1,5 +1,7 @@
 # Arm
 
+Orca puts everything of the library to work at once: the graphs, the primitives, finance, robots, a stream and a whole series. That is why this section is a tab of its own and not a part of detection: the other tabs are the pieces, and this one uses them.
+
 ## The map of Arm
 
 Click a page to open it, or the job on the left (or the button at the top) to go back to the [map of the library](../index.md#the-library-folder-by-folder).
