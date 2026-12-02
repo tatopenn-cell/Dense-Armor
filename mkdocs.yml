@@ -195,7 +195,7 @@ nav:
       - Robot: protect/orca_robot.md
       - Advice: protect/advice.md
       - Adaptive engine (online): protect/engine.md
-      - Armor (offline): protect/armor.md
+      - Armor: protect/armor.md
   - Detection:
       - detection/index.md
       - Anomaly detection:

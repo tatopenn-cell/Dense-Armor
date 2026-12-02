@@ -81,20 +81,9 @@ A model that goes from tensor to tensor is not armed with `arm`. It goes to `orc
 
 ## Details
 
-### A wrong print, with and without Orca
+### A wrong print
 
-`python -m pipelines.finance.armor_orca`. A close of the S&P 500 fixture is multiplied by 1.10 at 29 positions, one at a time; in the returns it becomes two large moves of opposite sign on consecutive days. "Found" is a sample within one day of the error that the tool replaces (the older `analizza` call of `Armor`) or labels `spike` (Orca armed with a `HampelScorer` of window 10). "Other samples" are the samples that the tool changes in the rest of the same series, which has 1,253.
-
-| | Found | Other samples changed, median | Samples changed on the series without an error |
-|---|---|---|---|
-| `analizza` alone | 29 / 29 | 123 | 125 |
-| Orca armed | 29 / 29 | 45 | 45 |
-
-Both find the wrong print every time. `analizza` changes 125 samples of the clean series, about 10 %, because its trigger also takes ordinary samples for static ones. Orca labels 45 as `spike` on the clean series, about 3.6 %: fewer, but not none, and each is a proposal that you may refuse.
-
-### The older call
-
-`Armor(livello_ia=0.0).analizza(x)` still returns a cleaned copy of one series, the flags of the trigger and the list of the replaced positions. It is kept so that the code that already uses it goes on working; arming is the way to use `Armor`.
+`python -m pipelines.finance.armor_orca`. A close of the S&P 500 fixture is multiplied by 1.10 at 29 positions, one at a time; in the returns it becomes two large moves of opposite sign on consecutive days. Orca armed with a `HampelScorer` of window 10 labels `spike` a sample within one day of the error in 29 cases out of 29. On the same series without an error it labels 45 samples out of 1,253 as `spike`, about 3.6 %: each one is a proposal that you may refuse.
 
 ### Limits
 

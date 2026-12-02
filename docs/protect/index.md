@@ -1,39 +1,14 @@
 # Arm
 
-Orca puts everything of the library to work at once: the graphs, the primitives, finance, robots, a stream and a whole series. That is why this section is a tab of its own and not a part of detection: the other tabs are the pieces, and this one uses them.
+The algorithms of the library each say something about a sample: a detector says that it is far from the others, a drift detector that the level has moved, a guard that a limit is crossed, a classifier how surprised it is. Arming is putting them to work together. `Armor` takes an algorithm and hands it to `Orca`, which reads the opinions of all of them, gives one label to each sample and proposes what to do about it, and never changes your data.
+
+That is why this section is a tab of its own and not a part of detection: the other tabs are the algorithms, and this one is where they are put together. Start from [Armor](armor.md) to arm one, and from [Orca](orca.md) to see what comes out.
 
 ## The map of Arm
 
 Click a page to open it, or the job on the left (or the button at the top) to go back to the [map of the library](../index.md#the-library-folder-by-folder).
 
 <object type="image/svg+xml" data="../assets/maps/protect.svg" style="width:100%"></object>
-
-When a reading looks wrong, what should you do with it? This section explains the cases (a single glitch, a real change, a slow drift) and which tool handles each.
-
-Once a sample looks wrong, what do you do with it?
-
-There are three honest answers, and they are not the same:
-
-- It is a **spike** — an isolated impulse, one sample that got corrupted. Replace it
-  with the local baseline and move on.
-- It is a **regime change** — the signal has genuinely moved to a new level. Pass it
-  through, unchanged. The robot is doing something different now.
-- It is a **slow drift** — neither a spike nor a level change, but a sustained movement
-  of the average. The CUSUM on [Drift detection](../drift/index.md) is the right tool.
-
-An anomaly detector cannot tell these apart. From a single sample's point of view, a
-spike and the first sample of a regime change look identical: both are far from the
-recent window. Only the *run* of deviating samples, and what happens after the run,
-distinguishes them.
-
-## The signal
-
-Same 100 Hz joint velocity throughout the batch: a collision spike at 15 s and a slow
-gear drift from 20 s.
-
-![Joint velocity: nominal, spike at 15 s, drift from 20 s](../assets/running_example/signal.png)
-
-The spike is one sample; the drift is a run. Orca decides which is which.
 
 ## Pages
 
@@ -42,4 +17,4 @@ The spike is one sample; the drift is a run. Orca decides which is which.
 - **[Orca on a robot](orca_robot.md)** — a joint velocity with a collision and a step, several channels, a safe command, a model that adapts.
 - **[AdviceNode](advice.md)** — what to do about a verdict: replace a spike, tell a model to adapt on a regime, reject an order or command a safe velocity on a limit; it proposes and never applies.
 - **[Adaptive engine](engine.md)** — follows a signal that drifts slowly, keeps updating what it considers normal and pulls the signal gently toward it, so that a slow drift is not mistaken for a glitch.
-- **[Armor](armor.md)** — cleans one series of numbers: it finds the readings that are obviously broken and replaces them with sensible values.
+- **[Armor](armor.md)** — arms an algorithm: a detector, a classifier, a regressor or a limit goes into Orca, which reads it with the others.
