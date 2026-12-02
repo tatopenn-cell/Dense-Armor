@@ -15,12 +15,11 @@ on:
 jobs:
   pytest:
     name: pytest (Python ${{ matrix.python-version }}, ${{ matrix.os }})
-    if: ${{ matrix.os != 'macos-latest' || github.event_name == 'workflow_dispatch' }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["ubuntu-latest","windows-latest","macos-latest"]' || '["ubuntu-latest","windows-latest"]') }}
         python-version: ["3.10", "3.11", "3.12"]
 
     steps:
