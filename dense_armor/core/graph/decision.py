@@ -110,6 +110,12 @@ class DecisionNode:
         start_on: the opinions whose flag starts an episode, a subset of
             ``("drift", "anomaly")``; default ``("drift",)``. The other
             opinions are still in the output.
+        series: the name of an opinion whose ``score`` is the series that the
+            rule looks at, in place of the raw value: for a sample of several
+            channels, the score of a multichannel detector. Default ``None``,
+            the raw value of ``feature``. With a series there is no corrected
+            value, ``proposed`` is ``nan``, and a sample for which that opinion
+            did not answer is ``unknown``.
 
     The output ``Signal`` has the channels ``raw``, ``label`` (an index
     in :data:`LABELS`, read it with :func:`label_of`), ``proposed`` (the
@@ -148,10 +154,12 @@ class DecisionNode:
         anomaly: str = "anomaly",
         drift: str = "drift",
         start_on: tuple[str, ...] = ("drift",),
+        series: str | None = None,
     ) -> None:
         if not start_on or not set(start_on) <= {"drift", "anomaly"}:
             raise ValueError(f"start_on must be a non-empty subset of drift, anomaly: {start_on}")
         self.start_on = tuple(start_on)
+        self.series = series
         self.rule = rule if rule is not None else MedianZRule()
         self.feature = feature
         self.raw, self.limits, self.anomaly, self.drift = raw, limits, anomaly, drift
@@ -178,9 +186,16 @@ class DecisionNode:
         flags = {n: self._flag(s) for n, s in ops.items()}
         index = self._n
         label, proposed, since = "unknown", float("nan"), 0
-        if v is not None:
+        if self.series is None:
+            seen = v
+        else:
+            sig = inputs.get(self.series)
+            seen = None if sig is None else _feature_value(sig, "score")
+        if seen is not None:
             self._n += 1
-            label, proposed, since = self._step(v, index, flags)
+            label, proposed, since = self._step(seen, index, flags)
+            if self.series is not None:
+                proposed = float("nan")
         provisional = 1.0 if label == "deviating" else 0.0
         names = ["raw", "label", "proposed", "provisional", "since"]
         vals = [float("nan") if v is None else v, float(LABELS.index(label)),

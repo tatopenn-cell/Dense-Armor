@@ -47,6 +47,7 @@ Online (they keep a state and learn the stream):
 - **[Orca](orca.md)** — protects a whole model: it cleans the input before the model sees it, runs the model, and
   checks that the model's answer is not broken either.
 - **[OrcaGraph](orca_graph.md)** — one label for each sample of a robot joint (clean, limit, deviating, spike, regime), from the opinions of several tools; the raw value stays untouched.
+- **[AdviceNode](advice.md)** — what to do about a verdict of OrcaGraph: replace a spike, tell a model to adapt on a regime, reject an order or command a safe velocity on a limit; it proposes and never applies.
 - **[Adaptive engine](engine.md)** — follows a signal that drifts slowly, keeps updating what it considers normal
   and pulls the signal gently toward it, so that a slow drift is not mistaken for a glitch.
 
