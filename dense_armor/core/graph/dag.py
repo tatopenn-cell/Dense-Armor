@@ -28,13 +28,22 @@ class ExecutionDAG:
         ValueError: on an unknown node in an edge, or a cycle.
 
     Choices stated explicitly:
-        Each node has at most one predecessor (a tree, not a general
-        DAG): the execution is a linear pass over the topological
-        order, and a node with two predecessors is refused at run
-        time. This is a design choice of this module: a general dataflow graph
-        with joins (Naiad-style differential dataflow) is a different
-        design, out of scope here. The provenance is recorded in the
-        same pass, so the log order is the topological order.
+        A node has at most one predecessor, unless it declares itself a
+        join with the attribute ``fan_in = True``. The execution is a
+        linear pass over the topological order, and a node that is not a
+        join and has two predecessors is refused at run time. A join is
+        called with ``est(inputs)``, where ``inputs`` is a dict
+        ``{predecessor: Signal | None}`` in the order the edges were
+        declared, and returns a ``Signal`` or ``None``. A ``None`` from a
+        predecessor reaches the join as ``None`` in the dict; the join is
+        skipped (its output is ``None``) only if all its predecessors are
+        ``None``. All the inputs of one run belong to the same sample: a
+        join does not align signals that arrive at different times. This is
+        a design choice of this module: a general dataflow graph with
+        differential dataflow (Naiad-style) is a different design, out of
+        scope here. The provenance is recorded in the same pass, so the
+        log order is the topological order, and a join records all its
+        predecessors in ``parent_nodes``.
     """
 
     def __init__(
@@ -96,7 +105,9 @@ class ExecutionDAG:
         Every node receives the signal of its single predecessor and
         produces one output. A node with no predecessor uses
         ``signals[name]``. A node with more than one predecessor is
-        refused at run time. If the predecessor is a ``GateNode`` that
+        refused at run time unless it is a join (``fan_in = True``),
+        which receives a dict ``{predecessor: Signal | None}``. If the
+        predecessor is a ``GateNode`` that
         returned ``None``, the node is skipped (``out[name] = None``).
 
         ``labels`` maps a node name to the true label of this sample. A
@@ -107,13 +118,30 @@ class ExecutionDAG:
         order = self.topological_order()
         for name in order:
             n_pred = self._g.in_degree(name)
-            if n_pred > 1:
+            if n_pred > 1 and not getattr(self._nodes[name], "fan_in", False):
                 raise ValueError(
                     f"node {name} has {n_pred} predecessors, expected at most 1"
                 )
         out: dict[str, Signal | None] = {}
         for name in order:
-            preds = list(self._g.predecessors(name))
+            preds = [src for src, dst in self._edges if dst == name]
+            est = self._nodes[name]
+            if preds and getattr(est, "fan_in", False):
+                x = {p: out.get(p) for p in preds}
+                if all(v is None for v in x.values()):
+                    out[name] = None
+                    continue
+                out[name] = est(x)
+                self._provenance.record(
+                    t=self._t,
+                    node=name,
+                    method="run",
+                    signal_in=x,
+                    output=out[name],
+                    parents=preds,
+                )
+                self._t += self._t_step
+                continue
             if not preds:
                 if name not in signals:
                     raise ValueError(f"no signal for source {name}")
@@ -127,7 +155,6 @@ class ExecutionDAG:
                 if x is None:
                     out[name] = None
                     continue
-            est = self._nodes[name]
             out[name] = self._apply(name, est, x, labels.get(name))
             self._provenance.record(
                 t=self._t,
@@ -142,6 +169,9 @@ class ExecutionDAG:
 
     @staticmethod
     def _apply(name: str, est: Any, x: Signal, y: Any = None) -> Signal | None:
+        # Opinion node: wraps one tool and answers with score and flag
+        if getattr(est, "opinion", False) and callable(est):
+            return est(x)
         # GateNode: scores, learns only the samples that pass
         if hasattr(est, "blocked") and callable(est):
             return est(x)

@@ -28,6 +28,10 @@ def _signal_hash(signal) -> str:
         return "none"
     if hasattr(signal, "names"):
         vals = [float(signal[n]) for n in signal.names]
+    elif isinstance(signal, dict) and any(
+        v is None or hasattr(v, "names") for v in signal.values()
+    ):
+        vals = {str(k): _signal_hash(v) for k, v in signal.items()}
     elif isinstance(signal, dict):
         vals = [float(v) for v in signal.values()]
     else:

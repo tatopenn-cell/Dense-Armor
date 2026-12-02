@@ -128,6 +128,24 @@
   ],
   [
    "graph",
+   "AnomalyOpinion",
+   0.25,
+   {
+    "source": "catalog domain of the class",
+    "license": "Dense-Armor"
+   }
+  ],
+  [
+   "graph",
+   "ArbiterOpinion",
+   0.25,
+   {
+    "source": "catalog domain of the class",
+    "license": "Dense-Armor"
+   }
+  ],
+  [
+   "graph",
    "ArcObject",
    0.25,
    {
@@ -273,6 +291,15 @@
   [
    "metrics",
    "BalancedAccuracy",
+   0.25,
+   {
+    "source": "catalog domain of the class",
+    "license": "Dense-Armor"
+   }
+  ],
+  [
+   "graph",
+   "BandGuard",
    0.25,
    {
     "source": "catalog domain of the class",
@@ -640,6 +667,15 @@
    }
   ],
   [
+   "graph",
+   "DecisionNode",
+   0.25,
+   {
+    "source": "catalog domain of the class",
+    "license": "Dense-Armor"
+   }
+  ],
+  [
    "ml",
    "DecisionTreeClassifier",
    0.25,
@@ -741,6 +777,15 @@
   [
    "learn",
    "DriftAwareResidualDynamicsLearner",
+   0.25,
+   {
+    "source": "catalog domain of the class",
+    "license": "Dense-Armor"
+   }
+  ],
+  [
+   "graph",
+   "DriftOpinion",
    0.25,
    {
     "source": "catalog domain of the class",
@@ -1522,15 +1567,6 @@
    }
   ],
   [
-   "bridges",
-   "MQTTBridge",
-   0.25,
-   {
-    "source": "catalog domain of the class",
-    "license": "Dense-Armor"
-   }
-  ],
-  [
    "neural",
    "LSTM",
    0.25,
@@ -1621,6 +1657,15 @@
    }
   ],
   [
+   "graph",
+   "LimitsOpinion",
+   0.25,
+   {
+    "source": "catalog domain of the class",
+    "license": "Dense-Armor"
+   }
+  ],
+  [
    "bandit",
    "LinUCBDisjoint",
    0.25,
@@ -1677,6 +1722,15 @@
   [
    "ml",
    "MLBase",
+   0.25,
+   {
+    "source": "catalog domain of the class",
+    "license": "Dense-Armor"
+   }
+  ],
+  [
+   "bridges",
+   "MQTTBridge",
    0.25,
    {
     "source": "catalog domain of the class",
@@ -1749,6 +1803,15 @@
   [
    "metrics",
    "MeanSquaredError",
+   0.25,
+   {
+    "source": "catalog domain of the class",
+    "license": "Dense-Armor"
+   }
+  ],
+  [
+   "graph",
+   "MedianZRule",
    0.25,
    {
     "source": "catalog domain of the class",
@@ -1882,15 +1945,6 @@
    }
   ],
   [
-   "anomaly",
-   "MultistreamDD",
-   0.25,
-   {
-    "source": "catalog domain of the class",
-    "license": "Dense-Armor"
-   }
-  ],
-  [
    "neural",
    "MultiHeadCrossAttention",
    0.25,
@@ -1938,6 +1992,15 @@
   [
    "ml",
    "MultinomialNB",
+   0.25,
+   {
+    "source": "catalog domain of the class",
+    "license": "Dense-Armor"
+   }
+  ],
+  [
+   "anomaly",
+   "MultistreamDD",
    0.25,
    {
     "source": "catalog domain of the class",
@@ -3070,24 +3133,6 @@
    }
   ],
   [
-   "anomaly",
-   "streamDD",
-   0.25,
-   {
-    "source": "catalog domain of the class",
-    "license": "Dense-Armor"
-   }
-  ],
-  [
-   "anomaly",
-   "streamDS",
-   0.25,
-   {
-    "source": "catalog domain of the class",
-    "license": "Dense-Armor"
-   }
-  ],
-  [
    "stats",
    "StudentT",
    0.25,
@@ -3891,6 +3936,24 @@
   [
    "audio",
    "stft",
+   0.25,
+   {
+    "source": "catalog domain of the class",
+    "license": "Dense-Armor"
+   }
+  ],
+  [
+   "anomaly",
+   "streamDD",
+   0.25,
+   {
+    "source": "catalog domain of the class",
+    "license": "Dense-Armor"
+   }
+  ],
+  [
+   "anomaly",
+   "streamDS",
    0.25,
    {
     "source": "catalog domain of the class",
