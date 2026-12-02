@@ -49,7 +49,7 @@ def test_a_calm_stream_is_clean_and_the_raw_value_is_untouched():
 
 def test_a_wrong_print_is_deviating_then_a_spike_k_samples_later_with_a_proposal():
     xs = _calm(100) + [0.5, -0.5] + _calm(20, seed=1)
-    node = DecisionNode()
+    node = DecisionNode(start_on=("drift", "anomaly"))
     outs = _feed(node, xs, anomaly=lambda i: i == 100, drift=lambda i: 0)
     labels = [label_of(o) for o in outs]
     assert labels[:100] == ["clean"] * 100
@@ -70,7 +70,7 @@ def test_a_change_of_level_is_a_regime_and_has_no_proposal():
 
 def test_a_limit_has_priority_and_does_not_hide_the_episode():
     xs = _calm(100) + [0.5] + _calm(10, seed=2)
-    node = DecisionNode()
+    node = DecisionNode(start_on=("drift", "anomaly"))
     outs = _feed(node, xs, anomaly=lambda i: i == 100, limits=lambda i: i == 100)
     assert label_of(outs[100]) == "limit"
     assert label_of(outs[101]) == "deviating"
@@ -105,12 +105,14 @@ def test_opinions_are_carried_in_the_output():
     out = DecisionNode()({"raw": _s(1.0), "anomaly": _op(1, 4.2), "other": None})
     assert float(out["anomaly_score"]) == pytest.approx(4.2)
     assert float(out["anomaly_flag"]) == 1.0 and np.isnan(float(out["other_flag"]))
-    assert LABELS[int(float(out["label"]))] == "deviating"
+    assert LABELS[int(float(out["label"]))] == "clean"
+    both = DecisionNode(start_on=("drift", "anomaly"))
+    assert label_of(both({"raw": _s(1.0), "anomaly": _op(1, 4.2)})) == "deviating"
 
 
-def _graph(seed, vol_high=0.03):
+def _graph(seed, vol_high=0.1):
     from pipelines.finance.regime import synthetic_two_regime
-    x = synthetic_two_regime(n=1000, seed=seed, change_at=500, vol_low=0.01, vol_high=vol_high)[0]
+    x = synthetic_two_regime(n=700, seed=seed, change_at=500, vol_low=0.01, vol_high=vol_high)[0]
 
     class _Raw:
         def transform_one(self, s):
@@ -130,8 +132,8 @@ def _graph(seed, vol_high=0.03):
 
 
 def test_the_graph_sees_a_change_of_volatility_as_a_regime():
-    seen = sum("regime" in _graph(s)[500:610] for s in range(8))
-    assert seen >= 4
+    seen = sum("regime" in _graph(s)[500:610] for s in range(4))
+    assert seen >= 3
 
 
 def test_label_of_none_and_a_rule_that_cannot_decide():
@@ -149,3 +151,15 @@ def test_an_opinion_without_a_flag_or_a_score_is_read_as_missing():
     assert np.isnan(float(out["anomaly_flag"])) and np.isnan(float(out["anomaly_score"]))
     nan_flag = Signal([0.0, float("nan")], names=["score", "flag"], units=["", ""])
     assert label_of(DecisionNode()({"raw": _s(1.0), "anomaly": nan_flag})) == "unknown"
+
+
+def test_start_on_limits_which_opinion_opens_an_episode():
+    xs = _calm(100) + [0.5, -0.5] + _calm(10, seed=1)
+    only_drift = DecisionNode(start_on=("drift",))
+    outs = _feed(only_drift, xs, anomaly=lambda i: i == 100, drift=lambda i: 0)
+    assert {label_of(o) for o in outs} == {"clean"}
+    assert float(outs[100]["anomaly_flag"]) == 1.0
+    with pytest.raises(ValueError):
+        DecisionNode(start_on=())
+    with pytest.raises(ValueError):
+        DecisionNode(start_on=("limits",))

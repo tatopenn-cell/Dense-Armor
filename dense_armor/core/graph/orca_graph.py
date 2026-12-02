@@ -63,6 +63,9 @@ class OrcaGraph:
         rule: the decision rule; default :class:`MedianZRule`.
         feature: the channel of the sample to read; default the smallest key.
         provenance: keep the log of what each node did. Default ``False``.
+        start_on: the opinions whose flag starts an episode; default
+            ``("drift",)``: the anomaly opinion is an instant opinion in
+            the answer only. ``("drift", "anomaly")`` lets it start one.
 
     Example:
         >>> import numpy as np
@@ -85,6 +88,7 @@ class OrcaGraph:
         rule: MedianZRule | None = None,
         feature: str | None = None,
         provenance: bool = False,
+        start_on: tuple[str, ...] = ("drift",),
     ) -> None:
         nodes: dict[str, Any] = {
             "raw": _Identity(),
@@ -98,7 +102,7 @@ class OrcaGraph:
             nodes["limits"] = LimitsOpinion(limits, feature=feature)
         if arbiter is not None:
             nodes["arbiter"] = ArbiterOpinion(arbiter, feature=feature)
-        self.decision = DecisionNode(rule=rule, feature=feature)
+        self.decision = DecisionNode(rule=rule, feature=feature, start_on=start_on)
         nodes["decision"] = self.decision
         edges = [("raw", n) for n in nodes if n not in ("raw", "decision")]
         edges += [(n, "decision") for n in nodes if n not in ("raw", "decision")]

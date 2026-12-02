@@ -60,9 +60,9 @@ def new_drift() -> BayesianOnlineChangepoint:
         lam=252.0, max_run_length=252, mass_window=10, detection_threshold=0.5, prior_samples=20)
 
 
-def graph_episodes(x) -> list[tuple[int, str]]:
+def graph_episodes(x, start_on=("drift",)) -> list[tuple[int, str]]:
     """The ``(start, verdict)`` episodes OrcaGraph closes on the series ``x``."""
-    g = OrcaGraph()
+    g = OrcaGraph(start_on=start_on)
     for v in x:
         g.update(float(v))
     return list(g.episodes)

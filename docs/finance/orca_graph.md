@@ -60,14 +60,14 @@ x, change = synthetic_two_regime(n=1000, seed=1, change_at=500)
 g = OrcaGraph()
 for v in x[:520]:
     g.update(float(v))
-print(g.episodes[-3:])
+print(g.episodes)
 ```
 
 ```
-[(484, 'spike'), (497, 'regime'), (503, 'regime')]
+[(501, 'regime')]
 ```
 
-The stream has 500 returns at volatility 0.01 and then 500 at 0.03. Each pair is the start of an episode and its verdict. The episode that starts at 503, three samples after the change, ends as `regime`, eight samples after the change. The one at 497 is before the change: it is a false `regime` in the calm part, and section 5 counts how often this happens.
+The stream has 500 returns at volatility 0.01 and then 500 at 0.03. Each pair is the start of an episode and its verdict. The episode starts at 501, one sample after the change, and ends as `regime` five samples later. Not every stream is caught: section 5 counts how many are.
 
 ## 4. What is in the answer
 
@@ -84,32 +84,45 @@ print(out.names)
 
 ## 5. How well it does
 
-The tables come from `python -m pipelines.finance.orca_graph`, run from the repository, which takes about twenty-five minutes on a laptop. The tools alone are measured on the same series.
+The tables come from `python -m pipelines.finance.orca_graph`, run from the repository; the variant with the anomaly opinion as a second start was run on a cloud machine with four cores, in about five minutes. The tools alone are measured on the same series.
 
 **A wrong print on the S&P 500 fixture**, planted at 29 days, with three sizes. The graph columns are the verdict of the episode that begins within 15 days of the error and that the series without the error does not have. BOCPD is a new alarm in the same days. The arbiter is both days labelled `spike`; the arbiter with BOCPD inside is one of the two days labelled `regime`.
 
 | Error | Graph: spike | Graph: regime | Graph: no episode | BOCPD alone: alarm | Arbiter alone: spike | Arbiter with BOCPD: regime |
 |---|---|---|---|---|---|---|
-| +2 % | 14 | 1 | 14 | 0 | 5 | 0 |
-| +5 % | 20 | 6 | 3 | 19 | 24 | 19 |
-| +10 % | 21 | 7 | 1 | 28 | 29 | 28 |
+| +2 % | 0 | 0 | 29 | 0 | 5 | 0 |
+| +5 % | 16 | 3 | 10 | 19 | 24 | 19 |
+| +10 % | 22 | 6 | 1 | 28 | 29 | 28 |
 
 **A change of volatility from 0.01 to 0.03 at sample 500**, 50 streams of 1,000 returns.
 
 | | Seen within 100 samples | Median delay | False changes in the calm part, per stream |
 |---|---|---|---|
-| Graph, verdict `regime` | 43 / 50 | 7 | 0.48 |
+| Graph, verdict `regime` | 36 / 50 | 7 | 0.00 |
 | BOCPD alone | 47 / 50 | 2 | 0.04 |
 | Arbiter alone | 0 / 50 | none | 0.00 |
 
-The graph also opens 8.04 episodes per stream in the calm part that it closes as `spike`: the outlier scorer flags about one return in 60 in those 480 returns, and each flag starts an episode.
+The graph opens 0.04 episodes per stream in the calm part, all closed as `spike`. On the series of the fixture without an error it opens 3 episodes, all `regime`, at the days 29, 703 and 870.
+
+**With the anomaly opinion as a second start** (`start_on=("drift", "anomaly")`), the outlier scorer opens an episode at every flag, and the tables change as follows.
+
+| | `start_on=("drift",)` | `start_on=("drift", "anomaly")` |
+|---|---|---|
+| Wrong print +2 %: no episode | 29 of 29 | 14 of 29 |
+| Wrong print +10 %: spike / regime / no episode | 22 / 6 / 1 | 21 / 7 / 1 |
+| Change of volatility seen | 36 / 50 | 43 / 50 |
+| False `regime` in the calm part, per stream | 0.00 | 0.48 |
+| `spike` episodes in the calm part, per stream | 0.04 | 8.04 |
+| Episodes on the series without an error | 3 | 28 |
+
+The default is the first column: a label of `spike` or `regime` is rare in calm data and it means something. The second column sees 7 more changes of volatility in 50 and labels the small wrong prints, but it opens about 8 episodes in every calm stream. In the first column the outlier scorer is still in the answer (`anomaly_flag`), so a wrong print of 2 % has no verdict but is not hidden.
 
 **Cost.** On 12,000 calm returns one call takes 4.1 ms median and 7.0 ms for the 99th percentile. The run length distribution of the drift detector keeps 253 entries, so the memory does not grow. The raw value out equals the raw value in in every call.
 
 What the numbers say, without rounding in its favour:
 
-- Against BOCPD alone, the graph is much better on wrong prints, 7 `regime` against 28 alarms at +10 %. It is later (7 samples against 2) and it raises more false regimes in calm data (0.48 per stream against 0.04).
-- Against the arbiter alone, the graph sees a change of volatility, 43 streams against none. On wrong prints it is not better: 21 `spike` against 29 for the arbiter, and it adds the 8 `spike` episodes per stream in calm data.
+- Against BOCPD alone, the graph is much better on wrong prints, 6 `regime` against 28 alarms at +10 %. It is later (7 samples against 2) and it sees fewer changes of volatility (36 streams against 47).
+- Against the arbiter alone, the graph sees a change of volatility, 36 streams against none. On wrong prints it is not better: 22 `spike` against 29 for the arbiter.
 - No tool is best on everything. The graph is the one that answers both questions with one object. It does not win on every measure over each tool alone, and the rule of the design, "better than both on at least one measure without worsening the others", does not hold in the strict sense.
 
 ## Details
@@ -121,8 +134,8 @@ What the numbers say, without rounding in its favour:
 
 ### Choices stated explicitly
 
-- The decision rule is not from a paper. After an alarm of the drift opinion or of the anomaly opinion, the graph waits `k = 5` samples. With `z = (x - median) / (1.4826 MAD)` computed on the 60 returns before the episode, it says `regime` if the median of `|z|` over the 5 samples after the first is above `c = 1.5`, and `spike` otherwise. The median, not the mean, so that the return that undoes a wrong print does not move it. `k`, `c` and the 60 are choices of this implementation, taken from measures on the drift alarm alone (a change of volatility seen in 37 of 50 streams, a wrong print of 10 % called a regime in 6 of 29 days); the rule is an object, `MedianZRule`, and can be replaced.
-- An episode starts at the first sample where the drift opinion or the anomaly opinion is 1 and no episode is open. The anomaly opinion as a second start is the choice that the first measure did not cover, and the tables above show its cost: 8 `spike` episodes per calm stream, and 43 changes seen with 0.48 false regimes per stream, against 37 and 0.00 when the episode starts on the drift alarm alone.
+- The decision rule is not from a paper. After an alarm of the drift opinion, the graph waits `k = 5` samples. With `z = (x - median) / (1.4826 MAD)` computed on the 60 returns before the episode, it says `regime` if the median of `|z|` over the 5 samples after the first is above `c = 1.5`, and `spike` otherwise. The median, not the mean, so that the return that undoes a wrong print does not move it. `k`, `c` and the 60 are choices of this implementation, taken from measures on the drift alarm alone (a change of volatility seen in 37 of 50 streams, a wrong print of 10 % called a regime in 6 of 29 days), which is the default start of an episode; the rule is an object, `MedianZRule`, and can be replaced.
+- An episode starts at the first sample where the drift opinion is 1 and no episode is open. The default was chosen on the comparison of section 5, in which the anomaly opinion as a second start costs 8 `spike` episodes and 0.48 false `regime` per calm stream. The option `start_on` of `OrcaGraph` and `DecisionNode` takes `("drift", "anomaly")` to restore it.
 - A `regime` is a new normal, not a state that lasts: after the verdict the labels go back to `clean` until a new episode starts. A decrease of volatility is not seen by any tool measured here.
 - The first 20 returns set the prior of the drift detector (`prior_samples = 20`), so the unit of the data does not matter. An episode with fewer than 20 returns before it gives `unknown`.
 - All the inputs of one call are one sample. The graph does not align signals that arrive at different times.
