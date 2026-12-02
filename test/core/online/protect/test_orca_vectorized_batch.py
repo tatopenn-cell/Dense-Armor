@@ -1,14 +1,14 @@
 # -*- coding: utf-8 -*-
 """Test di regressione per la vettorizzazione dello scudo entrata di Orca
-(_execute_4_phase_input_shield_batch): B righe indipendenti processate in
+(_execute_4_phase_input_guard_batch): B righe indipendenti processate in
 UNA chiamata (jax.vmap, calibrazione per-riga) invece di B dispatch JAX
 separati (era il collo di bottiglia di latenza documentato nell'esperimento
-APT29 + AI-shield, ~87% dispatch secondo lo stesso profiling che ha motivato
+APT29 + AI-guard, ~87% dispatch secondo lo stesso profiling che ha motivato
 la vettorizzazione di Armor in utility/hybrid_engine.py).
 
 Il rischio esplicito da coprire (non ipotetico): filter_batch_scenarios
 esistente condivide UNA calibrazione (calibrate_macro_context) su TUTTO il
-batch passato -- se _execute_4_phase_input_shield_batch chiamasse quella
+batch passato -- se _execute_4_phase_input_guard_batch chiamasse quella
 invece della nuova variante indipendente, righe con scala/rumore diversi si
 contaminerebbero a vicenda in modo silenzioso (nessun errore, solo numeri
 diversi dal path a loop). Questi test usano righe con scala ESPLICITAMENTE
@@ -30,9 +30,9 @@ def _batch_scale_diversa(seed: int, B: int, F: int):
     return x_clean, x_corrupted
 
 
-def test_execute_4_phase_input_shield_batch_combacia_col_loop_riga_per_riga():
+def test_execute_4_phase_input_guard_batch_combacia_col_loop_riga_per_riga():
     """Il claim centrale: la versione batch deve produrre esattamente lo
-    stesso output del vecchio path (chiamare _execute_4_phase_input_shield
+    stesso output del vecchio path (chiamare _execute_4_phase_input_guard
     una volta per riga), su scale/rumore diversi per riga."""
     B, F = 10, 12
     x_clean, x_corrupted = _batch_scale_diversa(seed=11, B=B, F=F)
@@ -41,24 +41,24 @@ def test_execute_4_phase_input_shield_batch_combacia_col_loop_riga_per_riga():
     out_loop = np.zeros((B, F))
     marg_loop = np.zeros((B, F))
     for b in range(B):
-        out_loop[b], marg_loop[b] = orca_loop._execute_4_phase_input_shield(x_clean[b], x_corrupted[b])
+        out_loop[b], marg_loop[b] = orca_loop._execute_4_phase_input_guard(x_clean[b], x_corrupted[b])
 
     orca_batch = Orca()
-    out_batch, marg_batch = orca_batch._execute_4_phase_input_shield_batch(x_clean, x_corrupted)
+    out_batch, marg_batch = orca_batch._execute_4_phase_input_guard_batch(x_clean, x_corrupted)
 
     np.testing.assert_allclose(out_batch, out_loop, rtol=1e-9, atol=1e-12)
     np.testing.assert_allclose(marg_batch, marg_loop, rtol=1e-9, atol=1e-12)
 
 
-def test_execute_4_phase_input_shield_batch_singola_riga_combacia():
+def test_execute_4_phase_input_guard_batch_singola_riga_combacia():
     """Caso limite B=1: il path batch deve ridursi esattamente al path
     originale a riga singola (nessuna regressione sul caso gia' testato
     altrove in test_orca.py/test_orca2.py)."""
     x_clean, x_corrupted = _batch_scale_diversa(seed=3, B=1, F=20)
 
     orca = Orca()
-    out_ref, marg_ref = orca._execute_4_phase_input_shield(x_clean[0], x_corrupted[0])
-    out_batch, marg_batch = orca._execute_4_phase_input_shield_batch(x_clean, x_corrupted)
+    out_ref, marg_ref = orca._execute_4_phase_input_guard(x_clean[0], x_corrupted[0])
+    out_batch, marg_batch = orca._execute_4_phase_input_guard_batch(x_clean, x_corrupted)
 
     np.testing.assert_allclose(out_batch[0], out_ref, rtol=1e-9, atol=1e-12)
     np.testing.assert_allclose(marg_batch[0], marg_ref, rtol=1e-9, atol=1e-12)
@@ -78,9 +78,9 @@ def test_calibrazione_indipendente_non_si_contamina_tra_righe():
     orca = Orca()
     x_clean = np.stack([riga_pulita, riga_con_shock])
     x_corrupted = np.stack([riga_pulita, riga_con_shock_corrotta])
-    out_batch, _ = orca._execute_4_phase_input_shield_batch(x_clean, x_corrupted)
+    out_batch, _ = orca._execute_4_phase_input_guard_batch(x_clean, x_corrupted)
 
-    out_riga_pulita_da_sola, _ = orca._execute_4_phase_input_shield(riga_pulita, riga_pulita)
+    out_riga_pulita_da_sola, _ = orca._execute_4_phase_input_guard(riga_pulita, riga_pulita)
 
     np.testing.assert_allclose(out_batch[0], out_riga_pulita_da_sola, rtol=1e-9, atol=1e-12)
 
@@ -97,7 +97,7 @@ def test_protect_and_forward_batch_multi_riga_indipendente_end_to_end():
     orca = Orca()
     out = orca.protect_and_forward(
         None, x_corrupted, x_reference=x_clean,
-        use_model_injection=False, use_output_shield=False,
+        use_model_injection=False, use_output_guard=False,
     )
 
     assert out.shape == (B, F)

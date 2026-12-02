@@ -95,7 +95,7 @@ The five levels, from the raw input to the decision:
 - **Feature extraction**: the numbers taken from the input. From an image, `FrameFeatures` gives the oriented gradients, the intensity moments, the optical flow; `PatchFeatures` gives one descriptor per patch. From text, `Tokenizer`, `TFIDF` and `FeatureHasher` give one vector per document.
 - **Representation**: the input compressed into fewer numbers. A projection keeps the distances between samples, a PCA keeps the directions of largest variance, a visual vocabulary keeps the distribution of local descriptors. The sliding DFT and the sliding-window skyline are two more structures over a window: `SDFT` gives the spectrum of the last N samples, `Skyline` gives the points that no other point of the window dominates.
 - **Models**: the online learners. A tree classifier, a FIMT-DD regression tree, a robust Mahalanobis detector, an isolation forest, a patch memory, an embedding classifier. Each one learns one sample at a time and exposes `predict_one`, `score_one` or `predict_proba_one` according to its role.
-- **Decision and protection**: the gate that reads a score and decides, and the shield that protects the model while it learns. The schema and the JSON call expose the same classes to an LLM as tools.
+- **Decision and protection**: the gate that reads a score and decides, and the guard that protects the model while it learns. The schema and the JSON call expose the same classes to an LLM as tools.
 
 ## APIs by level
 

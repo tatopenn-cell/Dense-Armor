@@ -1,6 +1,6 @@
 """
 core/online/protect/orca.py
-Universal AI Orchestrator Shield (ORCA) -- dynamic, selective,
+Universal AI Orchestrator (ORCA) -- dynamic, selective,
 context-aware orchestrator in 4 phases.
 """
 
@@ -38,7 +38,7 @@ class _Forward:
     _CHUNK_THRESHOLD_BASELINE = 1_000_000
     _CHUNK_THRESHOLD_BASELINE_TENSOR_DIM = 2048
     # Maximum multiple of the target scale (10^val_e) beyond which co_chunk
-    # is clipped, see _execute_4_phase_input_shield for the reason.
+    # is clipped, see _execute_4_phase_input_guard for the reason.
     _CO_CHUNK_CLIP_MULT = 20.0
 
     def __init__(
@@ -105,12 +105,12 @@ class _Forward:
         self._reference_memory_size = int(reference_memory_size)
         # JAX kernels precompiled only once (same principle as the fix
         # to the scan in AdaptiveSignalStabilizer.filter_data_stream): without
-        # this, the eager pipeline of _execute_4_phase_*_shield re-dispatches
+        # this, the eager pipeline of _execute_4_phase_*_guard re-dispatches
         # and recompiles every single JAX operation at every call.
-        self._compiled_input_shield_kernel = jax.jit(self._run_input_shield_kernel)
-        self._compiled_output_shield_kernel = jax.jit(self._run_output_shield_kernel)
+        self._compiled_input_guard_kernel = jax.jit(self._run_input_guard_kernel)
+        self._compiled_output_guard_kernel = jax.jit(self._run_output_guard_kernel)
         # error margin (like the Kalman covariance, but defined simply
-        # as |received_value - corrected_value|: the more the shield had to
+        # as |received_value - corrected_value|: the more the guard had to
         # move a value, the less the result at that point should be trusted)
         self.margine_ingresso = (
             None  # array, same shape as the input: uncertainty in INPUT SPACE
@@ -275,7 +275,7 @@ class _Forward:
         rif = self.stabilizer.filter_data_stream(v_pre_cleaned)
         return as_default_array(rif)
 
-    def _run_input_shield_kernel(
+    def _run_input_guard_kernel(
         self,
         f1: jnp.ndarray,
         c_chunk: jnp.ndarray,
@@ -283,7 +283,7 @@ class _Forward:
         initial_damping: jnp.ndarray,
         hard_clamp_mask: jnp.ndarray,
     ) -> jnp.ndarray:
-        """Only the final elementwise combination of the input shield
+        """Only the final elementwise combination of the input guard
         (jnp.where/pure arithmetic), precompiled only once. f1 and gate
         remain computed with separate EAGER calls (filter_batch_scenarios/
         the calibration and the internal numpy
@@ -306,11 +306,11 @@ class _Forward:
         candidate = f1 - (gt * diff)
         return jnp.where(jnp.isnan(candidate), c_chunk, candidate)
 
-    def _run_output_shield_kernel(
+    def _run_output_guard_kernel(
         self, ai_output_flat: jnp.ndarray, ref_flat: jnp.ndarray
     ) -> tuple:
-        """Pure JAX pipeline of the output shield, isolated to be
-        precompiled only once (see _compiled_output_shield_kernel)."""
+        """Pure JAX pipeline of the output guard, isolated to be
+        precompiled only once (see _compiled_output_guard_kernel)."""
         final_hardened_flat = apply_damping_blend(ai_output_flat, ref_flat)
         final_hardened_flat = jnp.where(
             jnp.isnan(final_hardened_flat), 0.0, final_hardened_flat
@@ -323,10 +323,10 @@ class _Forward:
         )
         return final_hardened_flat, margine
 
-    def _execute_4_phase_input_shield(
+    def _execute_4_phase_input_guard(
         self, cl_chunk_raw: np.ndarray, co_chunk_raw: np.ndarray
     ) -> tuple:
-        """The 4 phases of the input shield on an already prepared flat chunk; returns (decompressed, margin)."""
+        """The 4 phases of the input guard on an already prepared flat chunk; returns (decompressed, margin)."""
         v64_cl, v64_co = get_default_dtype().type(cl_chunk_raw), get_default_dtype().type(co_chunk_raw)
         # Safety barrier: noise intensity on the original RAW data,
         # before any log10 compression -- the compression
@@ -420,7 +420,7 @@ class _Forward:
         # even with zero noise), and the continuous variant did
         # worse than the constant on 6 scenarios out of 7 (RMSE).
         gate = jnp.full_like(co_chunk, 0.85)
-        fh = self._compiled_input_shield_kernel(
+        fh = self._compiled_input_guard_kernel(
             f1, c_chunk, gate, jnp.float32(self.initial_damping), hard_clamp_mask
         )
 
@@ -437,7 +437,7 @@ class _Forward:
         # Where the raw was not even known (NaN/Inf) there is no "how much I
         # moved it": the margin is the whole magnitude of the reconstruction itself
         # (maximum honest uncertainty, NEVER NaN -- otherwise the mean/max collapse
-        # to NaN exactly in the cases where the shield should be most useful).
+        # to NaN exactly in the cases where the guard should be most useful).
         raw_noto = np.isfinite(v64_co)
         margine_chunk = np.where(
             raw_noto, np.abs(v64_co - dec_chunk), np.abs(dec_chunk)
@@ -445,19 +445,19 @@ class _Forward:
         del c_chunk, co_chunk, fh, filtered_enc_np
         return dec_chunk, margine_chunk
 
-    def _execute_4_phase_input_shield_batch(
+    def _execute_4_phase_input_guard_batch(
         self, cl_batch_raw: np.ndarray, co_batch_raw: np.ndarray
     ) -> tuple:
-        """Vectorized version of _execute_4_phase_input_shield: cl_batch_raw/
+        """Vectorized version of _execute_4_phase_input_guard: cl_batch_raw/
         co_batch_raw have shape (B, F) -- B independent rows processed in
         ONE call instead of B separate calls (it was the documented latency
         bottleneck: ~87% JAX dispatch, not real computation, same
-        pattern already solved in utility/hybrid_engine.hybrid_shield for Armor).
+        pattern already solved in utility/hybrid_engine.hybrid_filter for Armor).
         Uses filter_batch_scenarios_independent (per-row calibration) instead
         of filter_batch_scenarios (calibration shared over the whole batch)
         -- otherwise rows with different scale/noise would contaminate each
         other, a silently different result from the loop version.
-        Verified bit by bit against _execute_4_phase_input_shield called
+        Verified bit by bit against _execute_4_phase_input_guard called
         row by row, see test_orca_vectorized_batch_matches_loop."""
         # np.float64(arr) on a single-element array collapses it into a
         # 0-d scalar instead of casting the dtype (hence the Deprecation
@@ -494,7 +494,7 @@ class _Forward:
         # even with zero noise), and the continuous variant did
         # worse than the constant on 6 scenarios out of 7 (RMSE).
         gate = jnp.full_like(co_chunk, 0.85)
-        fh = self._compiled_input_shield_kernel(
+        fh = self._compiled_input_guard_kernel(
             f1, c_chunk, gate, jnp.float32(self.initial_damping), hard_clamp_mask
         )
 
@@ -515,10 +515,10 @@ class _Forward:
         del c_chunk, co_chunk, fh, filtered_enc_np
         return dec_batch, margine_batch
 
-    def _execute_4_phase_output_shield(
+    def _execute_4_phase_output_guard(
         self, ai_output: jnp.ndarray, output_reference: jnp.ndarray
     ) -> tuple:
-        """The 4 phases of the output shield; returns (corrected_output, margin), same shape as ai_output."""
+        """The 4 phases of the output guard; returns (corrected_output, margin), same shape as ai_output."""
         orig_shape = ai_output.shape
         B = orig_shape[0]
         ai_output_flat, ref_flat = (
@@ -529,9 +529,9 @@ class _Forward:
             # incompatible reference: blind self-consistency instead of zeroing everything
             ref_flat = self.stabilizer.filter_batch_scenarios(ai_output_flat)
         # error margin in OUTPUT SPACE: how much the model's raw answer
-        # was corrected by the blending -- same logic as the input shield (never
+        # was corrected by the blending -- same logic as the input guard (never
         # NaN even if the model produces a non-finite output)
-        final_hardened_flat, margine_flat = self._compiled_output_shield_kernel(
+        final_hardened_flat, margine_flat = self._compiled_output_guard_kernel(
             ai_output_flat, ref_flat
         )
         x_final = final_hardened_flat.reshape(orig_shape)
@@ -545,18 +545,18 @@ class _Forward:
         ai_model_callable: Callable | None,
         x_corrupted: np.ndarray,
         x_reference: np.ndarray | None = None,
-        use_input_shield: bool = True,
+        use_input_guard: bool = True,
         use_model_injection: bool = True,
-        use_output_shield: bool = True,
+        use_output_guard: bool = True,
         use_arbiter: bool = False,
     ) -> np.ndarray:
-        """Runs the 4 phases (input shield -> model -> output shield) and returns the protected output.
+        """Runs the 4 phases (input guard -> model -> output guard) and returns the protected output.
 
-        use_arbiter — if True, after the standard input shield it routes each
+        use_arbiter — if True, after the standard input guard it routes each
         point to the right corrector (core/online/protect/arbiter.py): isolated
         impulse -> hard rejection, sustained regime change -> passes
         raw, no point anomaly -> the result already
-        produced by the standard shield remains (its soft damping, not a
+        produced by the standard guard remains (its soft damping, not a
         pass-through). Default False: behavior and results identical to
         before this option on all the existing tests. It populates
         etichette_arbitro/incertezza_arbitro; if x_reference is known,
@@ -588,7 +588,7 @@ class _Forward:
         slice_shape = orig_shape[1:]
         t_start = time.time()
 
-        if use_input_shield:
+        if use_input_guard:
             logger.info(
                 "Attivazione SCUDO ENTRATA (4 Fasi) su Ipervolume: %s", orig_shape
             )
@@ -616,12 +616,12 @@ class _Forward:
                 # Vectorized path: the B rows are processed in ONE
                 # call (jax.vmap below, independent calibration per
                 # row) instead of B separate JAX dispatches -- see
-                # _execute_4_phase_input_shield_batch and CHANGELOG for the
+                # _execute_4_phase_input_guard_batch and CHANGELOG for the
                 # measured gain. Each row is completely independent
                 # of the others at this stage (no state shared between
                 # rows here: _reference_bank/_corruption_type_memory are
                 # not touched in this block).
-                out_batch, marg_batch = self._execute_4_phase_input_shield_batch(
+                out_batch, marg_batch = self._execute_4_phase_input_guard_batch(
                     flat_cl_all, flat_co_all
                 )
                 purified_batch = out_batch.reshape(orig_shape)
@@ -638,7 +638,7 @@ class _Forward:
                     for start_idx in range(0, total_elements, c_size):
                         end_idx = min(start_idx + c_size, total_elements)
                         purified_chunk, margine_chunk = (
-                            self._execute_4_phase_input_shield(
+                            self._execute_4_phase_input_guard(
                                 flat_cl[start_idx:end_idx], flat_co[start_idx:end_idx]
                             )
                         )
@@ -699,7 +699,7 @@ class _Forward:
             )
             ai_output = x_for_model
 
-        if use_output_shield:
+        if use_output_guard:
             t_out = time.time()
             logger.info("Attivazione SCUDO USCITA (4 Fasi) su Spettro Terminale...")
             if use_model_injection and x_reference is not None:
@@ -714,7 +714,7 @@ class _Forward:
                 output_reference = self.stabilizer.filter_batch_scenarios(
                     ai_output.reshape(ai_output.shape[0], -1)
                 ).reshape(ai_output.shape)
-            x_final, margine_out = self._execute_4_phase_output_shield(
+            x_final, margine_out = self._execute_4_phase_output_guard(
                 ai_output, output_reference
             )
             self.margine_uscita = np.array(margine_out)

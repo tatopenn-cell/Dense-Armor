@@ -1,12 +1,12 @@
 """
-Versioni "all'osso" dei due meccanismi centrali dello shield (damping
+Versioni "all'osso" dei due meccanismi centrali dello guard (damping
 adattivo e gating ABCollatz), separate dal pacchetto pubblicato: solo
 numpy puro, un ciclo causale semplice, nessuna dipendenza da JAX/Orca/
 compressione. Pensate per essere confrontabili con algoritmi classici
 (mediana, Kalman...) sugli stessi tre criteri per cui quelli restano
 fondamentali: semplicita', costo di calcolo, interpretabilita'.
 
-Non toccano ne' sostituiscono lo shield vero (dense_armor/utility/engine.py,
+Non toccano ne' sostituiscono lo guard vero (dense_armor/utility/engine.py,
 dense_armor/core/infrastructure/misc/collatz.py, rimosso in v1.1.0) -- sono una distillazione a parte, per
 capire sperimentalmente (vedi test_algoritmi_essenziali.py) se e quanto
 ciascun meccanismo contribuisce da solo, e se combinarli aiuta o no.
@@ -95,6 +95,6 @@ def abcollatz_essenziale(
 
 def combinato_essenziale(serie: np.ndarray) -> np.ndarray:
     """Damping essenziale seguito da ABCollatz essenziale in sequenza --
-    stesso ordine (Stadio 1 -> Stadio 2) dello shield vero, coi due nuclei
+    stesso ordine (Stadio 1 -> Stadio 2) dello guard vero, coi due nuclei
     ridotti all'osso invece delle versioni JAX complete."""
     return abcollatz_essenziale(damping_essenziale(serie))

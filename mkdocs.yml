@@ -40,7 +40,7 @@ theme:
     - content.action.edit
   icon:
     repo: fontawesome/brands/github
-    logo: material/shield-half-full
+    logo: material/arm-flex
 
 extra_css:
   - stylesheets/extra.css
@@ -507,7 +507,7 @@ nav:
       - Motion: vision/motion.md
       - Tracking: vision/tracking.md
       - Kinematics: vision/kinematics.md
-      - BatchedLandmarkShield: vision/batched_landmark_shield.md
+      - BatchedLandmarkGuard: vision/batched_landmark_guard.md
       - Quality: vision/quality.md
       - Patches: vision/patches.md
       - Video into any primitive: vision/video_input.md

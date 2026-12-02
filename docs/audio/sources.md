@@ -71,4 +71,4 @@ Because no source in the folder defines them: the chirp (Farina 2000 is not in t
 
 ## 5. Where the section lives
 
-The audio section is `dense_armor/core/audio/`. In this release the names of the folders `core` and `utility` of `dense_armor` were swapped: the library is now `dense_armor.core` and the shielding engine `dense_armor.utility`. The old paths still work (see the changelog).
+The audio section is `dense_armor/core/audio/`. In this release the names of the folders `core` and `utility` of `dense_armor` were swapped: the library is now `dense_armor.core` and the arming engine `dense_armor.utility`. The old paths still work (see the changelog).

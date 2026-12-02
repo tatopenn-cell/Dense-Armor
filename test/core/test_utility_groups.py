@@ -1,6 +1,6 @@
 """The folders of dense_armor/core sit in the declared groups, and the old paths still work.
 
-The library is ``dense_armor.core`` and the shielding engine is ``dense_armor.utility``. Before
+The library is ``dense_armor.core`` and the arming engine is ``dense_armor.utility``. Before
 this swap the library was ``dense_armor.utility`` and the engine ``dense_armor.core``: every
 old path (the flat ones, the ``utility.<group>.<folder>`` of the last release, and the engine
 modules under ``dense_armor.core``) still resolves to the same module object.

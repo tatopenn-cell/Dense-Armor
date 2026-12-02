@@ -345,7 +345,7 @@ def pressure_valve(
     reference window, still dominated by the old one), JSD rises and the
     threshold widens proportionally:
         soglia_effettiva[i] = soglia_pressione * (1 + k_molla * JSD[i])
-    "the spring yields" -- the shield becomes less nervous exactly at the points where
+    "the spring yields" -- the guard becomes less nervous exactly at the points where
     a genuine change is more plausible, without ever ceasing to
     judge in binary (anomaly above soglia_effettiva, nothing else).
 
@@ -361,7 +361,7 @@ def pressure_valve(
     perfectly separates the two tails), but the threshold can only WIDEN
     (JSD >= 0), never narrow below soglia_pressione: even in the
     worst case (spring that activates "unnecessarily" on noise), the result is
-    a slightly more permissive shield, never more nervous.
+    a slightly more permissive guard, never more nervous.
 
     No configuration required from the caller beyond the defaults: designed
     for a context where whoever reads the result must not choose weights or

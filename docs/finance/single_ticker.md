@@ -1,6 +1,6 @@
 # Single ticker: dual-model online anomaly isolation for individual equity monitoring
 
-For a single financial asset, two detectors look for days that differ from ordinary market conditions. Instead of just looking at price changes, this tool processes price and trading volume together day by day, requiring a strict consensus from two different algorithms before marking a day as truly unusual to shield analysts from false alarms.
+For a single financial asset, two detectors look for days that differ from ordinary market conditions. Instead of just looking at price changes, this tool processes price and trading volume together day by day, requiring a strict consensus from two different algorithms before marking a day as truly unusual to guard analysts from false alarms.
 
 
 ## The scene

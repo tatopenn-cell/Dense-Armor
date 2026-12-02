@@ -1,7 +1,7 @@
-"""ECG lead guard: loose-lead shield and anomaly score on a real ECG stream.
+"""ECG lead guard: loose-lead guard and anomaly score on a real ECG stream.
 
 Runs the five minutes of MIT-BIH ECG of scipy (108,000 samples at 360 Hz),
-injects three loose-lead faults, blocks them with a step shield, and scores
+injects three loose-lead faults, blocks them with a step guard, and scores
 every other sample with Half-Space Trees on a cycle residual and two
 spectral bands. Demonstration only: it is not a medical device and the
 alerts have no clinical label.
@@ -32,7 +32,7 @@ for fault_t, val_spike in [(38.0, 4.8), (120.0, -4.6), (240.0, 4.9)]:
     idx = int(fault_t * fs)
     ecg[idx:idx + 4] = val_spike
 
-# 2. Set up the shield, the wave reader, and the unsupervised brain
+# 2. Set up the guard, the wave reader, and the unsupervised brain
 max_period = 500
 step_limit_mv = 2.0
 fault_run_max = 10
@@ -67,7 +67,7 @@ t0 = time.perf_counter()
 for i in range(n_samples):
     v = float(ecg[i])
 
-    # STAGE 1: Shield: flags a jump above step_limit_mv from the last clean sample (real ECG steps stay below 0.65 mV)
+    # STAGE 1: Guard: flags a jump above step_limit_mv from the last clean sample (real ECG steps stay below 0.65 mV)
     fault_candidate = abs(v - last_clean_v) > step_limit_mv
     fault_run = fault_run + 1 if fault_candidate else 0
     is_sensor_fault = fault_candidate and fault_run <= fault_run_max

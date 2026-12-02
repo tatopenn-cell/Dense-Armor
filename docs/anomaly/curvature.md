@@ -7,7 +7,7 @@ This tool tells you how far one value is from a target value, as a score from 0 
 it is a bounded proximity score, useful when "getting close" is itself the thing you
 want to measure.
 
-`Orca`'s input shield uses it internally to size the current deviation.
+`Orca`'s input guard uses it internally to size the current deviation.
 
 ## 1. Basic use
 

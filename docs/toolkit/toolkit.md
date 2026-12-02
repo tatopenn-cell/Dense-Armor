@@ -4,7 +4,7 @@ A set of general-purpose helpers for fast number-crunching programs, usable on t
 
 A second part of the package, under `core/` and `utility/`, independent of
 [`Armor`](../protect/armor.md) and [`Orca`](../protect/orca.md) — none of it
-participates in the anomaly shield. Generic tools for JAX / NumPy pipelines.
+participates in the anomaly guard. Generic tools for JAX / NumPy pipelines.
 
 Every example below was run before being written down. Each module is tested on its
 own (`test_memory.py`, `test_preset.py`, `test_noise.py`, `test_diagnostic.py`,
@@ -206,11 +206,11 @@ retrieval value. See
 
 ## Details
 
-The toolkit is deliberately kept separate from the shields. Every module in it can be
-removed from the package and the shields would still work: they use only a few of the
+The toolkit is deliberately kept separate from the guards. Every module in it can be
+removed from the package and the guards would still work: they use only a few of the
 utilities internally (`SIGNAL_STABILIZER_PRESETS`, for instance), and those are
 imported directly rather than through a "toolkit" interface. The split is for the
-user: the shields on the top of the docs tree, the toolkit at the bottom, no
+user: the guards on the top of the docs tree, the toolkit at the bottom, no
 confusion about which is which.
 
 The honest caveats above are not decoration. Each one is a place where a real number

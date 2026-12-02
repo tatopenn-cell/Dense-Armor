@@ -1,6 +1,6 @@
 """Two-state filter for a 1D series: keep the raw value or fall back to a baseline.
 
-``hybrid_shield`` decides for every point whether the raw value is a genuine
+``hybrid_filter`` decides for every point whether the raw value is a genuine
 change (trigger 1.0, the raw value is kept) or noise (trigger 0.0, the value
 is replaced by a baseline). The baseline is the local median of the previous
 points, or a reference series when one is given.
@@ -58,7 +58,7 @@ def _local_nan_fill(x: np.ndarray, radius: int) -> np.ndarray:
     return x
 
 
-def hybrid_shield(
+def hybrid_filter(
     serie: np.ndarray,
     riferimento: np.ndarray | None = None,
     radius_baseline: int | None = None,

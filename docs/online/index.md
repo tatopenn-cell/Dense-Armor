@@ -38,7 +38,7 @@ The same tab holds the sections that feed and judge the learners:
 ## 3. Where to start
 
 1. [The first learned model, in five lines](../index.md#the-first-learned-model-in-five-lines): the smallest example.
-2. [The first protected model, in five lines](../index.md#the-first-protected-model-in-five-lines): the same model with a shield against corrupted samples.
+2. [The first protected model, in five lines](../index.md#the-first-protected-model-in-five-lines): the same model with a guard against corrupted samples.
 3. [Roles](../roles/index.md): the short list of methods that every tool follows, and how to write a new one.
 
 ## Details

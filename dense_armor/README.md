@@ -226,13 +226,13 @@ Sits at `dense_armor/ml/`, outside `core/`; it is meant to move under it. Machin
 
 ## `$ old paths`
 
-The old paths remain valid (`_compat.py`), for example `dense_armor.utility.bandit` or `dense_armor.utility.online.bandit`, and so do the old engine paths, for example `dense_armor.core.engine`. Up to this version the library was called `utility/` and the shielding engine `core/`: the two names have been swapped.
+The old paths remain valid (`_compat.py`), for example `dense_armor.utility.bandit` or `dense_armor.utility.online.bandit`, and so do the old engine paths, for example `dense_armor.core.engine`. Up to this version the library was called `utility/` and the arming engine `core/`: the two names have been swapped.
 
 ---
 
 ## `$ note`
 
-The shielding modules (`Armor`, `Orca` and their engine) are a separate component and are not this program: the program is the `core/` library.
+The arming modules (`Armor`, `Orca` and their engine) are a separate component and are not this program: the program is the `core/` library.
 
 - Old-paths sentence: dense_armor/utility/ still exists on disk with online/, deep/, engine.py and the rest. The "names swapped" sentence is therefore about the old import paths, and I kept it as it was. I did not verify the dense_armor.core.engine path, so check that line before you commit.
 - Remaining checks: the one-line descriptions come from docstrings, not from reading each module. anomaly, learn, protect and preprocessing have no docstring, so their rows are my summary of the module names. I did not run any of the code.

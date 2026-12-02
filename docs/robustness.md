@@ -2,9 +2,9 @@
 
 We attacked the library's cleaning tools with nine kinds of deliberately bad data, to see how well they hold up. This page shows what held, what did not and the known weak point.
 
-> This page is about the shielding component (`Armor`, `Orca` and their engine), a separate part of Dense-Armor. It is not the learning toolkit, which is described in the [README](https://github.com/tatopenn-cell/Dense-Armor#readme) and on the home page.
+> This page is about the arming component (`Armor`, `Orca` and their engine), a separate part of Dense-Armor. It is not the learning toolkit, which is described in the [README](https://github.com/tatopenn-cell/Dense-Armor#readme) and on the home page.
 
-The shielding engines were tested against nine families of adversarial
+The arming engines were tested against nine families of adversarial
 attacks. This page is the honest result: what held, what did not, and which
 attack is the known weak point. All numbers come from the real code in
 `test/experiments/`, not from a standalone benchmark that re-implements the
@@ -38,7 +38,7 @@ below `64%`.
 
 `C&W` in `L-inf` norm is the attack that breaks through the most. It is not
 a failure — 64% is still real protection — but it is the crack closest to a
-failure among the tests, and it must be known before relying on the shield
+failure among the tests, and it must be known before relying on the guard
 against that specific scenario.
 
 The cause is structural, not a tuning problem. `C&W` in `L-inf` norm
@@ -92,7 +92,7 @@ latency. Per-sample latency for `AdaptiveSignalStabilizer` is in
 
 ### Development diary
 
-The robustness suite was built after a first version of the shields passed
+The robustness suite was built after a first version of the guards passed
 the functional tests but nobody had asked "what happens if someone
 deliberately attacks it". The first three attacks (gradient) were easy to
 mitigate; the Fourier attack was the easiest of all (99.78%+ preserved

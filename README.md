@@ -212,7 +212,7 @@ Dense-Armor provides the following families of algorithms, online unless a line 
 - [Ontology](https://tatopenn-cell.github.io/Dense-Armor/ontology/) (a typed graph with rules and actions, graph spectrum and filters, an execution DAG of estimators with a hash-chained provenance, anomaly and root-cause scores, recovery and learning of a graph, online graph estimation with `AdaCGP`, causal effects)
 - Robot control (rate limits, control barrier functions, trajectories, kinematic tracking)
 - Robot dynamics (URDF, passivity + CBF controllers)
-- [Arm](https://tatopenn-cell.github.io/Dense-Armor/protect/orca/) (`Orca` labels each sample and proposes the correction with the tools of the library, and the raw data stays as it is; `Armor` cleans a 1D series and arms a detector, a classifier or a limit into `Orca`)
+- [Arm](https://tatopenn-cell.github.io/Dense-Armor/protect/orca/) (`Orca` labels each sample and proposes the correction with the tools of the library, and the raw data stays as it is; `Armor` arms a detector, a classifier or a limit into `Orca`)
 - [Finance pipelines](https://tatopenn-cell.github.io/Dense-Armor/finance/): nine pipelines for markets, fraud, intrusion and credit scoring, each page opening with the question it answers
 - [Finance: Regime](https://tatopenn-cell.github.io/Dense-Armor/finance/regime/): the regime page.
 - [Finance: Drift vs noise](https://tatopenn-cell.github.io/Dense-Armor/finance/drift_vs_noise/): the drift vs noise page.

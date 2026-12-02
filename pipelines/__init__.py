@@ -25,11 +25,11 @@ Currently available domains:
 
     iot/
         industrial_telemetry_guard.py
-                               spike shield, regime shift and failure
+                               spike guard, regime shift and failure
                                alarm on a machine sensor stream
 
     biomedical/
-        ecg_lead_guard.py      loose-lead shield and anomaly score on an
+        ecg_lead_guard.py      loose-lead guard and anomaly score on an
                                ECG stream
 
 Each domain gets its own subfolder. Adding a new domain means creating

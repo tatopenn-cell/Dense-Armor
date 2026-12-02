@@ -2,11 +2,11 @@
 
 A short list of the things Dense-Armor cannot do, or does only partly, so you know them before relying on it. For example, a very slow drift that is smaller than the noise in each reading can go unseen by tools that look at one reading at a time.
 
-> This page is about the shielding component (`Armor`, `Orca` and their engine), a separate part of Dense-Armor. It is not the learning toolkit, which is described in the [README](https://github.com/tatopenn-cell/Dense-Armor#readme) and on the home page.
+> This page is about the arming component (`Armor`, `Orca` and their engine), a separate part of Dense-Armor. It is not the learning toolkit, which is described in the [README](https://github.com/tatopenn-cell/Dense-Armor#readme) and on the home page.
 
 This page is the honest list of what Dense-Armor does *not* do. It is kept
 short on purpose: every line is a real limit that a user should know before
-relying on the shields.
+relying on the guards.
 
 ## 1. The six limits
 
@@ -21,7 +21,7 @@ relying on the shields.
 
 ## 2. The two that need a paragraph
 
-**Slow drift** (limit 4). A shield that works point by point cannot see a
+**Slow drift** (limit 4). A guard that works point by point cannot see a
 drift that moves less than the noise in every single sample. The signal
 looks locally coherent the whole time, and only the comparison with a
 historical reference reveals the shift. When the deployment can provide
@@ -43,7 +43,7 @@ not a better local check. The full table is in
 
 ## 3. What is not in the list
 
-The list is about the *shields*. It does not cover:
+The list is about the *guards*. It does not cover:
 
 - **latency**: every estimator runs within `budget_s = 1e-3 s` on the
   reference desktop, measured per component in each section page.
@@ -56,7 +56,7 @@ The list is about the *shields*. It does not cover:
 
 ### References
 
-The list is distilled from the development diary of the shield engine,
+The list is distilled from the development diary of the guard engine,
 available in [protect/engine.md](protect/engine.md) and
 [protect/armor.md](protect/armor.md). The adversarial robustness
 numbers are in [robustness.md](robustness.md). The Kalman comparison is in

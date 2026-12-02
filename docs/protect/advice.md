@@ -1,6 +1,6 @@
 # AdviceNode: what to do about a verdict
 
-[Orca](orca_robot.md) says what each sample is: `clean`, `limit`, `deviating`, `spike` or `regime`. It does not clean the stream. `AdviceNode` is the next step: for each verdict it proposes what to do, in three more channels of the answer, `advice`, `advice_value` and `advice_reason`. It proposes and never applies. The raw value, the label and the other channels come out as they went in, no node blocks the flow, and a node that cannot answer gives `None`.
+[Orca](orca.md) says what each sample is: `clean`, `limit`, `deviating`, `spike`, `regime` or `unknown`. It does not clean the stream. `AdviceNode` is the next step: for each verdict it proposes what to do, in three more channels of the answer, `advice`, `advice_value` and `advice_reason`. It proposes and never applies. The raw value, the label and the other channels come out as they went in, no node blocks the flow, and a node that cannot answer gives `None`.
 
 | Verdict | Advice | `advice_value` |
 |---|---|---|
@@ -102,7 +102,11 @@ For a robot, `cbf_advice()` calls `cbf_safety_filter_live` with the `x`, `u_des`
 
 ```python
 from dense_armor.core.graph.advice import AdviceNode, advice_of, cbf_advice, reason_of
+from dense_armor.core.graph.decision import LABELS
+from dense_armor.roles import Signal
 
+names = ["raw", "label", "proposed", "provisional", "since"]
+lim = Signal([0.01, float(LABELS.index("limit")), float("nan"), 0.0, 0.0], names=names, units=[""] * 5)
 ctx = {"x": 0.9, "u_des": 1.0, "dt": 0.01, "obstacle": 1.0, "safe_dist": 0.2}
 out = AdviceNode(limit=cbf_advice(), context=ctx)(lim)
 print(advice_of(out), reason_of(out), round(float(out["advice_value"]), 4))

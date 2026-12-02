@@ -4,7 +4,7 @@ A comparison between Dense-Armor and a Kalman filter. They solve different probl
 
 Dense-Armor does not replace a Kalman filter. They solve different problems:
 the Kalman filter reconstructs a signal through a **known dynamic model**, the
-shields reconstruct a signal through **local coherence** and a reference.
+guards reconstruct a signal through **local coherence** and a reference.
 Neither is strictly better; they lose in different regimes.
 
 ## 1. The two settings
@@ -74,7 +74,7 @@ Use **Dense-Armor** when:
 - you want the same interface (`learn_one`, `transform_one`) as the rest of
   the library
 
-The two compose: a Kalman filter for the clean stream, a shield in front of
+The two compose: a Kalman filter for the clean stream, a guard in front of
 it for the corrupted one.
 
 ## Details
@@ -99,7 +99,7 @@ section, see [anomaly/mahalanobis.md](anomaly/mahalanobis.md).
   deployments in practice do not add anti-outlier gating; the number
   ~7300 is the one a user is likely to see without extra work.
 - **"Blind mode" means no reference.** With `reference=historical_baseline`
-  the shield can also track slow drift, see
+  the guard can also track slow drift, see
   [drift/detectors/index.md](drift/detectors/index.md).
 
 ### Measured cost
@@ -111,7 +111,7 @@ comparison is a standard Kalman filter from a general-purpose filtering library,
 ### Development diary
 
 The comparison was added to the README after a user asked whether
-Dense-Armor is "a Kalman replacement". It is not: it is a shield, it works
+Dense-Armor is "a Kalman replacement". It is not: it is a guard, it works
 without a process model, it does not give the minimum-variance estimate.
 The table is kept honest by showing the case where a well-calibrated
 Kalman *wins* (0.12 vs 0.23), not only the case where Dense-Armor wins.

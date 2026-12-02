@@ -353,7 +353,7 @@
   ],
   [
    "vision",
-   "BatchedLandmarkShield",
+   "BatchedLandmarkGuard",
    0.25,
    {
     "source": "catalog domain of the class",
