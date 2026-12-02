@@ -169,6 +169,9 @@ class ExecutionDAG:
 
     @staticmethod
     def _apply(name: str, est: Any, x: Signal, y: Any = None) -> Signal | None:
+        # Opinion node: wraps one tool and answers with score and flag
+        if getattr(est, "opinion", False) and callable(est):
+            return est(x)
         # GateNode: scores, learns only the samples that pass
         if hasattr(est, "blocked") and callable(est):
             return est(x)
