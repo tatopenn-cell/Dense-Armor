@@ -74,7 +74,7 @@ What the table says:
 
 ## 3. A limit: reject an order, or command a safe velocity
 
-The handlers of `limit` read a `context`, a dict given to the node apart from the stream. It can be a callable that returns a dict, called at every sample, or it can be set between samples with `node.context = {...}`.
+The handlers of `limit` read a `context`, a dict given to the node apart from the stream. `pretrade_advice` can also read the order from the stream, with no context: see section 6 of [OrcaGraph on finance](../finance/orca_graph.md). It can be a callable that returns a dict, called at every sample, or it can be set between samples with `node.context = {...}`.
 
 ```python
 from dense_armor.core.finance.pretrade import PreTradeChecker

@@ -145,6 +145,7 @@ class OrcaGraph:
         if advice is not None:
             nodes["advice"] = advice
             edges.append(("decision", "advice"))
+            edges.append(("raw", "advice"))
         self.dag = ExecutionDAG(
             nodes, edges, provenance=Provenance() if provenance else _NoLog())
 

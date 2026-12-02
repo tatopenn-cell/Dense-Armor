@@ -19,6 +19,7 @@ Choices stated explicitly:
 
 from __future__ import annotations
 
+import copy
 from collections import deque
 from typing import Any
 
@@ -191,6 +192,70 @@ class BandGuard:
         below = self.lower is not None and v < self.lower
         above = self.upper is not None and v > self.upper
         return below or above
+
+
+ORDER_CHANNELS = ("size", "price", "ref_price", "t", "side")
+
+
+def order_from_sample(sample: Any, account: str = "default") -> dict[str, Any] | None:
+    """The order that a sample carries, as the arguments of ``PreTradeChecker.check``.
+
+    The channels are ``size``, ``price``, ``ref_price``, ``t`` and ``side``
+    (positive is ``buy``, negative is ``sell``). A sample with none of them is
+    not an order and gives ``None``. A sample with some of them gives an order
+    in which the missing or unreadable values are ``nan`` and the side is
+    ``"?"``: the checker refuses such an order, and the caller turns the refusal
+    into ``invalid``. Nothing is raised here.
+    """
+    if sample is None:
+        return None
+    try:
+        names = set(sample.names) if hasattr(sample, "names") else set(sample)
+        if not names & set(ORDER_CHANNELS):
+            return None
+        vals: dict[str, float] = {}
+        for n in ORDER_CHANNELS:
+            try:
+                vals[n] = float(sample[n]) if n in names else float("nan")
+            except (TypeError, ValueError):
+                vals[n] = float("nan")
+    except (TypeError, ValueError, KeyError):
+        return None
+    side = "buy" if vals["side"] > 0 else "sell" if vals["side"] < 0 else "?"
+    return {"account": account, "side": side, "size": vals["size"], "price": vals["price"],
+            "ref_price": vals["ref_price"], "t": vals["t"]}
+
+
+class PretradeGuard:
+    """A limit guard for an order flow: True when ``PreTradeChecker`` would refuse the order.
+
+    The order is read from the channels of the sample (see
+    :func:`order_from_sample`) and checked on a **copy** of the checker, because
+    an approval uses up the limits of the checker; the guard never changes it. An
+    order the checker cannot read (a value that is not finite or not positive,
+    ``t`` going back) counts as refused. A sample that is not an order raises
+    ``ValueError``, which :class:`LimitsOpinion` turns into ``None``.
+
+    Args:
+        checker: a ``PreTradeChecker``.
+        account: the account of the orders of the flow.
+    """
+
+    budget_s = 1.0e-3
+    memory_class = "O(window)"
+
+    def __init__(self, checker: Any, account: str = "default") -> None:
+        self.checker = checker
+        self.account = account
+
+    def __call__(self, x: Any) -> bool:
+        order = order_from_sample(x, self.account)
+        if order is None:
+            raise ValueError("the sample is not an order")
+        try:
+            return not copy.deepcopy(self.checker).check(**order).approved
+        except (ValueError, TypeError, KeyError):
+            return True
 
 
 class LimitsOpinion(_Opinion):

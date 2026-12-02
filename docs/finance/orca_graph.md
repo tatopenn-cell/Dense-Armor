@@ -125,6 +125,55 @@ What the numbers say, without rounding in its favour:
 - Against the arbiter alone, the graph sees a change of volatility, 36 streams against none. On wrong prints it is not better: 22 `spike` against 29 for the arbiter.
 - No tool is best on everything. The graph is the one that answers both questions with one object. It does not win on every measure over each tool alone, and the rule of the design, "better than both on at least one measure without worsening the others", does not hold in the strict sense.
 
+## 6. An order flow
+
+The orders of a trading desk are a stream too, and the limit is `PreTradeChecker`. Each sample is one order, with the channels `size`, `price`, `ref_price`, `t` and `side` (positive is a buy, negative a sell). `PretradeGuard` is the limit opinion: it is true when the checker would refuse the order, asked on a **copy**, so that the checker keeps its limits. `pretrade_advice` reads the same channels from the stream, so no context is given apart from it.
+
+```python
+from dense_armor.core.finance.pretrade import PreTradeChecker
+from dense_armor.core.graph.advice import AdviceNode, advice_of, pretrade_advice, reason_of
+from dense_armor.core.graph.opinion import PretradeGuard
+from dense_armor.core.graph.orca_graph import OrcaGraph
+
+chk = PreTradeChecker(max_notional=1e6, max_size=100, price_band=0.05,
+                      max_orders=5, window_s=1.0, duplicate_window_s=1.0)
+g = OrcaGraph(feature="price", limits=PretradeGuard(chk),
+              advice=AdviceNode(limit=pretrade_advice(chk)))
+o = {"size": 10.0, "price": 100.0, "ref_price": 100.0, "t": 1.0, "side": 1.0}
+for d in (o, {**o, "t": 2.0, "price": 130.0}, {**o, "t": 3.0, "size": -1.0},
+          {**o, "t": 4.0, "price": float("nan")}):
+    out = g.update(d)
+    print(g.last["label"], advice_of(out), reason_of(out) or "-")
+print(chk.open_notional("default"))
+```
+
+```
+clean none -
+limit reject price_band
+limit reject invalid
+unknown reject invalid
+0.0
+```
+
+The second order is 30 % from the reference price: `reject`, with the reason of the checker. The third has a size of -1 and the fourth a price that is not a number: `check` raises `ValueError` on both, and the node turns it into `reject` with the reason `invalid`, so nothing stops the flow. The label of the fourth is `unknown`, because the decision cannot read a price that is `nan`; the advice node answers on `unknown` too for this handler. The open notional of the checker is still 0: the advice proposes and never sends. The caller sends the orders that are not rejected, and then the checker has them, so a repeated order is a `duplicate` and a `t` that goes back is `invalid`.
+
+**Measure.** `python -m pipelines.finance.orca_orders`, with `JAX_ENABLE_X64=True`. A flow of 2,030 orders, one in 50 wrong in turn: a price 30 % off, a size of 500, the previous order again, a burst of six orders in a twentieth of a second, a size of -1, a price that is `nan`, a `t` that goes back. The caller sends every order that is not rejected to the checker and releases its notional at once. Three seeds.
+
+| | Seed 0 | Seed 1 | Seed 2 |
+|---|---|---|---|
+| Wrong orders with the advice `reject` | 40 / 40 | 40 / 40 | 40 / 40 |
+| Orders where the advice is what `check` says on a copy | 2030 / 2030 | 2030 / 2030 | 2030 / 2030 |
+| Orders after which the checker has the state of one that got only the sent orders | 2030 / 2030 | 2030 / 2030 | 2030 / 2030 |
+| Median cost of one order, ms | 8.1 | 7.9 | 7.9 |
+| 99th percentile, ms | 14.6 | 18.5 | 21.1 |
+
+What the numbers say, and what they do not:
+
+- The agreement with the checker is the test that the wiring is right, not a rate of detection: the guard and the handler ask the checker, so they agree with it by construction. What the table shows is that every kind of wrong order reaches the advice through the stream, and that the advice uses up nothing.
+- On 8 or 12 of the 2,030 orders the advice is `replace`, not about the limits: the decision sees a price that is far from the median of the last 60 and proposes it. The order is not rejected.
+- The cost, 8 ms, is twice that of the graph on three channels (section 4 of [OrcaGraph on a robot joint](../protect/orca_graph.md)): the guard and the handler each copy the checker.
+- The stream is read in the precision of `Signal`. Without `JAX_ENABLE_X64` it is float32, and the checker compares the price of a repeated order exactly, so the graph does not see the `duplicate`. Use float64 for an order flow.
+
 ## Details
 
 ### References
@@ -134,6 +183,7 @@ What the numbers say, without rounding in its favour:
 
 ### Choices stated explicitly
 
+- The order flow of section 6 reads the channels `size`, `price`, `ref_price`, `t` and `side` and the account `"default"` (the argument `account` of `PretradeGuard` and `pretrade_advice` changes it); the sign of `side` is the choice of this module, and a side of 0 is `invalid`. `PreTradeChecker` is not changed.
 - The decision rule is not from a paper. After an alarm of the drift opinion, the graph waits `k = 5` samples. With `z = (x - median) / (1.4826 MAD)` computed on the 60 returns before the episode, it says `regime` if the median of `|z|` over the 5 samples after the first is above `c = 1.5`, and `spike` otherwise. The median, not the mean, so that the return that undoes a wrong print does not move it. `k`, `c` and the 60 are choices of this implementation, taken from measures on the drift alarm alone (a change of volatility seen in 37 of 50 streams, a wrong print of 10 % called a regime in 6 of 29 days), which is the default start of an episode; the rule is an object, `MedianZRule`, and can be replaced.
 - An episode starts at the first sample where the drift opinion is 1 and no episode is open. The default was chosen on the comparison of section 5, in which the anomaly opinion as a second start costs 8 `spike` episodes and 0.48 false `regime` per calm stream. The option `start_on` of `OrcaGraph` and `DecisionNode` takes `("drift", "anomaly")` to restore it.
 - A `regime` is a new normal, not a state that lasts: after the verdict the labels go back to `clean` until a new episode starts. A decrease of volatility is not seen by any tool measured here.

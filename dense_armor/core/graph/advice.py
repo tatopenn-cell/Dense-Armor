@@ -106,22 +106,33 @@ class ExternalDrift(DriftDetector):
         return set()
 
 
-def pretrade_advice(checker: Any) -> Callable[[dict], tuple[str, float, str] | None]:
+def pretrade_advice(
+    checker: Any, account: str = "default"
+) -> Callable[[dict], tuple[str, float, str] | None]:
     """Handler of ``limit`` for a ``PreTradeChecker``.
 
-    The context needs ``order``, a dict with ``account``, ``side``, ``size``,
-    ``price``, ``ref_price`` and ``t``. The order is checked on a **copy** of the
+    The order is the one in the stream: the channels ``size``, ``price``,
+    ``ref_price``, ``t`` and ``side`` (positive ``buy``, negative ``sell``) of
+    the raw sample, for the ``account`` given here. A context with ``order``, a
+    dict with ``account``, ``side``, ``size``, ``price``, ``ref_price`` and ``t``,
+    takes the place of the stream. The order is checked on a **copy** of the
     checker, because an approval changes its state (the open notional, the rate
     and the duplicates): advising must not use up the limits. A rejected order
     gives ``reject`` with the reason of the checker; an order that cannot be
-    checked (a value that is not finite or not positive, ``t`` going back) gives
-    ``reject`` with the reason ``invalid``, never an error; an approved order
-    gives no advice.
+    checked (a value that is not finite or not positive, ``t`` going back, the
+    ``ValueError`` of the checker) gives ``reject`` with the reason ``invalid``,
+    never an error; an approved order, or a sample that is not an order, gives
+    no advice. The handler is also called on a sample the decision calls
+    ``unknown``: an order with a price that is not finite is unreadable for the
+    decision, and it is the order that this handler refuses as ``invalid``.
     """
+    from dense_armor.core.graph.opinion import order_from_sample
 
     def handler(ctx: dict) -> tuple[str, float, str] | None:
         order = ctx.get("order")
         if not isinstance(order, dict):
+            order = order_from_sample(ctx.get("sample"), account)
+        if order is None:
             return None
         try:
             decision = copy.deepcopy(checker).check(**order)
@@ -132,6 +143,7 @@ def pretrade_advice(checker: Any) -> Callable[[dict], tuple[str, float, str] | N
         reason = decision.reason if decision.reason in REASONS else "invalid"
         return "reject", float("nan"), reason
 
+    handler.on_unknown = True
     return handler
 
 
@@ -171,11 +183,16 @@ class AdviceNode:
             every sample; kept apart from the stream. It can also be set with
             ``node.context = {...}`` between samples.
 
-    The input is the ``Signal`` of the decision node. The output has all its
-    channels and ``advice``, ``advice_value`` and ``advice_reason``.
+    The input is the ``Signal`` of the decision node, or, in a graph, the
+    answers of the predecessors ``decision`` and ``raw`` (the node is a join):
+    the handler of ``limit`` then finds the raw sample in ``ctx["sample"]``, a
+    dict of its channels, so that an order in the stream needs no context. The
+    output has all the channels of the decision and ``advice``,
+    ``advice_value`` and ``advice_reason``.
     """
 
     opinion = True
+    fan_in = True
 
     def __init__(
         self,
@@ -204,6 +221,10 @@ class AdviceNode:
         return ctx if isinstance(ctx, dict) else {}
 
     def __call__(self, x: Any) -> Signal | None:
+        raw = None
+        if isinstance(x, dict) and not isinstance(x, Signal):
+            raw = x.get("raw")
+            x = x.get("decision")
         if x is None or "label" not in x:
             return None
         try:
@@ -216,8 +237,12 @@ class AdviceNode:
                 for target in self.targets:
                     target.fire()
                 advice = "adapt"
-            elif label == "limit" and self.limit is not None:
-                got = self.limit(self._context())
+            elif self.limit is not None and (
+                    label == "limit" or (label == "unknown" and getattr(self.limit, "on_unknown", False))):
+                ctx = dict(self._context())
+                if raw is not None:
+                    ctx.setdefault("sample", {n: float(raw[n]) for n in raw.names})
+                got = self.limit(ctx)
                 if got is not None:
                     advice, value, reason = got
         except _ERRORS:
