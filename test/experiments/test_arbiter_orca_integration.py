@@ -46,24 +46,24 @@ def _modello(x):
     return x
 
 
-def _rmse_per_scenario(use_arbiter: bool) -> dict:
+def _rmse_per_scenario(graph_input: bool) -> dict:
     orca = Orca()
-    _ = orca.protect_and_forward(_modello, np.full(N, X_CLEAN), x_reference=None, use_arbiter=use_arbiter)
+    _ = orca.protect_and_forward(_modello, np.full(N, X_CLEAN), x_reference=None, use_input_shield=graph_input)
     risultati = {}
     for key, (descr, dati, target) in SCENARI.items():
-        out = np.array(orca.protect_and_forward(_modello, dati, x_reference=None, use_arbiter=use_arbiter))
+        out = np.array(orca.protect_and_forward(_modello, dati, x_reference=None, use_input_shield=graph_input))
         mask = ~np.isnan(dati)
         risultati[key] = float(np.sqrt(np.mean((out[mask] - target[mask]) ** 2)))
     return risultati
 
 
-rmse_default = _rmse_per_scenario(use_arbiter=False)
-rmse_arbiter = _rmse_per_scenario(use_arbiter=True)
+rmse_default = _rmse_per_scenario(graph_input=False)
+rmse_arbiter = _rmse_per_scenario(graph_input=True)
 
 
 def test_arbiter_never_worse_than_default():
     print("\n" + "=" * 78)
-    print("  Orca default vs Orca(use_arbiter=True)")
+    print("  the input as it is vs the input read by the graph of Orca")
     print("=" * 78)
     for key, (descr, _, _) in SCENARI.items():
         print(f"[{key}] {descr}")
@@ -76,10 +76,10 @@ def test_arbiter_never_worse_than_default():
 
 
 def test_arbiter_improves_on_isolated_anomaly_scenarios():
-    # A (impulsi), B (sub-soglia), E (Cauchy), F (rottura di livello,
-    # causal window fix), G (buco NaN): miglioramento reale misurato, non
-    # solo parita'.
-    for key in ("A", "B", "E", "F", "G"):
+    # A (impulsi), B (sub-soglia), C (collasso che ritorna), E (Cauchy), G (buco NaN):
+    # il grafo migliora davvero rispetto al dato grezzo. In F (rottura di livello)
+    # e D il dato grezzo e' gia' il target o non si puo' migliorare: parita'.
+    for key in ("A", "B", "C", "E", "G"):
         assert rmse_arbiter[key] < rmse_default[key]
 
 
@@ -107,13 +107,14 @@ def test_labels_and_uncertainty_are_populated():
     assert 0.0 <= orca.incertezza_arbitro_media <= 1.0
 
 
-def test_default_path_unaffected_when_arbiter_off():
+def test_the_labels_come_with_every_call_and_the_input_is_not_changed():
     orca = Orca()
     dati = SCENARI["A"][1]
-    out = orca.protect_and_forward(_modello, dati, x_reference=None, use_arbiter=False)
-    assert orca.etichette_arbitro is None
-    assert orca.incertezza_arbitro is None
+    before = dati.copy()
+    out = orca.protect_and_forward(_modello, dati, x_reference=None)
+    assert orca.etichette_arbitro is not None and orca.incertezza_arbitro is not None
     assert out is not None
+    assert np.array_equal(dati, before, equal_nan=True)
 
 
 def test_corruption_type_memory_updates_when_reference_known():
@@ -122,7 +123,7 @@ def test_corruption_type_memory_updates_when_reference_known():
     target = SCENARI["A"][2]
     slice_shape = (N,)
     assert sum(orca.tipi_corruzione_visti(slice_shape).values()) == 0
-    _ = orca.protect_and_forward(_modello, dati, x_reference=target, use_arbiter=True)
+    _ = orca.protect_and_forward(_modello, dati, x_reference=target)
     conteggio = orca.tipi_corruzione_visti(slice_shape)
     assert sum(conteggio.values()) == N
     assert conteggio.get("spike", 0) > 0

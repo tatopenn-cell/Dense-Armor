@@ -230,6 +230,10 @@ class Orca(_Forward):
             use_output_shield=use_output_shield, use_arbiter=False)
         if use_input_shield:
             self.etichette_arbitro = np.array(labs, dtype=object).reshape(raw.shape).astype(str)
+            if x_reference is not None:
+                shape_one = raw.shape[1:] if raw.ndim > 1 else raw.shape
+                for lab in labs:
+                    self._aggiorna_memoria_corruzione(np.asarray(lab), tuple(shape_one))
             self.incertezza_arbitro = np.zeros(raw.shape)
             self.incertezza_arbitro_media = 0.0
             self.margine_ingresso = np.abs(np.nan_to_num(x_in - raw))
