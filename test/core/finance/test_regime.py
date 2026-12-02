@@ -112,7 +112,7 @@ def test_no_alarm_on_a_series_without_a_change():
 
 
 def test_run_synthetic_summary():
-    out = run_synthetic(n_seeds=5, n=500, change_at=250)
+    out = run_synthetic(n_seeds=5, n=1000, change_at=500)
     assert out["n_seeds"] == 5
     assert len(out["per_seed"]) == 5
     assert out["delay_median"] is not None

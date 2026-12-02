@@ -4,7 +4,11 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+- `BayesianOnlineChangepoint(prior_samples=...)`: with a value of 2 or more the prior mean and scale of the Normal are set from the first samples (median and 1.4826 times the median absolute deviation) and the recursion is run again on them. The result does not depend on the unit of the data, and `mu0` and `beta0` need not be tuned. The default 0 keeps the previous behaviour.
+
 ### Fixed
+- `BayesianOnlineChangepoint`: the truncation by mass (`mass_threshold`) was applied before the run length distribution was normalised, so it depended on the unit of the data: on values of large size the distribution was cut to one entry and the detector stopped working, on small ones it never cut. It is now applied to the normalised distribution, and the result no longer depends on the unit (a test with the data multiplied by 1e-3, 1e3 and 1e6, with the prior scaled). On returns of the order of 0.01 the results of the regime page do not change.
 - `BayesianOnlineChangepoint`: when the run lengths reached `max_run_length` the mass of the longest run was discarded, and a stable stream raised a false alarm each time (with 252, at samples 252, 505 and 758). The last entry now stands for "this length or longer" and receives that mass. The numbers of the regime page change: on `GSPC.csv` 1 alarm and not 5; a change of volatility from 0.01 to 0.03 is reported in 11 streams out of 20 and not in all of them.
 - `splitter="ebst"` of `HoeffdingTreeClassifier` and `HoeffdingTreeRegressor`: a split attempt took a time and a memory that grew with the number of distinct values of a leaf. The scan is now vectorised with NumPy and at most 256 values are kept per feature and leaf; above 256 the two neighbouring values with the fewest samples are merged, so the search is then an approximation.
 - `splitter="quantile"` of the same trees: the number of slots grew without a limit on a stream with a trend. At most 256 slots are kept per feature and leaf, merged in the same way.

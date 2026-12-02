@@ -246,3 +246,90 @@ def test_a_change_after_the_cap_is_still_seen_and_the_memory_stays_bounded():
         if det.drift_detected and i >= 20:
             fired.append(i)
     assert len(fired) == 1 and 600 <= fired[0] <= 610
+
+
+@pytest.mark.parametrize("scale", [1e-3, 1.0, 1e3, 1e6])
+def test_the_result_does_not_depend_on_the_unit_of_the_data(scale):
+    rng = np.random.default_rng(1)
+    stream = np.concatenate([rng.normal(0.0, 0.01, 300), rng.normal(0.0, 0.03, 200)])
+    ref = BayesianOnlineChangepoint(lam=250.0, beta0=0.01 * 0.01**2)
+    det = BayesianOnlineChangepoint(lam=250.0, beta0=0.01 * (0.01 * scale) ** 2)
+    for x in stream:
+        ref.update(float(x))
+        det.update(float(x) * scale)
+        assert det.run_length_.shape == ref.run_length_.shape
+    np.testing.assert_allclose(det.run_length_, ref.run_length_, atol=1e-4)
+
+
+def test_a_stable_stream_of_large_values_keeps_its_run_lengths():
+    stream = 5e6 + np.random.default_rng(0).normal(0.0, 5e4, 200)
+    det = BayesianOnlineChangepoint(lam=250.0, mu0=5e6, beta0=0.01 * 5e4**2)
+    for x in stream:
+        det.update(float(x))
+    assert len(det.run_length_) > 100
+
+
+def _fired(det, stream):
+    out = []
+    for i, x in enumerate(stream):
+        det.update(float(x))
+        if det.drift_detected:
+            out.append(i)
+    return out
+
+
+@pytest.mark.parametrize("scale", [1e-3, 1.0, 1e3, 1e6])
+def test_prior_from_the_first_samples_does_not_depend_on_the_unit(scale):
+    rng = np.random.default_rng(3)
+    stream = np.concatenate([rng.normal(5.0, 0.01, 400), rng.normal(5.0, 0.03, 300)])
+    ref = _fired(BayesianOnlineChangepoint(lam=252.0, prior_samples=20), stream)
+    got = _fired(BayesianOnlineChangepoint(lam=252.0, prior_samples=20), stream * scale)
+    assert got == ref
+
+
+def test_prior_from_the_first_samples_sees_a_change_of_volatility():
+    rng = np.random.default_rng(1)
+    stream = np.concatenate([rng.normal(0.0, 0.01, 500), rng.normal(0.0, 0.03, 300)])
+    det = BayesianOnlineChangepoint(lam=252.0, max_run_length=252, prior_samples=20)
+    alarms = _fired(det, stream)
+    assert any(500 <= a < 600 for a in alarms)
+    assert not any(a < 500 for a in alarms)
+
+
+def test_prior_samples_holds_back_no_sample_and_no_alarm():
+    rng = np.random.default_rng(0)
+    stream = rng.normal(0.0, 0.01, 60)
+    det = BayesianOnlineChangepoint(prior_samples=20)
+    for i, x in enumerate(stream[:19]):
+        det.update(float(x))
+        assert det.run_length_.shape == (1,)
+        assert not det.drift_detected
+    det.update(float(stream[19]))
+    assert det.n_seen_ == 20 and det.n_alarms_ == 0
+    assert det.run_length_.shape[0] == 21
+    assert det.kappa_[-1] == pytest.approx(det.kappa0 + 20)
+
+
+def test_prior_samples_default_keeps_the_old_behaviour_and_reset_rearms():
+    rng = np.random.default_rng(2)
+    stream = rng.normal(0.0, 1.0, 80)
+    a, b = BayesianOnlineChangepoint(), BayesianOnlineChangepoint(prior_samples=0)
+    for x in stream:
+        a.update(float(x)); b.update(float(x))
+    np.testing.assert_array_equal(a.run_length_, b.run_length_)
+    c = BayesianOnlineChangepoint(prior_samples=10)
+    for x in stream[:30]:
+        c.update(float(x))
+    c._reset()
+    c.update(float(stream[0]))
+    assert c.run_length_.shape == (1,)
+
+
+def test_prior_samples_on_a_constant_head_and_bad_values():
+    det = BayesianOnlineChangepoint(prior_samples=5)
+    for x in [1.0] * 5 + [1.0, 2.0]:
+        det.update(x)
+    assert np.isfinite(det.run_length_).all()
+    for bad in (1, -3):
+        with pytest.raises(ValueError):
+            BayesianOnlineChangepoint(prior_samples=bad)

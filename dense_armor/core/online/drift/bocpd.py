@@ -30,7 +30,11 @@ The implementation follows the paper in three points:
   which bounds the memory at ``O(max_run_length)`` per step. The cap is
   this implementation's choice, and so is what happens at it: the last
   entry stands for "this length or longer", it receives the mass of the
-  longer runs and keeps the parameters of the one with more mass.
+  longer runs and keeps the parameters of the one with more mass. The
+  mass threshold is applied to the normalised distribution: before, it was
+  applied to the products with the predictive density, whose size depends on
+  the unit of the data, and on data of large values the whole distribution
+  was cut to one entry.
   Discarding that mass instead would raise a false alarm every time a
   stable stream reached the cap.
 
@@ -112,11 +116,25 @@ class BayesianOnlineChangepoint(DriftDetector):
             ``mass_window`` run lengths above which
             ``drift_detected`` becomes True for one step. Default
             0.5. It is this implementation's choice.
+        prior_samples: number of first samples used to set the prior of
+            the Normal from the data. Default 0: the prior is the one
+            given by ``mu0``, ``kappa0``, ``alpha0`` and ``beta0``. With
+            a value of at least 2, the detector holds back the first
+            ``prior_samples`` finite samples, sets the prior mean to
+            their median and ``beta0`` to ``alpha0 * s ** 2``, where
+            ``s`` is their median absolute deviation times 1.4826 (their
+            standard deviation if that is zero), and then runs the
+            recursion on those samples again, so that no sample is lost.
+            ``mu0`` and ``beta0`` are then ignored, and the result does
+            not depend on the unit of the data. No alarm is raised while
+            the samples are held back or by their replay. It is this
+            implementation's choice: the paper takes the prior as given.
 
     Raises:
         ValueError: on a non-positive ``lam``, ``max_run_length``,
-            ``kappa0``, ``alpha0`` or ``beta0``, or a
-            ``detection_threshold`` outside ``(0, 1)``.
+            ``kappa0``, ``alpha0`` or ``beta0``, a
+            ``detection_threshold`` outside ``(0, 1)``, or a
+            ``prior_samples`` equal to 1 or negative.
     """
 
     budget_s = 1.49e-02
@@ -133,6 +151,7 @@ class BayesianOnlineChangepoint(DriftDetector):
         mass_threshold: float = 1e-4,
         mass_window: int = 10,
         detection_threshold: float = 0.5,
+        prior_samples: int = 0,
     ) -> None:
         super().__init__()
         if lam <= 0:
@@ -158,6 +177,10 @@ class BayesianOnlineChangepoint(DriftDetector):
         self.mass_threshold = float(mass_threshold)
         self.mass_window = int(mass_window)
         self.detection_threshold = float(detection_threshold)
+        if prior_samples < 0 or prior_samples == 1:
+            raise ValueError(
+                f"prior_samples must be 0 or >= 2, got {prior_samples}")
+        self.prior_samples = int(prior_samples)
         self._reset()
 
     def _reset(self) -> None:
@@ -175,6 +198,8 @@ class BayesianOnlineChangepoint(DriftDetector):
         self.changepoint_mass_: float = 1.0
         self.short_run_mass_: float = 1.0
         self._was_alarm: bool = True
+        self._prior = (self.mu0, self.kappa0, self.alpha0, self.beta0)
+        self._head: list[float] = []
 
     def _unit_test_skips(self) -> set:
         return set()
@@ -221,7 +246,34 @@ class BayesianOnlineChangepoint(DriftDetector):
             return self
         x = float(x)
         self.n_seen_ += 1
+        if self.prior_samples and self._head is not None:
+            self._head.append(x)
+            if len(self._head) < self.prior_samples:
+                return self
+            self._fit_prior()
+            for v in self._head:
+                self._step(v)
+            self._head = None
+            self.n_alarms_ = 0
+            self._drift_detected = False
+            return self
+        self._step(x)
+        return self
 
+    def _fit_prior(self) -> None:
+        head = np.asarray(self._head, dtype=float)
+        centre = float(np.median(head))
+        scale = 1.4826 * float(np.median(np.abs(head - centre)))
+        if not scale > 0.0:
+            scale = float(head.std(ddof=1))
+        _, kappa0, alpha0, beta0 = self._prior
+        if scale > 0.0:
+            beta0 = alpha0 * scale * scale
+        self._prior = (centre, kappa0, alpha0, beta0)
+        self.mu_ = np.full(1, centre, dtype=get_default_dtype())
+        self.beta_ = np.full(1, beta0, dtype=get_default_dtype())
+
+    def _step(self, x: float) -> None:
         pi = self._predictive(x, self.mu_, self.kappa_, self.alpha_, self.beta_)
         pi = np.maximum(pi, 1e-300)
         hazard = 1.0 / self.lam
@@ -240,14 +292,15 @@ class BayesianOnlineChangepoint(DriftDetector):
         new_kappa = np.empty(len(growth) + 1, dtype=get_default_dtype())
         new_alpha = np.empty(len(growth) + 1, dtype=get_default_dtype())
         new_beta = np.empty(len(growth) + 1, dtype=get_default_dtype())
-        new_mu[0] = self.mu0
-        new_kappa[0] = self.kappa0
-        new_alpha[0] = self.alpha0
-        new_beta[0] = self.beta0
+        new_mu[0], new_kappa[0], new_alpha[0], new_beta[0] = self._prior
         new_mu[1:] = mu_n
         new_kappa[1:] = kappa_n
         new_alpha[1:] = alpha_n
         new_beta[1:] = beta_n
+
+        total = float(new_r.sum())
+        if total > 0:
+            new_r /= total
 
         cut = len(new_r)
         tail = 0.0
@@ -291,4 +344,3 @@ class BayesianOnlineChangepoint(DriftDetector):
             self._drift_detected = True
             self.n_alarms_ += 1
         self._was_alarm = is_alarm
-        return self
