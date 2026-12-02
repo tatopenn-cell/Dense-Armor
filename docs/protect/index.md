@@ -16,5 +16,4 @@ Click a page to open it, or the job on the left (or the button at the top) to go
 - **[Orca on finance](../finance/orca_finance.md)** — wrong prints and changes of volatility, measured against BOCPD alone.
 - **[Orca on a robot](orca_robot.md)** — a joint velocity with a collision and a step, several channels, a safe command, a model that adapts.
 - **[AdviceNode](advice.md)** — what to do about a verdict: replace a spike, tell a model to adapt on a regime, reject an order or command a safe velocity on a limit; it proposes and never applies.
-- **[Adaptive engine](engine.md)** — follows a signal that drifts slowly, keeps updating what it considers normal and pulls the signal gently toward it, so that a slow drift is not mistaken for a glitch.
 - **[Armor](armor.md)** — arms an algorithm: a detector, a classifier, a regressor or a limit goes into Orca, which reads it with the others.
