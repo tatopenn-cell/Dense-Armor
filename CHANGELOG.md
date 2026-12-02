@@ -5,6 +5,7 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/).
 ## [Unreleased]
 
 ### Added
+- `ExecutionDAG` and `Dataflow`: a node with the attribute `fan_in = True` can have several predecessors. It is called with a dict `{predecessor: Signal | None}` and the provenance records all its predecessors; `Dataflow.join(name, estimator, after=[...])` declares one. Nodes without the attribute still refuse a second predecessor, as before.
 - `BayesianOnlineChangepoint(prior_samples=...)`: with a value of 2 or more the prior mean and scale of the Normal are set from the first samples (median and 1.4826 times the median absolute deviation) and the recursion is run again on them. The result does not depend on the unit of the data, and `mu0` and `beta0` need not be tuned. The default 0 keeps the previous behaviour.
 
 ### Fixed
