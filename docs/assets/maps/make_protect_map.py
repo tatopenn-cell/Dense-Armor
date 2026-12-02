@@ -13,10 +13,9 @@ PAGES = [
     ("Orca", "the orchestrator of the graph", "protect/orca.md", PINK, []),
     ("Adaptive engine (online)", "follows a slow drift", "protect/engine.md", CYAN, ["engine"]),
     ("Armor (offline)", "cleans one series", "protect/armor.md", ORANGE, ["Armor"]),
-    ("Hybrid engine (offline)", "the core of Armor", "protect/hybrid_engine.md", PINK, ["hybrid_engine"]),
 ]
 
-SUMMARIES = {"Orca": "Orca", "Adaptive engine (online)": "engine", "Hybrid engine (offline)": "hybrid_engine"}
+SUMMARIES = {"Orca": "Orca", "Adaptive engine (online)": "engine"}
 
 
 def main():

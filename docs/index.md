@@ -221,8 +221,7 @@ same data.
 
 - **[Armor](protect/armor.md)** — wearable shield for a single 1D series.
 - **[Orca](protect/orca.md)** — full input + output shield for an entire model.
-- **[Hybrid engine](protect/hybrid_engine.md)** and
-  **[adaptive engine](protect/engine.md)** — the two causal engines the shields sit on.
+- **[Adaptive engine](protect/engine.md)** — follows a slow drift.
 
 **Detection** — one number per sample, high means the sample does not look like the recent
 past.

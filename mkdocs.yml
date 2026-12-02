@@ -196,7 +196,6 @@ nav:
       - Advice: protect/advice.md
       - Adaptive engine (online): protect/engine.md
       - Armor (offline): protect/armor.md
-      - Hybrid engine (offline): protect/hybrid_engine.md
   - Detection:
       - detection/index.md
       - Anomaly detection:

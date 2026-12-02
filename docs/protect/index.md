@@ -43,4 +43,3 @@ The spike is one sample; the drift is a run. Orca decides which is which.
 - **[AdviceNode](advice.md)** — what to do about a verdict: replace a spike, tell a model to adapt on a regime, reject an order or command a safe velocity on a limit; it proposes and never applies.
 - **[Adaptive engine](engine.md)** — follows a signal that drifts slowly, keeps updating what it considers normal and pulls the signal gently toward it, so that a slow drift is not mistaken for a glitch.
 - **[Armor](armor.md)** — cleans one series of numbers: it finds the readings that are obviously broken and replaces them with sensible values.
-- **[Hybrid engine](hybrid_engine.md)** — the part inside Armor that decides, reading by reading, whether a value is genuine or broken, and what to put in place of a broken one.
