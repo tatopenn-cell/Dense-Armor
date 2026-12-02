@@ -109,6 +109,15 @@
    }
   ],
   [
+   "graph",
+   "AdviceNode",
+   0.25,
+   {
+    "source": "catalog domain of the class",
+    "license": "Dense-Armor"
+   }
+  ],
+  [
    "forest",
    "AggregatedMondrianForestClassifier",
    0.25,
@@ -966,6 +975,15 @@
   [
    "ensemble",
    "ExponentiallyWeightedAverageRegressor",
+   0.25,
+   {
+    "source": "catalog domain of the class",
+    "license": "Dense-Armor"
+   }
+  ],
+  [
+   "graph",
+   "ExternalDrift",
    0.25,
    {
     "source": "catalog domain of the class",

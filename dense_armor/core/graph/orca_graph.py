@@ -66,6 +66,9 @@ class OrcaGraph:
         start_on: the opinions whose flag starts an episode; default
             ``("drift",)``: the anomaly opinion is an instant opinion in
             the answer only. ``("drift", "anomaly")`` lets it start one.
+        advice: an :class:`~dense_armor.core.graph.advice.AdviceNode` after
+            the decision, or ``None``. The answer then has its channels
+            ``advice``, ``advice_value`` and ``advice_reason`` too.
 
     Example:
         >>> import numpy as np
@@ -89,6 +92,7 @@ class OrcaGraph:
         feature: str | None = None,
         provenance: bool = False,
         start_on: tuple[str, ...] = ("drift",),
+        advice: Any = None,
     ) -> None:
         nodes: dict[str, Any] = {
             "raw": _Identity(),
@@ -104,9 +108,13 @@ class OrcaGraph:
             nodes["arbiter"] = ArbiterOpinion(arbiter, feature=feature)
         self.decision = DecisionNode(rule=rule, feature=feature, start_on=start_on)
         nodes["decision"] = self.decision
+        self.advice = advice
         edges = [("raw", n) for n in nodes if n not in ("raw", "decision")]
         edges += [(n, "decision") for n in nodes if n not in ("raw", "decision")]
         edges.append(("raw", "decision"))
+        if advice is not None:
+            nodes["advice"] = advice
+            edges.append(("decision", "advice"))
         self.dag = ExecutionDAG(
             nodes, edges, provenance=Provenance() if provenance else _NoLog())
 
@@ -127,7 +135,7 @@ class OrcaGraph:
             s = self._signal(x)
         except (TypeError, ValueError):
             s = Signal([float("nan")], names=["x"], units=[""])
-        return self.dag.run({"raw": s})["decision"]
+        return self.dag.run({"raw": s})["advice" if self.advice is not None else "decision"]
 
     def label(self, x: Any) -> str | None:
         """Like :meth:`update`, but the label as text."""
