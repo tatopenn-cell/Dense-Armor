@@ -1,5 +1,7 @@
 """
-armor.py — Armor: the wearable instance of the shield for a 1D series.
+armor.py — Armor: it arms the algorithms of the library, putting a detector, a classifier or a limit
+into the graph of Orca (``Armor().arm(...)``). It keeps the earlier call ``analizza``, which returns a
+cleaned copy of a series and the places that it changed.
 Uses only the modules in core/ and utility/ of this package.
 
 Quick use (CLI):
@@ -8,7 +10,7 @@ Quick use (CLI):
 
 Use from code:
     from dense_armor import Armor
-    a = Armor(livello_ia=0.0)        # 0 = newborn AI (FILTERS) ... 1 = mature (only MARKS)
+    a = Armor(livello_ia=0.0)        # 0 = replaces the broken values ... 1 = only marks them
     pulito, K, anomalie = a.analizza(serie)
     pulito, K, anomalie = a.analizza(today_series, riferimento=yesterday_baseline)  # anti-drift
 """
@@ -26,19 +28,10 @@ from .utility.hybrid_engine import (  # phi_ab/trigger engine, see CHANGELOG 1.1
 
 
 class Armor:
-    """Wearable shield with a universal DYNAMIC CLIP.
+    """Arms the algorithms of the library.
 
-    livello_ia (0..1): how mature the AI that wears it is.
-      0.0 -> full clip: the shield FILTERS the data (armor for a newborn AI)
-      1.0 -> zero clip: the shield does NOT touch the data, it only MARKS (a lens for a mature AI)
-    FLOOR: the marking of anomalies is NEVER clipped — at no level does the
-    shield fall silent (the anomaly may BE the answer: never erase it
-    silently). The level can be measured, not declared:
-    Armor.livello_da_entropia(entropia, vocab_size).
-
-    MEMORY: the shield is a PURE function, with no state (light by design).
-    The memory belongs to the AI that wears it: to see SLOW DRIFT
-    pass your historical baseline as `riferimento`.
+    ``arm(thing)`` takes a detector, a drift detector, a classifier, a regressor or a
+    limit guard, puts it in the graph of ``Orca`` and returns the ``Orca`` that has it.
     """
 
     def __init__(
@@ -53,12 +46,12 @@ class Armor:
         with earlier versions, not used by the hybrid engine (which has no
         state or calibration: it is a pure function, see CHANGELOG 1.1.0).
         soglia_anomalia — optional fixed threshold (None = computed from the data);
-        livello_ia — 0=newborn (filters) .. 1=mature (only marks)."""
+        livello_ia — 0=replaces the broken values .. 1=only marks them."""
         self.soglia = soglia_anomalia
         self.livello_ia = float(min(1.0, max(0.0, livello_ia)))
 
     def set_livello(self, livello: float) -> None:
-        """Update the level of the AI (0=weak -> filters; 1=mature -> marks)."""
+        """Update the level (0 -> replaces the broken values; 1 -> only marks them)."""
         self.livello_ia = float(min(1.0, max(0.0, livello)))
 
     def arm(self, thing, name=None, orca=None, **options):
@@ -128,8 +121,16 @@ class Armor:
     def analizza(
         self, serie: np.ndarray, riferimento: np.ndarray | None = None
     ) -> tuple[np.ndarray, np.ndarray, list[int]]:
-        """serie: 1D (list/array). For N-D tensors pass tensor.ravel()
-        and reshape afterwards (the shield is agnostic: the transposition is enough).
+        """The earlier call, on a series of numbers. livello_ia (0..1) says what it does
+        with the broken values: 0.0 replaces them with the local baseline and returns a
+        cleaned copy; 1.0 does not touch the data and only marks them. The marking of
+        anomalies is NEVER clipped, at any level (an anomaly may BE the answer: it is never
+        erased silently). The level can be measured, not declared:
+        Armor.livello_da_entropia(entropia, vocab_size). The call is a PURE function, with
+        no state: to see a SLOW DRIFT pass your historical baseline as `riferimento`.
+
+        serie: 1D (list/array). For N-D tensors pass tensor.ravel()
+        and reshape afterwards (the call does not depend on the shape: the transposition is enough).
         Returns (pulito, K, anomaly indices).
 
         Notes: the first two points and the points found only by the robust
@@ -187,7 +188,7 @@ class Armor:
         """SLOW DRIFT DETECTOR (uses METRO, as suggested by Salvatore).
 
         The boiled frog: infinitesimal increments (e.g. +0.004/step) invisible
-        to the point-by-point shield. Here we look at the TREND of the
+        to the point-by-point call. Here we look at the TREND of the
         increments: if their mean is systematic with respect to the noise,
         there is drift — and METRO (logarithmic scaler) resolves its scale
         even when it is below the visible precision. It works WITHOUT a
