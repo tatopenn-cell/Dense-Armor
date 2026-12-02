@@ -55,10 +55,7 @@ class _Opinion:
         return worst_memory_class([self.tool])
 
     def _value(self, x: Any) -> float | None:
-        try:
-            return _feature_value(x, self.feature)
-        except _ERRORS:
-            return None
+        return _feature_value(x, self.feature)
 
 
 class AnomalyOpinion(_Opinion):

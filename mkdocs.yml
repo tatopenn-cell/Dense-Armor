@@ -95,6 +95,7 @@ nav:
               - Surveillance: finance/surveillance.md
               - Risk: finance/risk.md
               - Regime: finance/regime.md
+              - OrcaGraph: finance/orca_graph.md
               - Drift vs noise: finance/drift_vs_noise.md
               - Single ticker: finance/single_ticker.md
               - Static vs online: finance/static_vs_online.md
@@ -239,6 +240,7 @@ nav:
           - Arbiter: protect/arbiter.md
           - Shields: protect/shields.md
           - Orca (online): protect/orca.md
+          - OrcaGraph: protect/orca_graph.md
           - Adaptive engine (online): protect/engine.md
           - Armor (offline): protect/armor.md
           - Hybrid engine (offline): protect/hybrid_engine.md

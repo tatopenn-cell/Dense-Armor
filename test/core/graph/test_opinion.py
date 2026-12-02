@@ -92,3 +92,36 @@ def test_opinion_nodes_run_in_an_execution_dag_and_the_raw_sample_is_untouched()
     out = dag.run({"raw": sample})
     assert float(out["raw"]["x"]) == 5.0 and float(sample["x"]) == 5.0
     assert float(out["band"]["flag"]) == 1.0 and float(out["j"]["x"]) == 1.0
+
+
+class _Broken:
+    def score_one(self, x):
+        raise ValueError("no")
+
+    def learn_one(self, x):
+        return None
+
+    def update(self, x):
+        raise ValueError("no")
+
+    drift_detected = False
+
+    def __call__(self, x):
+        raise ValueError("no")
+
+
+class _NanScore(_Broken):
+    def score_one(self, x):
+        return float("nan")
+
+
+def test_a_tool_that_fails_gives_none_and_never_raises():
+    assert AnomalyOpinion(_Broken())(_s(1.0)) is None
+    assert AnomalyOpinion(_NanScore())(_s(1.0)) is None
+    assert DriftOpinion(_Broken())(_s(1.0)) is None
+    assert LimitsOpinion(_Broken())(_s(1.0)) is None
+    assert ArbiterOpinion(_Broken())(_s(1.0)) is None
+
+
+def test_the_arbiter_opinion_declares_its_memory():
+    assert ArbiterOpinion(StreamingArbiter()).memory_class == "O(window)"
