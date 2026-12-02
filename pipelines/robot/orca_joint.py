@@ -24,6 +24,7 @@ from dense_armor.core.graph.opinion import BandGuard
 from dense_armor.core.graph.orca_graph import OrcaGraph
 from dense_armor.core.online.drift.bocpd import BayesianOnlineChangepoint
 from dense_armor.core.online.protect.streaming_arbiter import StreamingArbiter
+from dense_armor.roles import Signal
 
 N, HIT, STEP = 3000, 1500, 2000
 VELOCITY_LIMIT = 2.0
@@ -117,7 +118,7 @@ def measure_cost(seed: int = 0) -> dict:
         t = time.perf_counter()
         out = g.update(float(x))
         ms.append((time.perf_counter() - t) * 1e3)
-        same &= float(out["raw"]) == float(np.float32(x))
+        same &= float(out["raw"]) == float(Signal([float(x)], names=["x"], units=[""])["x"])
     return {"n": len(v), "median_ms": float(np.median(ms)),
             "p99_ms": float(np.percentile(ms, 99)), "raw_identical": bool(same)}
 

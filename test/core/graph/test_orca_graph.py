@@ -18,7 +18,7 @@ def test_the_raw_value_comes_out_as_it_went_in_and_nothing_is_blocked():
     for v in _calm(60) + [0.9, -0.9] + _calm(10, seed=1):
         out = g.update(float(v))
         assert out is not None
-        assert float(out["raw"]) == float(np.float32(v))
+        assert float(out["raw"]) == float(Signal([float(v)], names=["x"], units=[""])["x"])
 
 
 def test_a_wrong_print_is_a_spike_and_a_change_of_level_is_a_regime():

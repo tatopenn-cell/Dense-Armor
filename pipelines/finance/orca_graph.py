@@ -28,6 +28,7 @@ import numpy as np
 from dense_armor.core.graph.orca_graph import OrcaGraph
 from dense_armor.core.online.drift.bocpd import BayesianOnlineChangepoint
 from dense_armor.core.online.protect.streaming_arbiter import StreamingArbiter
+from dense_armor.roles import Signal
 from pipelines.finance.regime import synthetic_two_regime
 
 GSPC = "test/fixtures/finance/GSPC.csv"
@@ -168,7 +169,7 @@ def measure_cost(n=12000, seed=0) -> dict:
         t = time.perf_counter()
         out = g.update(float(v))
         ms.append((time.perf_counter() - t) * 1e3)
-        same &= float(out["raw"]) == float(np.float32(v))
+        same &= float(out["raw"]) == float(Signal([float(v)], names=["x"], units=[""])["x"])
     drift = g.dag.nodes["drift"].tool
     return {"n": n, "median_ms": float(np.median(ms)), "p99_ms": float(np.percentile(ms, 99)),
             "run_lengths_kept": int(len(drift.run_length_)), "raw_identical": bool(same)}
