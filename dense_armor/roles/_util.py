@@ -3,6 +3,8 @@
 import inspect
 from typing import Any
 
+import numpy as np
+
 
 def accepts_kwarg(fn: Any, name: str) -> bool:
     """True if ``fn`` declares ``name`` or a ``**kwargs`` catch-all."""
@@ -62,3 +64,21 @@ def worst_memory_class(parts):
     if any(c not in ("O(1)", "O(window)") for c in classes):
         return "unknown"
     return "O(window)" if "O(window)" in classes else "O(1)"
+
+
+def as_dict(x):
+    """A 1-D array, list or tuple of numbers as ``{"f0": v0, "f1": v1, ...}``.
+
+    Anything else (a dict, a scalar, a string, a 2-D array, a list that
+    holds a non-number) comes back unchanged and never raises, so a caller
+    that passes a dict keeps the exact same object.
+    """
+    if isinstance(x, np.ndarray):
+        if x.ndim != 1 or x.dtype.kind not in "iufb":
+            return x
+        return {f"f{i}": float(v) for i, v in enumerate(x)}
+    if isinstance(x, (list, tuple)):
+        ok = (int, float, np.integer, np.floating)
+        if x and all(isinstance(v, ok) and not isinstance(v, bool) for v in x):
+            return {f"f{i}": float(v) for i, v in enumerate(x)}
+    return x
