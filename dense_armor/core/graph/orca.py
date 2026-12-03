@@ -227,12 +227,14 @@ class Orca(_Forward):
         ``Orca``. ``input`` is the one that reads the tensor that goes in, and ``output`` the
         one that reads the response. Each can be an ``Orca``, for example the one that
         ``Armor().arm(...)`` returns, or an algorithm (it is armed with ``Armor().arm``), or
-        ``None``: the position then uses this graph. What passes a position is chosen by the
+        ``None``: the position then uses a copy of this graph in which the anomaly opinion and the
+        pressure valve also open episodes, as the point opinions did for the Arbiter. What passes a position is chosen by the
         ``Orca`` that holds it, with its algorithms, its ``rule`` and its ``limits``: each
         element of the first axis (a batch, one series per element, flattened) goes through
         a fresh copy of it, and a sample for which it proposes a value gets that value, while
         every other sample keeps its raw value. A ``spike`` is a verdict that comes after
-        ``k`` samples, and its proposal replaces the sample where the episode began. In the
+        ``k`` samples, and its proposal replaces the sample where the episode began and each other
+        sample of those ``k`` that is beyond the threshold ``c`` of the rule. In the
         input position a value that is not finite is the median of the 10 samples before it,
         and its label is ``unknown``. The array that you give is not changed. With ``output``
         the response of the model goes through that position; without it the output is
@@ -305,7 +307,9 @@ class Orca(_Forward):
         """The ``Orca`` of a position of ``protect_and_forward``: this graph, one that you
         give, or an algorithm armed with ``Armor().arm``."""
         if thing is None:
-            return self
+            cfg = copy.deepcopy(self._cfg)
+            cfg["start_on"] = tuple(dict.fromkeys((*cfg["start_on"], "anomaly", "pressure")))
+            return type(self)(**cfg)
         if isinstance(thing, Orca):
             return thing
         from dense_armor.armor import Armor
