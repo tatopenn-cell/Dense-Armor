@@ -7,7 +7,7 @@ import sys
 import numpy as np
 import pytest
 
-from dense_armor.armor import Armor, main
+from archive.armor_1d.armor_1d import Armor1D as Armor, main
 
 
 def _run(monkeypatch, *args):
@@ -54,7 +54,7 @@ def test_referto_prints_each_anomaly_and_the_drift_line(capsys):
     serie[[10, 50, 90]] = 1e6
     anomalie = Armor().referto(serie, nome="rampa")
     out = capsys.readouterr().out
-    assert "[ARMATURA] rampa: 300 punti" in out
+    assert "[ARM] rampa: 300 punti" in out
     assert "DERIVA LENTA" in out
     assert {10, 50, 90} <= set(anomalie)
     assert out.count("-> indice") == min(len(anomalie), 10)
@@ -122,5 +122,5 @@ def test_main_json_from_a_file(monkeypatch, capsys, tmp_path):
 @pytest.mark.filterwarnings("ignore:.*found in sys.modules:RuntimeWarning")
 def test_module_runs_as_a_script(monkeypatch, capsys):
     monkeypatch.setattr(sys, "argv", ["dense_armor", "1.0", "2.0", "3.0"])
-    runpy.run_module("dense_armor.armor", run_name="__main__")
+    runpy.run_module("archive.armor_1d.armor_1d", run_name="__main__")
     assert "3 punti" in capsys.readouterr().out

@@ -129,7 +129,7 @@ class DecisionNode:
     and ``<name>_flag`` (``nan`` if it did not answer). ``last`` holds the
     same as text, and ``episodes`` the list of ``(index, verdict)``.
 
-    Example:
+    Examples:
         >>> from dense_armor.core.graph.decision import DecisionNode, label_of
         >>> from dense_armor.roles import Signal
         >>> node = DecisionNode()

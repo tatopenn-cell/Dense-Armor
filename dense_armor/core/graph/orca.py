@@ -87,7 +87,7 @@ class Orca(_Forward):
             and the first ``n_init`` samples are ``unknown``. Not with
             ``feature``.
 
-    Example:
+    Examples:
         >>> import numpy as np
         >>> from dense_armor.core.graph.orca import Orca
         >>> g = Orca()

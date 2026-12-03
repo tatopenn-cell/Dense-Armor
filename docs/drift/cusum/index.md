@@ -52,6 +52,8 @@ A robot joint wears out a little every day. Each single reading still looks norm
 ::: dense_armor.core.online.drift.cusum
 
 ::: dense_armor.core.online.drift.detector
+    options:
+      docstring_style: numpy
 
 ## Details
 
@@ -64,7 +66,7 @@ A robot joint wears out a little every day. Each single reading still looks norm
 - **Very quiet sensors.** When the local noise is extremely small the raw formula can predict a
   fractional ARL, which has no physical meaning; the docstring of `detectability_report` explains
   the floor applied.
-- **Relation to Orca.** [Orca](../../protect/orca.md) judges each point against an
+- **Relation to Orca.** [Orca](../../protect/orca/index.md) judges each point against an
   per-point threshold; CUSUM is its complement for slow, sustained changes.
 - **Sources.** Reynolds, M. R. (1975), "Approximations to the Average Run Length in Cumulative Sum
   Control Charts", *Technometrics* 17(1), equation (6). Siegmund, D. (1985), *Sequential

@@ -49,7 +49,7 @@ class LinearRegression(MLBase):
     gives ``coef_`` of shape ``(k, n_features)`` and ``intercept_`` of shape ``(k,)``
     (zeros without intercept), and ``predict`` returns shape ``(n, k)``.
 
-    Example:
+    Examples:
         >>> m = LinearRegression().fit([[0.0], [1.0], [2.0]], [1.0, 3.0, 5.0])
         >>> m.coef_.round(6).tolist(), round(m.intercept_, 6)
         ([2.0], 1.0)
@@ -104,7 +104,7 @@ class LogisticRegression(MLBase):
     Raises:
         ValueError: if ``l2`` is negative or ``max_iter`` is below 1.
 
-    Example:
+    Examples:
         >>> m = LogisticRegression(l2=0.01).fit([[0.0], [1.0], [2.0], [3.0]], [0, 0, 1, 1])
         >>> m.predict([[0.0], [3.0]]).tolist()
         [0, 1]
@@ -170,7 +170,7 @@ class BayesianLinearRegression(MLBase):
         beta: noise precision of the observations.
         intercept: prepend a constant 1 to the features.
 
-    Example:
+    Examples:
         >>> m = BayesianLinearRegression(alpha=1e-6, beta=100.0).fit([[0.0], [1.0], [2.0]], [1.0, 3.0, 5.0])
         >>> round(float(m.predict([[3.0]])[0]), 3)
         7.0

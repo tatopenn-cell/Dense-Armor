@@ -52,7 +52,7 @@ def jax_lowpass(
             made only when the arguments are numbers; inside ``jax.grad`` or ``jax.jit`` they are
             traced and it is skipped.
 
-    Example:
+    Examples:
         >>> b, a = jax_lowpass(1000.0, 8000.0)
         >>> b.shape, a.shape
         ((3,), (3,))
@@ -89,7 +89,7 @@ def jax_biquad(b: Any, a: Any, x: Any) -> jax.Array:
     Returns:
         The filtered signal, with the shape of ``x``.
 
-    Example:
+    Examples:
         >>> b, a = jax_lowpass(1000.0, 8000.0)
         >>> float(jax_biquad(b, a, jnp.array([1.0, 0.0, 0.0]))[0]) == float(b[0])
         True
@@ -129,7 +129,7 @@ class JaxBiquad:
     Raises:
         ValueError: if a coefficient list has not three entries or ``a[0]`` is zero.
 
-    Example:
+    Examples:
         >>> b, a = jax_lowpass(1000.0, 8000.0)
         >>> f = JaxBiquad(b, a)
         >>> f.forward(jnp.ones(4)).shape
@@ -229,7 +229,7 @@ def jax_allpole_time_varying(a: Any, x: Any) -> jax.Array:
     Raises:
         ValueError: if ``x`` is not 1D or ``a`` is not ``(M,)`` or ``(len(x), M)`` with ``M >= 1``.
 
-    Example:
+    Examples:
         >>> jax_allpole_time_varying([-0.5], jnp.array([1.0, 0.0, 0.0, 0.0])).tolist()
         [1.0, 0.5, 0.25, 0.125]
     """

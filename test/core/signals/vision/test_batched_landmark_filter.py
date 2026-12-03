@@ -1,4 +1,4 @@
-"""Tests for BatchedLandmarkGuard."""
+"""Tests for BatchedLandmarkFilter."""
 
 import numpy as np
 import pytest
@@ -6,7 +6,7 @@ import pytest
 from dense_armor.checks import check_estimator
 from dense_armor.core.online.timeseries.kalman import KalmanFilter
 from dense_armor.core.signals.vision.landmarks import (
-    BatchedLandmarkGuard,
+    BatchedLandmarkFilter,
     _hampel_batch,
     _hampel_value,
 )
@@ -21,8 +21,8 @@ def _frame(pts, conf, i, fps=30.0):
     return {"points": pts, "confidence": conf, "t": float(i) / fps}
 
 
-def test_batched_landmark_guard_clean_stream():
-    guard = BatchedLandmarkGuard(window=7, n_sigmas=3.0, max_gap=5)
+def test_batched_landmark_filter_clean_stream():
+    guard = BatchedLandmarkFilter(window=7, n_sigmas=3.0, max_gap=5)
     n = 10
     pts = np.tile(np.arange(n, dtype=np.float32).reshape(n, 1), (1, 2)) * 10.0
     conf = np.ones(n, dtype=np.float32)
@@ -32,8 +32,8 @@ def test_batched_landmark_guard_clean_stream():
         assert out["cleaned"].sum() == 0
 
 
-def test_batched_landmark_guard_one_frame_outlier():
-    guard = BatchedLandmarkGuard(window=7, n_sigmas=3.0, max_gap=5)
+def test_batched_landmark_filter_one_frame_outlier():
+    guard = BatchedLandmarkFilter(window=7, n_sigmas=3.0, max_gap=5)
     base = np.tile(np.arange(5, dtype=np.float32).reshape(5, 1), (1, 2)) * 10.0
     conf = np.ones(5, dtype=np.float32)
     for i in range(10):
@@ -45,8 +45,8 @@ def test_batched_landmark_guard_one_frame_outlier():
     assert out["cleaned"][2] == _CLEANED_BOTH
 
 
-def test_batched_landmark_guard_moving_occluder_static_face():
-    guard = BatchedLandmarkGuard(window=7, n_sigmas=3.0, max_gap=5)
+def test_batched_landmark_filter_moving_occluder_static_face():
+    guard = BatchedLandmarkFilter(window=7, n_sigmas=3.0, max_gap=5)
     n = 8
     base = np.zeros((n, 2), dtype=np.float32)
     base[:, 0] = np.arange(n) * 10.0
@@ -66,8 +66,8 @@ def test_batched_landmark_guard_moving_occluder_static_face():
     assert max_err < 1.0
 
 
-def test_batched_landmark_guard_constant_velocity_during_gap():
-    guard = BatchedLandmarkGuard(window=7, n_sigmas=3.0, max_gap=10)
+def test_batched_landmark_filter_constant_velocity_during_gap():
+    guard = BatchedLandmarkFilter(window=7, n_sigmas=3.0, max_gap=10)
     conf = np.ones(1, dtype=np.float32)
     for i in range(60):
         guard.transform_one(
@@ -81,8 +81,8 @@ def test_batched_landmark_guard_constant_velocity_during_gap():
         assert abs(out["points"][0, 0] - (177.0 + (i + 1) * 3.0)) < 1.0
 
 
-def test_batched_landmark_guard_variable_fps():
-    guard = BatchedLandmarkGuard(window=7, n_sigmas=3.0, max_gap=10)
+def test_batched_landmark_filter_variable_fps():
+    guard = BatchedLandmarkFilter(window=7, n_sigmas=3.0, max_gap=10)
     conf = np.ones(1, dtype=np.float32)
     for i in range(60):
         pt = np.array([[i * 3.0, 0.0]], dtype=np.float32)
@@ -94,9 +94,9 @@ def test_batched_landmark_guard_variable_fps():
         assert abs(out["points"][0, 0] - (177.0 + (i + 1) * 3.0)) < 1.0
 
 
-def test_batched_landmark_guard_gap_decays_to_neutral():
+def test_batched_landmark_filter_gap_decays_to_neutral():
     neutral = np.array([[0.0, 0.0], [10.0, 0.0], [20.0, 0.0]], dtype=np.float32)
-    guard = BatchedLandmarkGuard(window=7, n_sigmas=3.0, max_gap=3, neutral=neutral)
+    guard = BatchedLandmarkFilter(window=7, n_sigmas=3.0, max_gap=3, neutral=neutral)
     conf = np.ones(3, dtype=np.float32)
     moved = neutral + 5.0
     for i in range(10):
@@ -116,15 +116,15 @@ def test_batched_landmark_guard_gap_decays_to_neutral():
                 prev[p] = d
 
 
-def test_batched_landmark_guard_neutral_first_frame():
-    guard = BatchedLandmarkGuard()
+def test_batched_landmark_filter_neutral_first_frame():
+    guard = BatchedLandmarkFilter()
     base = np.array([[5.0, 7.0], [10.0, 3.0], [20.0, 9.0]], dtype=np.float32)
     guard.transform_one(_frame(base, np.ones(3, dtype=np.float32), 0))
     assert np.allclose(guard.neutral_, base, atol=_TOL_1E_6)
 
 
-def test_batched_landmark_guard_neutral_partial_occlusion():
-    guard = BatchedLandmarkGuard()
+def test_batched_landmark_filter_neutral_partial_occlusion():
+    guard = BatchedLandmarkFilter()
     base = np.array([[5.0, 7.0], [10.0, 3.0], [20.0, 9.0]], dtype=np.float32)
     conf = np.ones(3, dtype=np.float32)
     conf[0] = 0.0
@@ -136,16 +136,16 @@ def test_batched_landmark_guard_neutral_partial_occlusion():
     assert np.allclose(guard.neutral_[0], base[0], atol=_TOL_1E_6)
 
 
-def test_batched_landmark_guard_point_occluded_before_first_measurement():
-    guard = BatchedLandmarkGuard()
+def test_batched_landmark_filter_point_occluded_before_first_measurement():
+    guard = BatchedLandmarkFilter()
     pts = np.array([[50.0, 60.0], [10.0, 3.0]], dtype=np.float32)
     out = guard.transform_one(_frame(pts, np.array([0.0, 1.0], dtype=np.float32), 0))
     assert np.allclose(out["points"][0], [50.0, 60.0])
 
 
-def test_batched_landmark_guard_clone_with_neutral_then_long_gap():
+def test_batched_landmark_filter_clone_with_neutral_then_long_gap():
     neutral = np.zeros((3, 2))
-    guard = BatchedLandmarkGuard(neutral=neutral, max_gap=2).clone()
+    guard = BatchedLandmarkFilter(neutral=neutral, max_gap=2).clone()
     pts = np.array([[5.0, 7.0], [10.0, 3.0], [20.0, 9.0]], dtype=np.float32)
     for i in range(5):
         guard.transform_one(_frame(pts, np.ones(3, dtype=np.float32), i))
@@ -156,8 +156,8 @@ def test_batched_landmark_guard_clone_with_neutral_then_long_gap():
     assert np.all(d_neutral < d_last)
 
 
-def test_batched_landmark_guard_hampel_history_reset_after_gap():
-    guard = BatchedLandmarkGuard(window=7, n_sigmas=3.0, max_gap=20)
+def test_batched_landmark_filter_hampel_history_reset_after_gap():
+    guard = BatchedLandmarkFilter(window=7, n_sigmas=3.0, max_gap=20)
     at = np.array([[10.0, 10.0]], dtype=np.float32)
     far = np.array([[40.0, 10.0]], dtype=np.float32)
     for i in range(10):
@@ -168,8 +168,8 @@ def test_batched_landmark_guard_hampel_history_reset_after_gap():
     assert out["cleaned"][0] == 0
 
 
-def test_check_estimator_batched_landmark_guard():
-    guard = BatchedLandmarkGuard()
+def test_check_estimator_batched_landmark_filter():
+    guard = BatchedLandmarkFilter()
     result = check_estimator(guard)
     print(
         f"check_estimator result: failed={result['failed']}, not_applicable={result['not_applicable']}, skipped={result['skipped']}"
@@ -179,7 +179,7 @@ def test_check_estimator_batched_landmark_guard():
     assert guard._unit_test_skips() == set()
 
 
-def test_batched_landmark_guard_matches_dense_armor_kalman_filter():
+def test_batched_landmark_filter_matches_dense_armor_kalman_filter():
     dt = 1.0 / 30.0
     f = np.array([[1, 0, dt, 0], [0, 1, 0, dt], [0, 0, 1, 0], [0, 0, 0, 1.0]])
     h = np.array([[1.0, 0, 0, 0], [0, 1.0, 0, 0]])
@@ -187,7 +187,7 @@ def test_batched_landmark_guard_matches_dense_armor_kalman_filter():
     r = np.diag([1e-3, 1e-3])
     rng = np.random.default_rng(2)
     track = np.cumsum(rng.normal(0.5, 0.05, size=(60, 2)), axis=0)
-    guard = BatchedLandmarkGuard(n_sigmas=1e9)
+    guard = BatchedLandmarkFilter(n_sigmas=1e9)
     kf = KalmanFilter(
         F=f,
         H=h,
@@ -206,8 +206,8 @@ def test_batched_landmark_guard_matches_dense_armor_kalman_filter():
             assert np.abs(out - kf._x[:2]).max() < 1e-3
 
 
-def test_batched_landmark_guard_hampel_matches_landmark_cleaner():
-    """BatchedLandmarkGuard's Hampel rule matches LandmarkCleaner's per-point rule."""
+def test_batched_landmark_filter_hampel_matches_landmark_cleaner():
+    """BatchedLandmarkFilter's Hampel rule matches LandmarkCleaner's per-point rule."""
     rng = np.random.default_rng(1)
     hist = rng.normal(0.0, 1.0, size=(40, 7))
     hist[:5, :5] = np.nan
@@ -221,11 +221,11 @@ def test_batched_landmark_guard_hampel_matches_landmark_cleaner():
         assert abs(filt[k] - want) < _TOL_1E_6
 
 
-def test_batched_landmark_guard_p99_performance():
+def test_batched_landmark_filter_p99_performance():
     """Measure p99 latency for 68 points."""
     import time
 
-    guard = BatchedLandmarkGuard(window=7, n_sigmas=3.0, max_gap=5)
+    guard = BatchedLandmarkFilter(window=7, n_sigmas=3.0, max_gap=5)
     base = np.random.randn(68, 2).astype(np.float32)
     conf = np.ones(68, dtype=np.float32)
     latencies = []
@@ -240,27 +240,27 @@ def test_batched_landmark_guard_p99_performance():
         latencies.append(time.perf_counter() - t0)
 
     p99 = np.percentile(latencies, 99)
-    print(f"BatchedLandmarkGuard p99: {p99:.6f} s")
+    print(f"BatchedLandmarkFilter p99: {p99:.6f} s")
     assert p99 < guard.budget_s
 
 
-def test_batched_landmark_guard_state_dict_restores_what_was_learned():
+def test_batched_landmark_filter_state_dict_restores_what_was_learned():
     rng = np.random.default_rng(3)
     base = rng.uniform(0, 100, size=(6, 2))
-    a = BatchedLandmarkGuard()
+    a = BatchedLandmarkFilter()
     for i in range(12):
         a.transform_one(_frame(base + 0.01 * i, np.ones(6), i))
     state = a.state_dict()
     assert {"x_", "p_", "hist_", "gap_", "initialized_"} <= set(state)
-    b = BatchedLandmarkGuard()
+    b = BatchedLandmarkFilter()
     b.load_state_dict(state)
     nxt = _frame(base + 0.12, np.ones(6), 12)
     assert np.allclose(a.transform_one(nxt)["points"], b.transform_one(nxt)["points"])
 
 
 @pytest.mark.parametrize("points", [np.zeros((4, 3)), np.zeros(4), np.zeros((2, 2, 2))])
-def test_batched_landmark_guard_gives_none_for_points_that_are_not_n_by_2(points):
-    guard = BatchedLandmarkGuard()
+def test_batched_landmark_filter_gives_none_for_points_that_are_not_n_by_2(points):
+    guard = BatchedLandmarkFilter()
     assert (
         guard.transform_one({"points": points, "confidence": np.ones(4), "t": 0.0})
         is None
@@ -269,9 +269,9 @@ def test_batched_landmark_guard_gives_none_for_points_that_are_not_n_by_2(points
     assert guard.x_ is None
 
 
-def test_batched_landmark_guard_never_raises_on_odd_parameters_or_neutral():
+def test_batched_landmark_filter_never_raises_on_odd_parameters_or_neutral():
     base = np.arange(10, dtype=float).reshape(5, 2)
-    guard = BatchedLandmarkGuard(
+    guard = BatchedLandmarkFilter(
         window=1, n_sigmas=-2.0, max_gap=-1, neutral=np.zeros((3, 2))
     )
     for i in range(10):

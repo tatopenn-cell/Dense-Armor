@@ -33,7 +33,7 @@ def spectral_centroid(
     Returns:
         Array of shape ``(n_frames,)``.
 
-    Example:
+    Examples:
         >>> t = np.arange(4096) / 8000.0
         >>> c = spectral_centroid(np.sin(2 * np.pi * 1000 * t), 8000.0, 1024, 512)
         >>> bool(abs(c.mean() - 1000.0) < 10.0)
@@ -78,7 +78,7 @@ def spectral_rolloff(
     Raises:
         ValueError: if ``roll_percent`` is not in ``(0, 1)``.
 
-    Example:
+    Examples:
         >>> t = np.arange(4096) / 8000.0
         >>> r = spectral_rolloff(np.sin(2 * np.pi * 1000 * t), 8000.0, 0.85, 1024, 512)
         >>> bool(abs(r.mean() - 1000.0) < 30.0)
@@ -121,7 +121,7 @@ def spectral_flatness(
     Returns:
         Array of shape ``(n_frames,)``.
 
-    Example:
+    Examples:
         >>> t = np.arange(4096) / 8000.0
         >>> f = spectral_flatness(np.sin(2 * np.pi * 1000 * t), 1024, 512)
         >>> bool(f.max() < 0.05)
@@ -152,7 +152,7 @@ def spectral_flux(
     Returns:
         Array of shape ``(n_frames,)``.
 
-    Example:
+    Examples:
         >>> x = np.concatenate([np.zeros(2048), np.ones(2048)])
         >>> f = spectral_flux(x, 512, 512)
         >>> bool(f[:3].max() == 0.0 and f.max() > 0.0)

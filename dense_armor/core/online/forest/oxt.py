@@ -433,7 +433,7 @@ class OnlineExtraTreesRegressor(Regressor):
         )
 
     def _detector(self, template: Any, delta: float) -> Any:
-        return ADWIN(delta=delta) if template is None else template.clone()
+        return ADWIN(delta=delta, max_window=200) if template is None else template.clone()
 
     def _member(self, d: int) -> _Member:
         return _Member(

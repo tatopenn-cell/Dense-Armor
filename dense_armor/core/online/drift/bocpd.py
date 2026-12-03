@@ -45,7 +45,7 @@ not written explicitly in the paper: it is derived in the docstring of
 :meth:`_predictive` and pinned by a test against the recursion without
 truncation.
 
-Example:
+Examples:
     >>> import numpy as np
     >>> from dense_armor.core.online.drift.bocpd import BayesianOnlineChangepoint
     >>> det = BayesianOnlineChangepoint(lam=100.0)

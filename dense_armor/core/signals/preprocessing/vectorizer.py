@@ -62,7 +62,7 @@ class TextVectorizer(Transformer):
         ValueError: on a bad ``ngram_range``, a negative ``max_features``,
             or a bad ``norm``.
 
-    Example:
+    Examples:
         >>> v = TextVectorizer().fit(["a b", "a c", None])
         >>> v.tfidf_.n_docs_, v.n_missing_
         (2, 1)
@@ -186,7 +186,7 @@ class TextVectorizer(Transformer):
         ignored, because the vectorizer is unsupervised and the
         document order does not change the state.
 
-        Example:
+        Examples:
             >>> v = TextVectorizer().fit(["a b", "a c", None])
             >>> v.tfidf_.n_docs_, v.n_missing_
             (2, 1)

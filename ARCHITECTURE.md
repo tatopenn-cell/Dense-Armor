@@ -699,7 +699,7 @@ A new skip needs a test of the same kind: it shows that the skip is declared, th
 | `noise.py` | `AIHardwareProfiler` | hardware profiler |
 | `preset.py` | | presets |
 
-Package-level files: `_compat.py` keeps the old import paths working (each old name resolves to the same module object), and `__main__.py` runs `python -m dense_armor`, which calls `armor.main`.
+Package-level files: `_compat.py` keeps the old import paths working (each old name resolves to the same module object).
 
 ## 7. mcp_server
 

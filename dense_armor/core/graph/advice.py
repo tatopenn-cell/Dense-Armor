@@ -70,7 +70,7 @@ class ExternalDrift(DriftDetector):
     at every sample and reads ``drift_detected`` after it, as
     ``DriftAdaptiveClassifier`` does, adapts at the sample after the verdict.
 
-    Example:
+    Examples:
         >>> d = ExternalDrift()
         >>> d.update(0.0).drift_detected
         False

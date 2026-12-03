@@ -23,7 +23,7 @@ class Program:
     Args:
         steps: the callables to apply in order.
 
-    Example:
+    Examples:
         >>> from dense_armor.core.graph.dsl import rot90, hmirror
         >>> from dense_armor.core.graph.grid import Grid
         >>> p = Program([rot90, hmirror])

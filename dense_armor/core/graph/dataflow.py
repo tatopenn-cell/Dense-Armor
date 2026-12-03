@@ -26,7 +26,7 @@ class Dataflow:
             a name that was not declared before it, or on a join whose
             estimator does not have ``fan_in = True``.
 
-    Example:
+    Examples:
         >>> class E:
         ...     pass
         >>> d = Dataflow().source("raw", E()).then("clean", E(), after="raw")

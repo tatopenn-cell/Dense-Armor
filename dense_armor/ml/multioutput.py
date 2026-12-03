@@ -55,7 +55,7 @@ class PerOutputClassifier(MLBase):
         order: unused, kept for symmetry with the chains.
         seed: unused.
 
-    Example:
+    Examples:
         >>> from dense_armor.ml.linear import LogisticRegression
         >>> X = [[0.0], [1.0], [2.0], [3.0]]
         >>> Y = [[0, 1], [0, 1], [1, 0], [1, 0]]
@@ -95,7 +95,7 @@ class PerOutputRegressor(MLBase):
         order: unused, kept for symmetry with the chains.
         seed: unused.
 
-    Example:
+    Examples:
         >>> from dense_armor.ml.linear import LinearRegression
         >>> X = [[0.0], [1.0], [2.0]]
         >>> m = PerOutputRegressor(LinearRegression).fit(X, [[1.0, 0.0], [3.0, -1.0], [5.0, -2.0]])
@@ -133,7 +133,7 @@ class ClassifierChain(MLBase):
         order: the order of the targets, or ``None`` for a random permutation.
         seed: seed of the random order.
 
-    Example:
+    Examples:
         >>> from dense_armor.ml.linear import LogisticRegression
         >>> X = [[0.0], [1.0], [2.0], [3.0]]
         >>> Y = [[0, 1], [0, 1], [1, 0], [1, 0]]
@@ -182,7 +182,7 @@ class RegressorChain(MLBase):
         order: the order of the targets, or ``None`` for a random permutation.
         seed: seed of the random order.
 
-    Example:
+    Examples:
         >>> from dense_armor.ml.linear import LinearRegression
         >>> X = [[0.0], [1.0], [2.0]]
         >>> m = RegressorChain(lambda: LinearRegression(l2=1e-6), order=[0, 1]).fit(X, [[1.0, 2.0], [3.0, 6.0], [5.0, 10.0]])
@@ -229,7 +229,7 @@ class ProbabilisticClassifierChain(ClassifierChain):
         order: the order of the targets, or ``None`` for a random permutation.
         seed: seed of the random order.
 
-    Example:
+    Examples:
         >>> from dense_armor.ml.linear import LogisticRegression
         >>> X = [[0.0], [1.0], [2.0], [3.0]]
         >>> Y = [[0, 1], [0, 1], [1, 0], [1, 0]]

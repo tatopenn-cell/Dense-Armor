@@ -92,7 +92,7 @@ class AudioInput:
     Raises:
         ValueError: if ``scaling`` is not one of the above.
 
-    Example:
+    Examples:
         >>> from dense_armor.core.signals.stats.sdft import SDFT
         >>> import numpy as np
         >>> a = AudioInput(SDFT(4))
@@ -221,7 +221,7 @@ def run_channels(
     Raises:
         ValueError: if the blocks do not all have the same number of channels, or there is none.
 
-    Example:
+    Examples:
         >>> import numpy as np
         >>> from dense_armor.core.online.anomaly.filters import HampelScorer
         >>> x = np.zeros((2048, 2))

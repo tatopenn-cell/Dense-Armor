@@ -26,7 +26,7 @@ class AudioFileStream:
         block: block length in samples.
         hop: step between blocks; defaults to ``block``.
 
-    Example:
+    Examples:
         >>> import tempfile, os
         >>> from dense_armor.core.audio.wav import write_wav
         >>> p = os.path.join(tempfile.mkdtemp(), "a.wav")

@@ -44,7 +44,7 @@ class Constraint:
         check: ``check(state_src, state_dst) -> bool``, ``False`` when the
             relation is broken.
 
-    Example:
+    Examples:
         >>> c = Constraint("no test db in production", lambda s, d: not (s["tier"] == "production" and d["env"] == "test"))
         >>> c({"tier": "production"}, {"env": "test"})
         False

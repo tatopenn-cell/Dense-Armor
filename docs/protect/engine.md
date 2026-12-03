@@ -82,7 +82,7 @@ print(y.shape)
 
 ## 5. Where Orca uses it
 
-`Orca.protect_and_forward` calls the filter on the response of a model. The input of the model is read by the graph of [Orca](orca.md): the model receives a copy in which a spike has the value that Orca proposes. On top of the filter there is a constant gate: on the input side it takes a weighted mean of the damped value, with weight 0.15, and the clean reference, with weight 0.85; on the output side it checks the response of the model against its own response to the clean reference. Used alone, the filter gives the same soft damping without the difference between input and output: one stream, cleaned.
+`Orca.protect_and_forward` calls the filter on the response of a model. The input of the model is read by the graph of [Orca](orca/index.md): the model receives a copy in which a spike has the value that Orca proposes. On top of the filter there is a constant gate: on the input side it takes a weighted mean of the damped value, with weight 0.15, and the clean reference, with weight 0.85; on the output side it checks the response of the model against its own response to the clean reference. Used alone, the filter gives the same soft damping without the difference between input and output: one stream, cleaned.
 
 ## API reference
 
@@ -92,4 +92,4 @@ print(y.shape)
 
 ## Details
 
-**See also**: [Orca](orca.md), which calls this filter on the response of a model. It is also the filter that the adversarial test suite exercises directly (`test/experiments/test_boundA.py` to `test_boundE.py`), behind the [robustness numbers on the home page](../index.md).
+**See also**: [Orca](orca/index.md), which calls this filter on the response of a model. It is also the filter that the adversarial test suite exercises directly (`test/experiments/test_boundA.py` to `test_boundE.py`), behind the [robustness numbers on the home page](../index.md).

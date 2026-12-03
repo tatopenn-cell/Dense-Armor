@@ -100,7 +100,7 @@ def test_bayes_rejects_bad_alpha_beta():
 def test_bayes_rejects_non_dict_input():
     model = BayesianLinearRegression()
     with pytest.raises(TypeError, match="dict"):
-        model.predict_one([1.0, 2.0])
+        model.predict_one("not a dict")
 
 
 def test_payload_rejects_bad_lam_delta():

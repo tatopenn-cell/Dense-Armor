@@ -32,7 +32,7 @@ def cosine_similarity(a: dict, b: dict) -> float:
     Returns:
         The cosine, in ``[-1, 1]``; 0.0 if either document is all zero.
 
-    Example:
+    Examples:
         >>> round(cosine_similarity({"a": 1.0, "b": 2.0},
         ...                         {"a": 2.0, "b": 4.0}), 6)
         1.0
@@ -67,7 +67,7 @@ def cosine_similarity_many(query: dict, matrix: list[dict]) -> np.ndarray:
         A numpy array, one cosine per document, in the order of
         ``matrix``.
 
-    Example:
+    Examples:
         >>> cosine_similarity_many(
         ...     {"a": 1.0}, [{"a": 1.0}, {"a": 0.0}]).tolist()
         [1.0, 0.0]
@@ -258,7 +258,7 @@ class SparseCosineIndex:
             cosine of each query against each document. 0.0 where either
             side is all zero, never ``nan``.
 
-        Example:
+        Examples:
             >>> idx = SparseCosineIndex([{"a": 1.0, "b": 2.0}, {"a": 2.0}])
             >>> idx.query_many([{"a": 1.0}]).round(4).tolist()
             [[0.4472], [1.0]]
@@ -332,7 +332,7 @@ class SparseCosineIndex:
         both is in ``benchmarks/primitives.json``, written by
         ``benchmarks/primitives.py``.
 
-        Example:
+        Examples:
             >>> idx = SparseCosineIndex([{"a": 1.0}, {"b": 1.0}])
             >>> [(d, round(s, 3)) for d, s in idx.top_k_threshold({"a": 1.0}, k=2)]
             [(0, 1.0), (1, 0.0)]
@@ -418,7 +418,7 @@ class SparseCosineIndex:
             A numpy array of length ``n_documents_``; 0.0 where either
             side is all zero, never ``nan``.
 
-        Example:
+        Examples:
             >>> idx = SparseCosineIndex([{"a": 1.0, "b": 2.0}, {"a": 2.0}])
             >>> idx.query({"a": 1.0}).round(4).tolist()
             [0.4472, 1.0]

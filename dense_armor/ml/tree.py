@@ -63,7 +63,7 @@ class BatchDecisionTreeClassifier(MLBase):
         max_depth: depth limit, or ``None``.
         min_samples_split: smallest node that is split.
 
-    Example:
+    Examples:
         >>> m = BatchDecisionTreeClassifier().fit([[0.0], [1.0], [2.0], [3.0]], [0, 0, 1, 1])
         >>> m.predict([[0.5], [2.5]]).tolist(), m.depth_
         ([0, 1], 1)
@@ -310,7 +310,7 @@ class DecisionTreeClassifier(_Tree):
             is below 1, ``max_depth`` is negative, or ``sample_weight`` has the wrong length, a negative
             or non-finite value, or only zeros.
 
-    Example:
+    Examples:
         >>> X = [[0.0], [1.0], [2.0], [3.0]]
         >>> m = DecisionTreeClassifier().fit(X, [0, 0, 1, 1])
         >>> m.predict([[0.5], [2.5]]).tolist(), m.depth_
@@ -369,7 +369,7 @@ class DecisionTreeRegressor(_Tree):
         splitter: ``"best"`` or ``"random"``.
         seed: seed of the random choices.
 
-    Example:
+    Examples:
         >>> m = DecisionTreeRegressor().fit([[0.0], [1.0], [2.0], [3.0]], [1.0, 1.0, 5.0, 5.0])
         >>> m.predict([[0.2], [2.8]]).tolist()
         [1.0, 5.0]
@@ -496,7 +496,7 @@ class MondrianForestClassifier(_Mondrian):
         lifetime: lifetime of the Mondrian process (``inf`` splits until the points are alone).
         seed: seed of the random choices.
 
-    Example:
+    Examples:
         >>> X = [[0.0], [0.1], [1.0], [1.1]]
         >>> m = MondrianForestClassifier(n_trees=8, seed=1).fit(X, [0, 0, 1, 1])
         >>> m.predict([[0.05], [1.05]]).tolist()
@@ -548,7 +548,7 @@ class MondrianForestRegressor(_Mondrian):
         lifetime: lifetime of the Mondrian process.
         seed: seed of the random choices.
 
-    Example:
+    Examples:
         >>> m = MondrianForestRegressor(n_trees=8, seed=1).fit([[0.0], [0.1], [1.0], [1.1]], [0.0, 0.0, 4.0, 4.0])
         >>> m.predict([[0.05], [1.05]]).round().tolist()
         [0.0, 4.0]

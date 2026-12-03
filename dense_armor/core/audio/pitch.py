@@ -38,7 +38,7 @@ def cmndf(x, tau_max: int) -> np.ndarray:
     Raises:
         ValueError: if ``x`` is not 1D with two samples or ``tau_max < 1``.
 
-    Example:
+    Examples:
         >>> d = cmndf(np.sin(2 * np.pi * np.arange(64) / 16), 24)
         >>> int(np.argmin(d[2:]) + 2)
         16
@@ -90,7 +90,7 @@ def yin_f0(
         ValueError: if ``sr``, ``f0_min`` or ``threshold`` is not positive, or ``f0_max`` is
             not above ``f0_min``.
 
-    Example:
+    Examples:
         >>> n = np.arange(1024)
         >>> round(yin_f0(np.sin(2 * np.pi * 440 * n / 8000), 8000, 100.0, 0.1), -1)
         440.0
@@ -125,7 +125,7 @@ class YIN(Root):
         threshold: absolute threshold on ``d'``.
         f0_max: the highest F0 searched, in Hz, or ``None``.
 
-    Example:
+    Examples:
         >>> y = YIN(8000, 100.0, 0.1)
         >>> round(float(y.update_many(np.sin(2 * np.pi * 200 * np.arange(1024) / 8000))), 0)
         200.0

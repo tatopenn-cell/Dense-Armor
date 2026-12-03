@@ -9,7 +9,7 @@ Reference: Breiman, Friedman, Olshen, Stone (1984). *Classification and
 Regression Trees.* Wadsworth. Chapter 2: gini impurity and the
 recursive binary splitting.
 
-Example:
+Examples:
     >>> from dense_armor.core.online.tree.batch import BatchDecisionTreeClassifier
     >>> X = [{"x": 0.0}, {"x": 1.0}, {"x": 2.0}, {"x": 3.0}]
     >>> y = [0, 0, 1, 1]

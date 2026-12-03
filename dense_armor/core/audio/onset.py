@@ -57,7 +57,7 @@ def onset_detect(
         ValueError: if ``sr``, ``min_gap`` or ``context`` is not positive, or ``min_flux`` is
             negative.
 
-    Example:
+    Examples:
         >>> x = np.zeros(16000)
         >>> x[8000:8040] = np.hanning(40)
         >>> t = onset_detect(x, 8000.0)

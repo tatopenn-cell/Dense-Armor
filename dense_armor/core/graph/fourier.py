@@ -43,7 +43,7 @@ class GraphFourier:
         eigenvalues: the frequencies, ascending, shape ``(n,)``.
         basis: the eigenvectors as columns, shape ``(n, n)``.
 
-    Example:
+    Examples:
         >>> from dense_armor.core.graph.core import Graph
         >>> f = GraphFourier(Graph(3, [(0, 1, 1.0), (1, 2, 1.0)]))
         >>> bool(np.allclose(f.inverse(f.transform([1.0, 2.0, 4.0])), [1.0, 2.0, 4.0]))

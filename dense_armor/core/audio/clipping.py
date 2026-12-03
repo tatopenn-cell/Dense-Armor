@@ -17,7 +17,7 @@ def hard_clip(x: np.ndarray, level: float) -> np.ndarray:
     Raises:
         ValueError: if ``level`` is outside ``(0, 1]``.
 
-    Example:
+    Examples:
         >>> hard_clip(np.array([-2.0, 0.5, 2.0]), 1.0).tolist()
         [-1.0, 0.5, 1.0]
     """

@@ -34,7 +34,7 @@ class Chorus(StatefulRoot):
     Raises:
         ValueError: if a parameter is out of range.
 
-    Example:
+    Examples:
         >>> c = Chorus(rate_hz=0.0, depth_ms=0.0, mix=1.0, sr=1000.0, delay_ms=2.0)
         >>> c.update_many([1.0, 2.0, 3.0, 4.0]).tolist()
         [0.0, 0.0, 1.0, 2.0]
@@ -136,7 +136,7 @@ class Phaser(StatefulRoot):
     Raises:
         ValueError: if a parameter is out of range.
 
-    Example:
+    Examples:
         >>> p = Phaser(rate_hz=0.0, depth=0.0, stages=2, sr=8000.0, mix=1.0)
         >>> y = p.update_many(np.r_[1.0, np.zeros(2000)])
         >>> bool(abs((y ** 2).sum() - 1.0) < 1e-9)

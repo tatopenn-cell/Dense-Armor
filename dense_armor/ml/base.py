@@ -33,7 +33,7 @@ class NotFittedError(ValueError, AttributeError):
     It is a ``ValueError`` and an ``AttributeError`` at once, as the error of scikit-learn
     is: code that caught the ``AttributeError`` of a missing ``coef_`` still catches it.
 
-    Example:
+    Examples:
         >>> from dense_armor.ml.linear import LinearRegression
         >>> try:
         ...     LinearRegression().predict([[1.0]])
@@ -128,7 +128,7 @@ def _needs_fit(fn):
 class MLBase(SklearnCompat, Root):
     """Root of the classes: parameters, ``clone`` and ``state_dict``.
 
-    Example:
+    Examples:
         >>> class Mean(MLBase):
         ...     def fit(self, X, y=None):
         ...         self.mean_ = float(np.mean(X))
@@ -156,7 +156,7 @@ class MLBase(SklearnCompat, Root):
 def require_y(y) -> None:
     """Raise ``ValueError`` when a ``fit`` that needs a target gets ``None``.
 
-    Example:
+    Examples:
         >>> require_y([0, 1])
         >>> require_y(None)
         Traceback (most recent call last):
@@ -178,7 +178,7 @@ def _warn_dropped(n: int) -> None:
 def finite(x) -> tuple[np.ndarray, int]:
     """Return the finite values of ``x`` as float64 and the number dropped.
 
-    Example:
+    Examples:
         >>> finite([1.0, float("nan"), 3.0])[1]
         1
     """
@@ -192,7 +192,7 @@ def finite(x) -> tuple[np.ndarray, int]:
 def finite_pairs(x, y) -> tuple[np.ndarray, np.ndarray, int]:
     """Return the pairs where both values are finite and the number dropped.
 
-    Example:
+    Examples:
         >>> a, b, k = finite_pairs([1.0, float("nan"), 3.0], [1.0, 2.0, 3.0])
         >>> a.tolist(), k
         ([1.0, 3.0], 1)

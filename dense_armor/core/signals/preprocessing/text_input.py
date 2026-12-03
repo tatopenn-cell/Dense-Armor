@@ -40,7 +40,7 @@ class TextInput(AudioInput):
         vectorizer: a :class:`TextVectorizer` to share between adapters. Each document is
             learned by it and then transformed.
 
-    Example:
+    Examples:
         >>> from dense_armor.core.online.anomaly.mahalanobis import OnlineRobustMahalanobis
         >>> a = TextInput(OnlineRobustMahalanobis(feature_keys=["n_terms"]))
         >>> _ = a.feed("the cat sat on the mat")

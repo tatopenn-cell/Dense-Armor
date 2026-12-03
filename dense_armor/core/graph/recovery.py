@@ -18,7 +18,7 @@ def project_l1_ball(z, radius: float) -> np.ndarray:
     The threshold ``s`` is the one with ``sum max(0, |z_j| - s) = radius``
     (Eq. (23)-(24) of the paper).
 
-    Example:
+    Examples:
         >>> project_l1_ball([3.0, 1.0], 2.0).tolist()
         [2.0, 0.0]
     """
@@ -45,7 +45,7 @@ def prox_l1(z, gamma: float) -> np.ndarray:
 def project_l2_ball(z, center, radius: float) -> np.ndarray:
     """Projection of ``z`` on ``{v : ||v - center||_2 <= radius}`` (Eq. (28)).
 
-    Example:
+    Examples:
         >>> project_l2_ball([3.0, 4.0], [0.0, 0.0], 1.0).round(3).tolist()
         [0.6, 0.8]
     """
