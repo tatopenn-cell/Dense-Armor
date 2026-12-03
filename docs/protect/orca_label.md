@@ -1,6 +1,21 @@
-# Label: one verdict for each sample
+# Label: A Verdict for Every Sample
 
-A stream has two kinds of trouble that look the same on the day they happen. A wrong value is one sample that goes far and comes back: it must not be followed. A new level is a jump that stays: it must be followed. Both start as a large value, and the answer to each is the opposite. `Orca` waits a few samples, looks at what came after the first large one, and gives each sample a label: `clean`, `deviating`, `spike`, `regime`, `limit` or `unknown`. It keeps the list of the verdicts, and it never changes your data.
+In a data stream, two very different problems look identical at the exact moment they appear:
+
+* **A transient error (spike):** A value jumps far from the baseline and immediately drops back. It is noise and must be ignored.
+* **A new level (regime):** A value jumps and stays at the new height. It is a real shift and must be learned.
+
+Because both start with a sudden jump, reacting on the first step is risky. **Orca** solves this by waiting a few samples before issuing a verdict. It inspects what happens right after the initial trigger and assigns one of six labels to every sample: `clean`, `deviating`, `spike`, `regime`, `limit`, or `unknown`.
+
+## How the Waiting Rule Works
+
+1. **Hold judgment on the trigger (deviating):** When an opinion in `start_on` fires, Orca does not guess. It marks the sample as `deviating` and starts watching.
+2. **Observe the next k samples:** By default, Orca waits for **5 samples** (`k=5` in `MedianZRule`) to see whether the stream settles back or stays shifted.
+3. **Issue the final verdict:**
+    * If the stream returns to its previous baseline, the trigger was a **spike** (a bad reading or brief glitch). Orca suggests the baseline median as a replacement value.
+    * If the stream stays away from the baseline, the trigger was the start of a **regime** (a new normal).
+
+Those `k` samples of patience are the exact latency cost required to tell noise apart from a true change. Orca records every episode in `orca.episodes` and **never modifies your original data**.
 
 ## A first example: a spike and a new level
 
@@ -24,7 +39,9 @@ print(g.episodes)
 [(200, 'spike'), (252, 'regime')]
 ```
 
-Each pair is the sample where an episode began and its verdict. The wrong value is a `spike`. The level that moves from 250 is a `regime`, and it is seen at 252. The figure above is this series: the pink line is the first episode, the blue line the second.
+Each pair is the sample where an episode began and its verdict. The wrong value is a `spike`. The level that moves from 250 is a `regime`, and it is seen at 252. The figure is this series: the pink line is the first episode, the blue line the second, and the orange points are the samples that waited for the verdict.
+
+![The verdicts of Orca on 300 samples: a spike at 200 begins an episode, a level that moves from 250 begins another, and the orange points are the samples that waited for the verdict.](../assets/orca/label_series.png)
 
 ## 1. What comes out of one sample
 
@@ -50,7 +67,10 @@ for i, v in enumerate(x[:206]):
 205 spike -0.48 -0.11
 ```
 
-`out` is the answer for the sample, and `g.last` is the same in text. `raw` is the value that you gave, untouched. At 200 the label is `deviating`, and `proposed` is empty: Orca is waiting. At 205 it says `spike`, and `proposed` is -0.11, the value that would fit at sample 200. Orca does not apply it: you do, or you do not.
+- `out` is the answer for the sample, a `Signal`, and `g.last` is the same in text.
+- `raw` is the value that you gave, untouched.
+- At 200 the label is `deviating` and `proposed` is `nan`: Orca is waiting.
+- At 205 it says `spike`, and `proposed` is -0.11, the median of the baseline, which is the value that would fit at sample 200. Orca does not apply it: you do, or you do not.
 
 ## 2. A whole series
 
@@ -72,7 +92,7 @@ print(labels.count("spike"), labels.count("deviating"), g.episodes)
 1 5 [(200, 'spike')]
 ```
 
-There is no other mode: a stream and a series are the same loop. The 5 `deviating` labels are the samples of the waiting time, and the one `spike` is the verdict.
+There is no other mode: a stream and a series are the same loop. The 5 `deviating` labels are the waiting time, the trigger at 200 and the four samples after it, and the one `spike` is the verdict, at the fifth sample after the trigger.
 
 ## 3. The rule, symbol by symbol
 
@@ -85,7 +105,7 @@ The verdict comes from `MedianZRule(k=5, c=1.5, pre=60, min_pre=20)`. Let `befor
 
 The median of the five, and not their mean, is the point: the reversal of a wrong print is one large sample after the first, and it does not move a median.
 
-The rule answers `None`, and the label stays `unknown`, if the baseline has fewer than `min_pre` samples or no spread.
+The rule answers `None`, and the label stays `unknown`, if the baseline has fewer than `min_pre` samples or no spread (`s = 0`).
 
 ## 4. A hand case
 
