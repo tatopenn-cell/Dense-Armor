@@ -139,7 +139,8 @@ def test_the_graph_sees_a_change_of_volatility_as_a_regime():
 def test_label_of_none_and_a_rule_that_cannot_decide():
     assert label_of(None) is None
     rule = MedianZRule()
-    assert rule.verdict(np.zeros(60), np.ones(5)) is None
+    assert rule.verdict(np.zeros(60), np.ones(5)) == "regime"
+    assert rule.verdict(np.zeros(60), np.array([9.0, 0.0, 0.0, 0.0, 9.0])) == "spike"
     assert rule.verdict(np.arange(10.0), np.ones(5)) is None
     assert rule.verdict(np.arange(60.0), np.ones(3)) is None
 

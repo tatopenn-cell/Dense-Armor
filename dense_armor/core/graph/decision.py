@@ -67,8 +67,10 @@ class MedianZRule:
     over the ``k`` samples after the first deviating one is above ``c``,
     and ``spike`` otherwise. Their median, not their mean, so that the
     reversal of a wrong print (one large sample after the first) does not
-    move it. ``None`` if the baseline has fewer than ``min_pre`` samples or
-    no spread.
+    move it. If the baseline has no spread (``MAD = 0``, a constant level), the
+    verdict is ``spike`` when the median of the ``k`` samples is that level and
+    ``regime`` when it is not. ``None`` if the baseline has fewer than ``min_pre``
+    samples.
 
     Args:
         k: samples to wait. Default 5.
@@ -91,7 +93,7 @@ class MedianZRule:
         centre = float(np.median(before))
         scale = 1.4826 * float(np.median(np.abs(before - centre)))
         if not scale > 0.0:
-            return None
+            return "spike" if float(np.median(after[: self.k])) == centre else "regime"
         z = float(np.median(np.abs(after[: self.k] - centre))) / scale
         return "regime" if z > self.c else "spike"
 

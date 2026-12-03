@@ -218,15 +218,26 @@ class Orca(_Forward):
         use_model_injection: bool = True,
         use_output_guard: bool = True,
         use_arbiter: bool = False,
+        input: Any = None,
+        output: Any = None,
     ) -> np.ndarray:
         """Run a model on an input that the graph has read, without changing your array.
 
-        With ``use_input_guard`` (the default) each element of the first axis (a batch, one series per element, flattened) goes through a
-        fresh graph with the settings of this one. The model receives a copy in which
-        a sample that the graph calls ``spike`` has the value that the graph proposes
-        and every other sample, including a ``regime``, is the raw value; a value that is not finite is the median of the 10 samples before it, and its label is ``unknown``. The array
-        that you give is not changed. The model is then run and its output is checked
-        as before (``use_output_guard``); ``use_arbiter`` is kept for the old calls
+        There are two positions, one before the model and one after it, and each holds an
+        ``Orca``. ``input`` is the one that reads the tensor that goes in, and ``output`` the
+        one that reads the response. Each can be an ``Orca``, for example the one that
+        ``Armor().arm(...)`` returns, or an algorithm (it is armed with ``Armor().arm``), or
+        ``None``: the position then uses this graph. What passes a position is chosen by the
+        ``Orca`` that holds it, with its algorithms, its ``rule`` and its ``limits``: each
+        element of the first axis (a batch, one series per element, flattened) goes through
+        a fresh copy of it, and a sample for which it proposes a value gets that value, while
+        every other sample keeps its raw value. A ``spike`` is a verdict that comes after
+        ``k`` samples, and its proposal replaces the sample where the episode began and each other
+        sample of those ``k`` that is beyond the threshold ``c`` of the rule. In the
+        input position a value that is not finite is the median of the 10 samples before it,
+        and its label is ``unknown``. The array that you give is not changed. With ``output``
+        the response of the model goes through that position; without it the output is
+        checked as before (``use_output_guard``). ``use_arbiter`` is kept for the old calls
         and has no other effect, because the graph always decides.
 
         What the graph saw: ``labels_in_``, ``proposed_in_`` and ``episodes_in_`` for
@@ -236,11 +247,12 @@ class Orca(_Forward):
         """
         raw = np.array(x_corrupted, dtype=float, copy=True)
         x_in = raw
+        pos_in, pos_out = self._position(input), self._position(output)
         if use_input_guard:
             rows = raw.reshape(raw.shape[0], -1) if raw.ndim > 1 else raw[None, :]
             fixed, labs = [], []
             for row in rows:
-                f, lab, _ = self._applica_arbitro(row, row)
+                f, lab = pos_in._substitute(row)
                 for k in np.flatnonzero(~np.isfinite(row)):
                     past = f[max(0, k - 10):k]
                     past = past[np.isfinite(past)]
@@ -264,8 +276,11 @@ class Orca(_Forward):
             self.margine_ingresso = np.abs(np.nan_to_num(x_in - raw))
             self.margine_ingresso_medio = float(np.mean(self.margine_ingresso))
             self.margine_ingresso_max = float(np.max(self.margine_ingresso))
-        self.labels_in_, self.proposed_in_, self.episodes_in_ = self._read(raw)
-        self.labels_out_, self.proposed_out_, self.episodes_out_ = self._read(np.asarray(out, dtype=float))
+        if output is not None:
+            out = pos_out._through(out)
+        self.labels_in_, self.proposed_in_, self.episodes_in_ = pos_in._read(raw)
+        self.labels_out_, self.proposed_out_, self.episodes_out_ = pos_out._read(
+            np.asarray(out, dtype=float))
         return out
 
     def classify_segments(self, x: Any) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -287,17 +302,67 @@ class Orca(_Forward):
         return _arbiter.route_and_correct(
             np.array(x, dtype=float, copy=True), detector=self)
 
-    def _applica_arbitro(
-        self, co_row_flat: np.ndarray, purified_row_flat: np.ndarray, radius: int = 10
-    ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-        """The routing of the input phase: the Arbiter, armed by this graph."""
-        co_safe = np.where(np.isfinite(co_row_flat), co_row_flat, purified_row_flat)
-        arbiter_out, labels, unc = _arbiter.route_and_correct(
-            co_safe, radius=radius, detector=self)
-        corrected = np.where(
-            labels == "spike", arbiter_out,
-            np.where(labels == "regime", co_safe, np.asarray(purified_row_flat, dtype=float)))
-        return corrected, labels, unc
+    def _position(self, thing: Any) -> "Orca":
+        """The ``Orca`` of a position of ``protect_and_forward``: this graph, one that you
+        give, or an algorithm armed with ``Armor().arm``."""
+        if thing is None:
+            return self
+        if isinstance(thing, Orca):
+            return thing
+        from dense_armor.armor import Armor
+
+        return Armor().arm(thing)
+
+    def _substitute(self, row: np.ndarray) -> tuple[np.ndarray, list[str]]:
+        """One row through a fresh copy of this graph: the row with the proposals in place of
+        the samples, and the label of each sample.
+
+        A ``spike`` verdict proposes a value for the sample where the episode began, and the
+        same value is in place of each other sample of the ``k`` that the rule looked at that
+        is farther from the baseline than the threshold ``c`` of the rule, so that a spike of
+        a few samples is replaced whole. The samples of a ``regime`` keep their raw value."""
+        g = self._fresh()
+        rule = g.decision.rule
+        labels: list[str] = []
+        proposals: dict[int, float] = {}
+        seen = 0
+        for i, v in enumerate(row):
+            g.update(float(v))
+            labels.append(g.last["label"])
+            if len(g.episodes) > seen:
+                seen = len(g.episodes)
+                start, verdict = g.episodes[-1]
+                window = range(start, min(start + rule.k, len(row)))
+                p = float(g.last["proposed"])
+                if verdict == "spike" and np.isfinite(p):
+                    before = row[max(0, start - rule.pre):start]
+                    before = before[np.isfinite(before)]
+                    centre = float(np.median(before))
+                    scale = 1.4826 * float(np.median(np.abs(before - centre)))
+                    for j in window:
+                        if np.isfinite(row[j]) and (j == start or abs(row[j] - centre) > rule.c * scale):
+                            proposals[j] = p
+                            labels[j] = "spike"
+                        else:
+                            labels[j] = "clean"
+                else:
+                    for j in window:
+                        labels[j] = verdict
+                if labels[i] in ("spike", "regime") and i not in window:
+                    labels[i] = "clean"
+        labels = ["clean" if lab == "deviating" else lab for lab in labels]
+        out = np.array(row, dtype=float, copy=True)
+        for i, p in proposals.items():
+            if np.isfinite(row[i]):
+                out[i] = p
+        return out, labels
+
+    def _through(self, a: Any) -> np.ndarray:
+        """A tensor through this graph, row by row, with the shape that it had."""
+        arr = np.array(a, dtype=float, copy=True)
+        rows = arr.reshape(arr.shape[0], -1) if arr.ndim > 1 else arr[None, :]
+        fixed = [self._substitute(row)[0] for row in rows]
+        return np.array(fixed).reshape(arr.shape)
 
     def _read(self, a: np.ndarray):
         rows = a.reshape(a.shape[0], -1) if a.ndim > 1 else a[None, :]
