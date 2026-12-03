@@ -40,7 +40,7 @@ theme:
     - content.action.edit
   icon:
     repo: fontawesome/brands/github
-    logo: material/arm-flex
+    logo: material/hexagon-multiple-outline
 
 extra_css:
   - stylesheets/extra.css
