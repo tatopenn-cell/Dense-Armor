@@ -1,5 +1,7 @@
 # Label: A Verdict for Every Sample
 
+![A surface: the share of series that the rule calls a regime, for a level that moves by 0.5 to 4 standard deviations and a threshold c from 0.5 to 3.](../assets/orca/label_rule_3d.png)
+
 In a data stream, two very different problems look identical at the exact moment they appear:
 
 * **A transient error (spike):** A value jumps far from the baseline and immediately drops back. It is noise and must be ignored.
@@ -111,9 +113,7 @@ The rule answers `None`, and the label stays `unknown`, if the baseline has fewe
 
 A baseline with `m = 0` and `s = 1.4826`. After an alarm the five samples are `3.8, 4.1, 3.9, 4.4, 4.0`. Their `|x − m|` have median 4.0, so the median of `z` is `4.0 / 1.4826 = 2.70`, above 1.5: `regime`. With the five `-0.2, 0.5, -0.1, 0.3, 0.0` the median of `|x − m|` is 0.2, the median of `z` is 0.13, below 1.5: `spike`. Both cases give these verdicts when they are passed to `MedianZRule().verdict`.
 
-![A surface: the share of series that the rule calls a regime, for a level that moves by 0.5 to 4 standard deviations and a threshold c from 0.5 to 3.](../assets/orca/label_rule_3d.png)
-
-The surface is the rule on 200 draws for each cell. With `c = 1.5` a level that moves by 2 standard deviations is called a `regime` in 84 % of the series, one that moves by 3 in all of them, and one that moves by 0.5 in 7 %. A larger `c` asks for a larger move before it says `regime`: at `c = 3` a move of 4 standard deviations is a `regime` in 90 % of the series.
+The surface at the top of the page is the rule on 200 draws for each cell. With `c = 1.5` a level that moves by 2 standard deviations is called a `regime` in 84 % of the series, one that moves by 3 in all of them, and one that moves by 0.5 in 7 %. A larger `c` asks for a larger move before it says `regime`: at `c = 3` a move of 4 standard deviations is a `regime` in 90 % of the series.
 
 ## 5. The parameters
 
