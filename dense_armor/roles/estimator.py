@@ -5,9 +5,12 @@ arXiv:2012.04740) and the parameter / clone / inspect contract of a general-purp
 (Buitinck et al., arXiv:1309.0238).
 """
 
+import functools
+import types
 from typing import Any
 
 from dense_armor.roles._util import (
+    as_dict,
     call_learn_one,
     call_with_t,
     sum_budgets,
@@ -131,10 +134,31 @@ class _Pipeline(Root):
         return " | ".join(f"{name}({type(s).__name__})" for name, s in self.steps)
 
 
+_STREAM_METHODS = ("learn_one", "predict_one", "predict_proba_one", "score_one", "transform_one")
+
+
+def _array_in(fn):
+    """``fn(self, x, ...)`` with an array, list or tuple ``x`` turned into a dict."""
+
+    @functools.wraps(fn)
+    def wrapper(self, x=None, *args, **kwargs):
+        return fn(self, as_dict(x), *args, **kwargs)
+
+    wrapper._array_in = True
+    return wrapper
+
+
 class Estimator(Root, metaclass=_PipelineAwareMeta):
     """Root class for every Dense-Armor estimator."""
 
     _supervised: bool = True
+
+    def __init_subclass__(cls, **kwargs):
+        super().__init_subclass__(**kwargs)
+        for name in _STREAM_METHODS:
+            fn = cls.__dict__.get(name)
+            if isinstance(fn, types.FunctionType) and not getattr(fn, "_array_in", False):
+                setattr(cls, name, _array_in(fn))
 
     def __or__(self, other) -> '_Pipeline':
         if not hasattr(other, "learn_one"):

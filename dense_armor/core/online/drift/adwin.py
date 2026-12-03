@@ -91,9 +91,12 @@ class ADWIN(DriftDetector):
     Args:
         delta: confidence parameter, in ``(0, 1)``. Default ``0.002``.
         max_window: maximum window size before the oldest samples start
-            being dropped. Default ``200``. ``None`` means no limit, which is
-            the algorithm of the paper: the window is only cut when a change
-            is found, and the memory stays O(log W) thanks to the buckets.
+            being dropped. Default ``None``: no limit, which is the algorithm
+            of the paper. The window is only cut when a change is found, and
+            the memory stays O(log W) thanks to the buckets, so slow drifts and
+            noisy signals are seen. An integer (for example ``200``) keeps a
+            rigid sliding window and bounds the memory, at the price of not
+            seeing changes that are slower than the window.
         min_sub: minimum sub-window size considered during the cut
             scan. Default ``2``.
         max_buckets: maximum number of buckets kept per level before the
@@ -125,7 +128,7 @@ class ADWIN(DriftDetector):
     def __init__(
         self,
         delta: float = 0.002,
-        max_window: int | None = 200,
+        max_window: int | None = None,
         min_sub: int = 2,
         max_buckets: int = 5,
         clock: int = 1,
