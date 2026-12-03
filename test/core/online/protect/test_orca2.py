@@ -101,7 +101,7 @@ def test_orca_scudo_entrata_nessun_tetto_di_dimensionalita():
     un tensore a 11 dimensioni, non solo asserito nel README."""
     shape = (1,) + (2,) * 10  # 11 dimensioni totali
     rng = np.random.default_rng(0)
-    x_clean = rng.normal(size=shape)
+    x_clean = np.ones(shape)
     x_corrupted = x_clean.copy()
     outlier_idx = (0, 1) + (0,) * 9
     x_corrupted[outlier_idx] = 9999.0

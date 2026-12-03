@@ -227,8 +227,7 @@ class Orca(_Forward):
         ``Orca``. ``input`` is the one that reads the tensor that goes in, and ``output`` the
         one that reads the response. Each can be an ``Orca``, for example the one that
         ``Armor().arm(...)`` returns, or an algorithm (it is armed with ``Armor().arm``), or
-        ``None``: the position then uses a copy of this graph in which the anomaly opinion and the
-        pressure valve also open episodes, as the point opinions did for the Arbiter. What passes a position is chosen by the
+        ``None``: the position then uses this graph. What passes a position is chosen by the
         ``Orca`` that holds it, with its algorithms, its ``rule`` and its ``limits``: each
         element of the first axis (a batch, one series per element, flattened) goes through
         a fresh copy of it, and a sample for which it proposes a value gets that value, while
@@ -307,9 +306,7 @@ class Orca(_Forward):
         """The ``Orca`` of a position of ``protect_and_forward``: this graph, one that you
         give, or an algorithm armed with ``Armor().arm``."""
         if thing is None:
-            cfg = copy.deepcopy(self._cfg)
-            cfg["start_on"] = tuple(dict.fromkeys((*cfg["start_on"], "anomaly", "pressure")))
-            return type(self)(**cfg)
+            return self
         if isinstance(thing, Orca):
             return thing
         from dense_armor.armor import Armor
