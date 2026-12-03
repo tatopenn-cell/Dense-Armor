@@ -120,7 +120,7 @@ Now each point that the anomaly opinion finds odd begins an episode: the spike a
 
 ## 4. The pressure valve and the anomaly detector (`pressure=` and `anomaly=`)
 
-`pressure=False` leaves the valve out, and it saves about 7 ms for a sample ([Valve](orca_valve.md)). `anomaly=` takes any point anomaly detector, for example `HampelScorer(radius=5)`. On this series the episodes are still `[(200, 'spike'), (252, 'regime')]`, because `start_on` has only `("drift",)` by default and the anomaly opinion does not open an episode.
+`pressure=False` leaves the valve out, and it saves about 8 ms for a sample, from 12.1 to 4.4 ms in the median ([Valve](orca_valve.md)). `anomaly=` takes any point anomaly detector, for example `HampelScorer(radius=5)`. On this series the episodes are still `[(200, 'spike'), (252, 'regime')]`, because `start_on` has only `("drift",)` by default and the anomaly opinion does not open an episode.
 
 ## 5. Add your own algorithms (`Armor().arm` and `opinions=`)
 

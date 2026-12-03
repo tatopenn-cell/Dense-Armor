@@ -32,16 +32,16 @@ Click a page to open it.
 
 ## Pages
 
-- **[Label](orca_label.md)** — one label for each sample, what comes out of it, and a whole series.
-- **[Choose](orca_choose.md)** — the algorithms and the thresholds are yours: `anomaly=`, `drift=`, `rule=`, `start_on=`.
-- **[Limit](orca_limit.md)** — a limit that you give is one more opinion, and it wins when it is violated.
-- **[Model](orca_model.md)** — Orca around a model from tensor to tensor.
-- **[Channels](orca_channels.md)** — a sample of several channels, and a change of relation between them.
-- **[Valve](orca_valve.md)** — the pressure valve and its Lagrange weights.
-- **[Segments](orca_segments.md)** — a spike and a regime told apart by the length of the deviation, and the series with the spikes replaced.
-- **[Advice](advice.md)** — what to do about a verdict: replace a spike, adapt on a regime, reject an order, command a safe velocity.
-- **[Orca on finance](../finance/orca_finance.md)** — wrong prints, changes of volatility and an order flow.
-- **[Orca on a robot](orca_robot.md)** — a joint velocity with a collision and a step, a safe command, a model that adapts.
+- **[Label](orca_label.md)**: a verdict for every sample, the loop on one sample and on a whole series, and `MedianZRule`.
+- **[Choose](orca_choose.md)**: the algorithms and the thresholds are yours: `anomaly=`, `drift=`, `rule=`, `start_on=`.
+- **[Limit](orca_limit.md)**: a limit that you give (`BandGuard`, `PretradeGuard`, `PhysicalLimitsGuard`) wins over every opinion.
+- **[Model](orca_model.md)**: a model from tensor to tensor, with a position before it and one after it, `input=` and `output=`, in `protect_and_forward`.
+- **[Channels](orca_channels.md)**: a sample of several channels, looked at together (`features=`), and a change of relation between them.
+- **[Valve](orca_valve.md)**: the pressure valve (`PressureOpinion`) and its Lagrange weights.
+- **[Segments](orca_segments.md)**: a spike and a regime told apart by the length of the deviation (`classify_segments`), and the series with the spikes replaced (`route_and_correct`).
+- **[Advice](advice.md)**: what to do about a verdict: replace a spike, adapt on a regime, reject an order, command a safe velocity.
+- **[Orca on finance](../finance/orca_finance.md)**: wrong prints, changes of volatility and an order flow.
+- **[Orca on a robot](orca_robot.md)**: a joint velocity with a collision and a step, a safe command, a model that adapts.
 
 ## API reference
 
@@ -61,6 +61,6 @@ The measures of Orca on wrong prints and on changes of volatility are on the pag
 - The default tools are `HampelScorer(radius=10)` for the anomaly opinion and `BayesianOnlineChangepoint(lam=252, max_run_length=252, prior_samples=20)` for the drift opinion, chosen on daily returns of the finance page. The rule of the verdict (`k = 5`, `c = 1.5`, a baseline of 60 samples) is a choice of this implementation.
 - An episode begins on the alarm of the drift opinion; `start_on=("drift", "anomaly")` lets the anomaly opinion begin one too.
 - Orca is not for a tight control loop: at 1 kHz a sample has 1 ms, and one sample costs more than that. Use it on the stream beside the loop, or on a slower one, and keep the commands of the loop themselves in the functions that bound them.
-- One sample costs 11 ms in the median and 19 ms at the 99th percentile with the pressure valve, and 4 ms and 7 ms without it (`Orca(pressure=False)`), measured on 600 samples of noise on this host.
+- One sample costs 12.1 ms in the median and 23.7 ms at the 99th percentile with the pressure valve, and 4.4 ms and 8.7 ms without it (`Orca(pressure=False)`), measured on 600 samples of noise on this host.
 - A price that is `nan`, or any value that cannot be read, is `unknown`, never an error.
 - Without `JAX_ENABLE_X64`, the samples are float32, and `PreTradeChecker` compares the price of a repeated order exactly, so a `duplicate` is not seen: use float64 for an order flow.

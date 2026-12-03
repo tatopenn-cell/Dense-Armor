@@ -25,7 +25,7 @@ The script is `archive/armor_1d/armor_orca_1d.py`, run from the repository with 
 ### Limits
 
 - A classifier or a regressor armed without the true value gives no opinion. Their thresholds, 0.5 for the surprise and 3.0 for the robust z of the error, are choices of the library and have not been measured.
-- Orca costs about 4 ms for a sample, 11 ms with the pressure valve: it is not for a tight control loop.
+- Orca costs about 4 ms for a sample, 12 ms with the pressure valve: it is not for a tight control loop.
 - `arm` returns a new `Orca` each time, with everything armed so far; arm everything before the first `update`.
 - The measure above is one series, one size of error and one position grid: it shows what the tools do there, not a general rate.
 
