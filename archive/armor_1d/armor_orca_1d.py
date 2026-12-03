@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from dense_armor import Armor
+from archive.armor_1d.armor_1d import Armor1D as Armor
 from pipelines.finance.orca_finance import GSPC, load_closes, returns_of, with_wrong_print
 
 AMP = 0.10

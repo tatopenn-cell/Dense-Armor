@@ -5,13 +5,14 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/).
 ## [Unreleased]
 
 ### Changed
-- The name `shield` is gone from the library: `hybrid_shield` is `hybrid_filter`, `use_input_shield` and `use_output_shield` of `Orca.protect_and_forward` are `use_input_guard` and `use_output_guard`, and `BatchedLandmarkShield` is `BatchedLandmarkGuard` (page `vision/batched_landmark_guard.md`). The old names have no alias. The private helpers, the docstrings, the pages and the logo of the docs follow.
+- The function `hybrid_filter`, the options `use_input_guard` and `use_output_guard` of `Orca.protect_and_forward` and the class `BatchedLandmarkFilter` (page `vision/batched_landmark_filter.md`) have these names now. The earlier names are gone, with no alias. The private helpers, the docstrings, the pages and the logo of the docs follow.
 - `Orca` is now the orchestrator, one class in `dense_armor.core.graph.orca` (the old module path still gives it). It absorbs the earlier `Orca` and the earlier name `OrcaGraph`, which is gone: the tools of the library give their opinions, a decision node puts them together, and `AdviceNode` proposes what to do; the raw value is never changed. `protect_and_forward` keeps its arguments and its output, and the graph now does the input phase: the model receives a copy in which a `spike` has the value that the graph proposes, and your array is not changed (the earlier input filter, `AdaptiveSignalStabilizer`, is no longer in this path). It also sets `labels_in_`, `proposed_in_`, `episodes_in_` and the same for the output.
 - The Arbiter is a function of the graph: `Orca.classify_segments` and `Orca.route_and_correct`. `classify_segments` and `route_and_correct` of `core.online.protect.arbiter` accept an `Orca` as their `detector`: the Arbiter reads all the opinions of the graph and keeps its rules (run length, coherence, persistence, uncertainty).
 - The pressure valve is an opinion of every `Orca` (`PressureOpinion`): four robust estimates combined with the Lagrange weights; `pressure=False` leaves it out. `DecisionNode(start_on=...)` accepts `"pressure"`.
-- The pages `protect/arbiter.md` and `protect/shields.md` are removed, and the menu, the maps and the indexes point to `protect/orca.md`, which is written again from the start. The pages `finance/orca_finance.md` and `protect/orca_robot.md` have the measures.
+- The old pages on the arbiter are removed, and the menu, the maps and the indexes point to `protect/orca.md`, which is written again from the start. The pages `finance/orca_finance.md` and `protect/orca_robot.md` have the measures.
 
 ### Removed
+- The earlier `Armor`, which cleaned one 1D series with a level `livello_ia`: `analizza`, `deriva`, `referto`, `referto_json`, `set_livello`, `livello_da_entropia`, the command `dense-armor` and `python -m dense_armor`, and the old names `dense_armor.Armatura` and `dense_armor.armatura`. `Armor` only arms now. The code and its tests are in `archive/armor_1d/`.
 - `ArbiterOpinion` and the `arbiter=` argument of `Orca`; the comparisons with the Arbiter alone in the measure pages. `use_arbiter` of `protect_and_forward` is kept for old calls and has no other effect.
 - The MCP tool is not updated yet.
 

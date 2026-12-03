@@ -5635,16 +5635,11 @@ Public methods:
 *Module:* `dense_armor.armor`
 *Guide:* [protect/armor.md](../protect/armor.md)
 
-Wearable guard with universal DYNAMIC CLIP.
+Arms the algorithms of the library: puts a detector, a classifier or a limit into the graph of Orca.
 
 Public methods:
 
-- `analizza(serie: ndarray, riferimento=None)`
-- `deriva(serie: ndarray)`
-- `livello_da_entropia(entropia: float, vocab_size: int)`
-- `referto(serie: ndarray, nome='serie', riferimento=None)`
-- `referto_json(serie: ndarray, nome='serie', riferimento=None)`
-- `set_livello(livello: float)`
+- `arm(thing, name=None, orca=None, **options)`
 
 ## Dynamics
 

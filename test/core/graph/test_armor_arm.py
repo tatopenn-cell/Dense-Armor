@@ -68,12 +68,3 @@ def test_orca_options_pass_through_and_the_data_is_not_changed():
     for v in x:
         orca.update(float(v))
     assert np.array_equal(x, before)
-
-
-def test_analizza_gives_the_same_numbers_as_before():
-    rng = np.random.default_rng(42)
-    x = 0.5 + 0.1 * rng.standard_normal(300)
-    x[100], x[200] = 9999.0, float("nan")
-    clean, K, anomalies = Armor(livello_ia=0.0).analizza(x)
-    assert len(clean) == 300 and anomalies == [100, 200]
-    assert round(float(clean[100]), 3) == 0.463 and K[100] == 1.0 and K[50] == 0.0

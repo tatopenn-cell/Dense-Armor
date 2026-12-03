@@ -83,25 +83,28 @@ print(round(det.score_one({"a": 5.0, "b": 5.0}), 2))
 
 The detector learned from 1,000 points of a standard normal distribution on two channels. A point near the centre scores 0.35. The point (5, 5) scores 9.9; the default alarm threshold is 7.0. The score stays at 0.0 during the first samples while the detector builds its first estimate: with 50 samples the same two points both score 0.0, with 200 they score 0.40 and 8.83. Give a detector a few hundred samples before reading its scores. The [anomaly page](anomaly/index.md) compares the detectors.
 
-## 5. Clean a series before the model sees it
+## 5. Arm an algorithm
 
-A broken sensor sends `NaN` or a value of 9999 and the model learns from it. `Armor` is a guard that finds such points and replaces them.
+A broken sensor sends a value of 9999 and the model learns from it. `Armor().arm` takes an algorithm of the library and gives you back an [Orca](protect/orca.md) that has it among its opinions. Here the algorithm is a `HampelScorer`, armed with the name `hampel`.
 
 ```python
+import numpy as np
 from dense_armor import Armor
+from dense_armor.core.online.anomaly.filters import HampelScorer
 
-serie = np.array([1.0, 1.1, 1.2, 9999.0, 1.15, np.nan, 1.2, 1.25])
-pulito, K, anomalie = Armor(livello_ia=0.0).analizza(serie)
-print(pulito)
-print(anomalie)
+x = np.array([1.0, 1.1, 1.2, 1.15, 1.2, 1.1, 1.25, 1.2, 1.15, 1.1, 9999.0, 1.2])
+orca = Armor().arm(HampelScorer(radius=5), name="hampel")
+for v in x:
+    out = orca.update(float(v))
+    if v == 9999.0:
+        print(round(float(out["hampel_score"]), 1), float(out["hampel_flag"]), float(out["raw"]))
 ```
 
 ```
-[1.   1.1  1.05 1.1  1.15 1.2  1.2  1.2 ]
-[3, 5]
+134869.1 1.0 9999.0
 ```
 
-The names are Italian: `analizza` is "analyse", `livello_ia=0.0` means Armor filters actively (1.0 only marks, and the 9999 stays in the series). It returns three things: the cleaned series, `K`, and the list `anomalie` of replaced positions, here 3 (the 9999) and 5 (the `NaN`). Both are replaced and the series keeps its length. `K` is the flag of the internal trigger, one per sample, and it is not the same list: the `NaN` is cleaned before the trigger, so `K` is 0 at position 5, and the trigger also marks positions 2 and 7. The sample at position 2 is replaced by the local median (1.2 becomes 1.05) without being listed in `anomalie`. The [Armor page](protect/armor.md) explains the trigger. [Orca](protect/orca.md) labels each sample from the opinions of several tools.
+At the value 9999 the score of `hampel` is 134869.1 and its flag is raised. `raw` is still 9999.0: Orca does not change your data, and it proposes. The [Armor page](protect/armor.md) explains the call, what `arm` takes and what comes out.
 
 ## 6. Keep a command from jumping
 

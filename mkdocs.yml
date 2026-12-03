@@ -201,7 +201,11 @@ nav:
       - Finance: finance/orca_finance.md
       - Robot: protect/orca_robot.md
       - Advice: protect/advice.md
-      - Armor: protect/armor.md
+      - Armor:
+          - protect/armor.md
+          - Call: protect/armor_call.md
+          - Kinds: protect/armor_kinds.md
+          - Output: protect/armor_output.md
   - Detection:
       - detection/index.md
       - Anomaly detection:
@@ -507,7 +511,7 @@ nav:
       - Motion: vision/motion.md
       - Tracking: vision/tracking.md
       - Kinematics: vision/kinematics.md
-      - BatchedLandmarkGuard: vision/batched_landmark_guard.md
+      - BatchedLandmarkFilter: vision/batched_landmark_filter.md
       - Quality: vision/quality.md
       - Patches: vision/patches.md
       - Video into any primitive: vision/video_input.md

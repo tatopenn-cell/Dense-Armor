@@ -1,6 +1,6 @@
 import numpy as np
 
-from dense_armor import Armor
+from archive.armor_1d.armor_1d import Armor1D as Armor
 
 
 def test_detects_spike_and_nan():

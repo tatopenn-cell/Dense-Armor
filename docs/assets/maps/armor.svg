@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 312" width="100%" role="img" aria-label="The map of Armor">
+<style>text{font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif}.m{font-family:ui-monospace,Menlo,Consolas,monospace}.e{opacity:.32;transition:opacity .15s}.net:hover .e{opacity:.06}.net .pg:hover .e{opacity:1;stroke-width:2.2}a:hover .card{fill:#17303f;stroke-width:2.4}a:hover text.dn{fill:#ffffff}.back:hover .card{fill:#17303f}</style>
+<rect width="1000" height="312" fill="#0d131a" rx="14"/>
+<text x="500" y="38" fill="#e0fbfc" font-size="24" font-weight="700" text-anchor="middle">THE MAP OF ARMOR</text>
+<text x="500" y="62" fill="#4cc9f0" font-size="12.5" text-anchor="middle">what Armor arms into Orca; pass over a page to light it, click to open it</text>
+<a class="back" href="../../#the-library-folder-by-folder" target="_top"><title>back to the map of the library</title><rect class="card" x="20" y="14" width="150" height="30" rx="15" fill="#101a24" stroke="#f72585" stroke-width="1.6"/><text class="dn" x="95" y="33.5" fill="#e0fbfc" font-size="12" font-weight="700" text-anchor="middle">← map of the library</text></a>
+<text x="24" y="98" fill="#f72585" font-size="12" font-weight="700">01  JOB</text>
+<text x="410" y="98" fill="#f72585" font-size="12" font-weight="700">02  PAGE</text>
+<text x="680" y="98" fill="#f72585" font-size="12" font-weight="700">03  CLASSES OF THE CATALOG</text>
+<g class="net">
+<path class="e" d="M214,155.0 C262,155.0 282,183.0 318,183.0" fill="none" stroke="#4cc9f0" stroke-width="1.4"/>
+<path class="e" d="M214,211.0 C262,211.0 282,183.0 318,183.0" fill="none" stroke="#4cc9f0" stroke-width="1.4"/>
+<g class="pg">
+<path class="e" d="M342,183.0 C382,183.0 366,124.5 408,124.5" fill="none" stroke="#f72585" stroke-width="1.4"/>
+<path class="e" d="M626,124.5 C650,124.5 650,124.5 676,124.5" fill="none" stroke="#f72585" stroke-width="1.2"/>
+</g>
+<g class="pg">
+<path class="e" d="M342,183.0 C382,183.0 366,163.5 408,163.5" fill="none" stroke="#ff9e00" stroke-width="1.4"/>
+<path class="e" d="M626,163.5 C650,163.5 650,163.5 676,163.5" fill="none" stroke="#ff9e00" stroke-width="1.2"/>
+</g>
+<g class="pg">
+<path class="e" d="M342,183.0 C382,183.0 366,202.5 408,202.5" fill="none" stroke="#4cc9f0" stroke-width="1.4"/>
+<path class="e" d="M626,202.5 C650,202.5 650,202.5 676,202.5" fill="none" stroke="#4cc9f0" stroke-width="1.2"/>
+</g>
+<g class="pg">
+<path class="e" d="M342,183.0 C382,183.0 366,241.5 408,241.5" fill="none" stroke="#f72585" stroke-width="1.4"/>
+<path class="e" d="M626,241.5 C650,241.5 650,241.5 676,241.5" fill="none" stroke="#f72585" stroke-width="1.2"/>
+</g>
+</g>
+<a href="../../#the-library-folder-by-folder" target="_top"><title>robot: back to the map of the library</title><rect class="card" x="20" y="136.0" width="190" height="38" rx="10" fill="#101a24" stroke="#4cc9f0" stroke-width="1.6"/><text class="dn m" x="34" y="153.0" fill="#e0fbfc" font-size="13" font-weight="700">robot</text><text x="34" y="167.0" fill="#94a3b8" font-size="9.5">job of the ontology</text></a>
+<a href="../../#the-library-folder-by-folder" target="_top"><title>heal: back to the map of the library</title><rect class="card" x="20" y="192.0" width="190" height="38" rx="10" fill="#101a24" stroke="#4cc9f0" stroke-width="1.6"/><text class="dn m" x="34" y="209.0" fill="#e0fbfc" font-size="13" font-weight="700">heal</text><text x="34" y="223.0" fill="#94a3b8" font-size="9.5">job of the ontology</text></a>
+<circle cx="330" cy="183.0" r="12" fill="#101a24" stroke="#4cc9f0" stroke-width="2"/><text class="m" x="330" y="213.0" fill="#e0fbfc" font-size="12" font-weight="700" text-anchor="middle">protect</text>
+<a href="../../protect/armor_detector/" target="_top"><title>Detector: open protect/armor_detector.md</title><rect class="card" x="410" y="105.5" width="216" height="38" rx="10" fill="#101a24" stroke="#f72585" stroke-width="1.6"/><text class="dn" x="424" y="121.5" fill="#e0fbfc" font-size="13" font-weight="700">Detector</text><text x="424" y="136.5" fill="#94a3b8" font-size="9.5">a detector as an opinion</text></a>
+<a href="../../protect/armor_detector/" target="_top"><title>HampelScorer: open protect/armor_detector.md</title><rect class="card" x="678" y="114.5" width="300" height="20" rx="10" fill="#101a24" stroke="#f72585" stroke-width="1.2"/><text class="dn m" x="692" y="128.3" fill="#e0fbfc" font-size="11">HampelScorer</text></a>
+<a href="../../protect/armor_limit/" target="_top"><title>Limit: open protect/armor_limit.md</title><rect class="card" x="410" y="144.5" width="216" height="38" rx="10" fill="#101a24" stroke="#ff9e00" stroke-width="1.6"/><text class="dn" x="424" y="160.5" fill="#e0fbfc" font-size="13" font-weight="700">Limit</text><text x="424" y="175.5" fill="#94a3b8" font-size="9.5">a guard as the limit</text></a>
+<a href="../../protect/armor_limit/" target="_top"><title>BandGuard: open protect/armor_limit.md</title><rect class="card" x="678" y="153.5" width="300" height="20" rx="10" fill="#101a24" stroke="#ff9e00" stroke-width="1.2"/><text class="dn m" x="692" y="167.3" fill="#e0fbfc" font-size="11">BandGuard</text></a>
+<a href="../../protect/armor_classifier/" target="_top"><title>Classifier: open protect/armor_classifier.md</title><rect class="card" x="410" y="183.5" width="216" height="38" rx="10" fill="#101a24" stroke="#4cc9f0" stroke-width="1.6"/><text class="dn" x="424" y="199.5" fill="#e0fbfc" font-size="13" font-weight="700">Classifier</text><text x="424" y="214.5" fill="#94a3b8" font-size="9.5">the true value y</text></a>
+<a href="../../protect/armor_classifier/" target="_top"><title>OnlineGaussianNB: open protect/armor_classifier.md</title><rect class="card" x="678" y="192.5" width="300" height="20" rx="10" fill="#101a24" stroke="#4cc9f0" stroke-width="1.2"/><text class="dn m" x="692" y="206.3" fill="#e0fbfc" font-size="11">OnlineGaussianNB</text></a>
+<a href="../../protect/orca_model/" target="_top"><title>Model: open protect/orca_model.md</title><rect class="card" x="410" y="222.5" width="216" height="38" rx="10" fill="#101a24" stroke="#f72585" stroke-width="1.6"/><text class="dn" x="424" y="238.5" fill="#e0fbfc" font-size="13" font-weight="700">Model</text><text x="424" y="253.5" fill="#94a3b8" font-size="9.5">protect_and_forward</text></a>
+<a href="../../protect/orca_model/" target="_top"><title>tensor to tensor: open protect/orca_model.md</title><rect class="card" x="678" y="231.5" width="300" height="20" rx="10" fill="#101a24" stroke="#f72585" stroke-width="1.2"/><text class="dn m" x="692" y="245.3" fill="#e0fbfc" font-size="11">tensor to tensor</text></a>
+<text x="500" y="296" fill="#94a3b8" font-size="10.5" text-anchor="middle">jobs: dense_armor/usable/ontology.json; classes: dense_armor.usable.catalog; drawn by docs/assets/maps/make_armor_map.py</text>
+</svg>

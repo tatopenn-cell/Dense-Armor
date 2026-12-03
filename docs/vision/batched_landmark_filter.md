@@ -1,4 +1,4 @@
-# BatchedLandmarkGuard: batched Kalman + Hampel for landmark streams
+# BatchedLandmarkFilter: batched Kalman + Hampel for landmark streams
 
 This primitive cleans a stream of landmark points (e.g. 68 face landmarks) using a
 batched constant-velocity Kalman filter with a causal Hampel outlier filter per
@@ -13,7 +13,7 @@ pose. A point that jumps far from its recent median is replaced by that median.
 
 ```python
 import numpy as np
-from dense_armor.core.signals.vision.landmarks import BatchedLandmarkGuard, LandmarkStream
+from dense_armor.core.signals.vision.landmarks import BatchedLandmarkFilter, LandmarkStream
 
 base = np.random.randn(68, 2).astype(np.float32)
 conf = np.ones(68, dtype=np.float32)
@@ -21,7 +21,7 @@ times = np.arange(100) / 30.0
 
 stream = LandmarkStream(np.tile(base, (100, 1, 1)), np.tile(conf, (100, 1)), times, fps=30.0)
 
-guard = BatchedLandmarkGuard(window=7, n_sigmas=3.0, max_gap=5)
+guard = BatchedLandmarkFilter(window=7, n_sigmas=3.0, max_gap=5)
 for frame in stream:
     out = guard.transform_one(frame)
 ```
@@ -55,10 +55,10 @@ Reference: Pearson et al. (2016), *Robust outlier detection using the Hampel fil
 
 ## 3. API
 
-### BatchedLandmarkGuard
+### BatchedLandmarkFilter
 
 ```python
-BatchedLandmarkGuard(
+BatchedLandmarkFilter(
     window: int = 7,
     n_sigmas: float = 3.0,
     max_gap: int = 5,
@@ -103,7 +103,7 @@ See `LandmarkStream` in the landmarks module for the input stream format.
 
 ## 4. Comparison with LandmarkCleaner
 
-| Feature | LandmarkCleaner | BatchedLandmarkGuard |
+| Feature | LandmarkCleaner | BatchedLandmarkFilter |
 |---------|----------------|----------------------|
 | Kalman prediction during gap | No (holds last value) | Yes (constant velocity) |
 | Neutral decay after max_gap | No | Yes |
@@ -112,7 +112,7 @@ See `LandmarkStream` in the landmarks module for the input stream format.
 | budget_s | Not declared | 35 ms |
 | Hampel outlier filter | Yes (per-coordinate) | Yes (batched) |
 
-Use `BatchedLandmarkGuard` when you need Kalman prediction during occlusion and
+Use `BatchedLandmarkFilter` when you need Kalman prediction during occlusion and
 high throughput. Use `LandmarkCleaner` for simpler gap-filling without velocity
 prediction.
 

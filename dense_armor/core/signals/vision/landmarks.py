@@ -34,7 +34,7 @@ from dense_armor._dtype import as_default_array, get_default_dtype
 from dense_armor.roles import Transformer
 
 
-class _BatchedLandmarkGuardOutput(TypedDict):
+class _BatchedLandmarkFilterOutput(TypedDict):
     points: np.ndarray
     cleaned: np.ndarray
 
@@ -373,10 +373,10 @@ class Kinematics(Transformer):
         return self
 
 
-class BatchedLandmarkGuard(Transformer):
+class BatchedLandmarkFilter(Transformer):
     """Batched constant-velocity Kalman filter with causal Hampel outlier filter for landmark streams.
 
-    This is the batched (vectorized over all points) version of the landmark guard.
+    This is the batched (vectorized over all points) version of the landmark filter.
     It gives every point its own 4D constant-velocity Kalman filter (x, y, vx, vy)
     and a causal Hampel filter per coordinate.
 
@@ -575,7 +575,7 @@ class BatchedLandmarkGuard(Transformer):
 
     def transform_one(
         self, x: dict, t: float | None = None
-    ) -> "_BatchedLandmarkGuardOutput | None":
+    ) -> "_BatchedLandmarkFilterOutput | None":
         """Clean one frame.
 
         Args:
@@ -584,7 +584,7 @@ class BatchedLandmarkGuard(Transformer):
             t: timestamp in seconds, used when the frame has no "t".
 
         Returns:
-            _BatchedLandmarkGuardOutput: dict with keys:
+            _BatchedLandmarkFilterOutput: dict with keys:
             - "points": cleaned landmarks (N, 2)
             - "cleaned": int array (N,) count of cleaned coordinates (0, 1, or 2)
 
@@ -607,7 +607,7 @@ class BatchedLandmarkGuard(Transformer):
 
     def learn_one(
         self, x: dict, y: Any = None, t: float | None = None
-    ) -> "BatchedLandmarkGuard":
+    ) -> "BatchedLandmarkFilter":
         self.transform_one(x, t)
         return self
 
