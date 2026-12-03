@@ -242,3 +242,45 @@ def test_doctests():
     for mod in (m1, m2, m3, m4):
         assert doctest.testmod(mod).failed == 0
 
+
+
+def _plateau_stream():
+    r = np.random.default_rng(0)
+    return np.r_[
+        r.normal(0, 1, 1000),
+        np.linspace(0, 2.5, 1000) + r.normal(0, 1, 1000),
+        r.normal(5, 1, 1000),
+    ]
+
+
+def _flags(det, xs):
+    out = []
+    for i, v in enumerate(xs):
+        det.update(float(v))
+        if det.drift_detected:
+            out.append(i)
+    return out
+
+
+def test_page_hinkley_does_not_repeat_flags_on_a_stable_plateau():
+    flags = _flags(PageHinkley(delta=0.005, threshold=50.0), _plateau_stream())
+    assert len([f for f in flags if f >= 2300]) == 0
+
+
+def test_page_hinkley_without_reset_keeps_flagging_the_plateau():
+    det = PageHinkley(delta=0.005, threshold=50.0, reset_on_drift=False)
+    flags = _flags(det, _plateau_stream())
+    assert len([f for f in flags if f >= 2300]) > 10
+
+
+def test_page_hinkley_reset_keeps_the_flag_and_the_missing_count():
+    det = PageHinkley(delta=0.05, threshold=20.0)
+    det.update(float("nan"))
+    r = np.random.default_rng(0)
+    for v in np.r_[r.normal(0, 1, 100), r.normal(4, 1, 100)]:
+        det.update(float(v))
+        if det.drift_detected:
+            break
+    assert det.drift_detected
+    assert det.n_missing_ == 1
+    assert det._n == 0

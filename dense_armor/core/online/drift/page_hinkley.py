@@ -30,12 +30,17 @@ class PageHinkley(DriftDetector):
     """Page-Hinkley test for a change in the mean of a scalar stream.
 
     The running mean and the running standard deviation are those of all the
-    samples since the start, not of a window. After a flag only the total that
-    fired (and its minimum) restarts: the mean and the standard deviation are
+    samples since the last restart, not of a window. After a flag the
+    detector restarts (``reset_on_drift=True``, the default): the totals, the
+    mean, the standard deviation and the sample count are cleared, the new
+    level becomes the reference and the first ``warmup`` samples after the
+    flag are not checked, so a step that lasts is flagged once. With
+    ``reset_on_drift=False`` only the total that fired (and its minimum)
+    restarts: the mean and the standard deviation of the whole stream are
     kept, so a step that lasts keeps flagging every few samples (29 flags in
     the 500 samples after a step of 3 standard deviations, with
     ``delta=0.05, threshold=20``). A value that is not finite is skipped and
-    counted in ``n_missing``.
+    counted in ``n_missing``, which a restart does not clear.
 
     Args:
         delta: reference slack, in scale units (multiples of the
@@ -47,7 +52,11 @@ class PageHinkley(DriftDetector):
             monitored; if ``False`` only upward. Default ``True``.
         warmup: number of samples before the first check. They are not
             ignored: they feed the running mean and standard deviation.
-            Default ``30``.
+            Default ``30``. After a restart they are counted again.
+        reset_on_drift: if ``True``, a flag restarts the whole state (mean,
+            standard deviation, count and totals) so that the detector
+            follows the new level; if ``False``, only the total that fired
+            restarts. Default ``True``.
 
     Examples:
         >>> from dense_armor.core.online.drift.page_hinkley import PageHinkley
@@ -64,12 +73,14 @@ class PageHinkley(DriftDetector):
     """
 
     def __init__(self, delta: float = 0.005, threshold: float = 50.0,
-                 two_sided: bool = True, warmup: int = 30) -> None:
+                 two_sided: bool = True, warmup: int = 30,
+                 reset_on_drift: bool = True) -> None:
         super().__init__()
         self.delta = delta
         self.threshold = threshold
         self.two_sided = two_sided
         self.warmup = warmup
+        self.reset_on_drift = reset_on_drift
         self._sum_x = 0.0
         self._sum_x2 = 0.0
         self._mean = 0.0
@@ -121,11 +132,20 @@ class PageHinkley(DriftDetector):
         if self.two_sided and self._s_neg < self._min_neg:
             self._min_neg = self._s_neg
         if self._s_pos - self._min_pos > self.threshold:
-            self._drift_detected = True
+            self._flag(up=True)
+        elif self.two_sided and self._s_neg - self._min_neg > self.threshold:
+            self._flag(up=False)
+        return self
+
+    def _flag(self, up: bool) -> None:
+        if self.reset_on_drift:
+            missing = self.n_missing_
+            self._reset()
+            self.n_missing_ = missing
+        elif up:
             self._s_pos = 0.0
             self._min_pos = 0.0
-        elif self.two_sided and self._s_neg - self._min_neg > self.threshold:
-            self._drift_detected = True
+        else:
             self._s_neg = 0.0
             self._min_neg = 0.0
-        return self
+        self._drift_detected = True
