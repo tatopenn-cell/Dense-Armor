@@ -220,14 +220,14 @@ same data.
 
 **Arm** — putting the algorithms of the library to work together, in a graph.
 
-- **[Armor](protect/armor.md)** — arms an algorithm: a detector, a classifier or a limit goes into Orca.
-- **[Orca](protect/orca.md)** — the orchestrator: it reads the opinions of the algorithms, gives one label to each sample and proposes what to do.
+- **[Armor](protect/armor/index.md)** — arms an algorithm: a detector, a classifier or a limit goes into Orca.
+- **[Orca](protect/orca/index.md)** — the orchestrator: it reads the opinions of the algorithms, gives one label to each sample and proposes what to do.
 - **[Adaptive engine](protect/engine.md)** — follows a slow drift.
 
 **Detection** — one number per sample, high means the sample does not look like the recent
 past.
 
-- **[Orca](protect/orca.md)** — the orchestrator: it labels each point clean / spike / regime from the opinions of several tools, with the Arbiter functions inside.
+- **[Orca](protect/orca/index.md)** — the orchestrator: it labels each point clean / spike / regime from the opinions of several tools, with the Arbiter functions inside.
 - **[Streaming](anomaly/streaming/index.md)** — a per-sample port of
   the causal deviation check of Orca's Arbiter functions, plus native multi-channel wrappers.
 - **[Robust filters](anomaly/robust_filters/index.md)** — Chauvenet, Tukey, Hampel, sigma

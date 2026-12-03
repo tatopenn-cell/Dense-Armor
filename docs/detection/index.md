@@ -51,9 +51,9 @@ A system that reads numbers all day has three questions to ask of them: what is 
 
 | Page | What it shows |
 |---|---|
-| [Orca](../protect/orca.md) | the orchestrator: it labels each sample from the opinions of several tools and proposes what to do about it |
+| [Orca](../protect/orca/index.md) | the orchestrator: it labels each sample from the opinions of several tools and proposes what to do about it |
 | [Adaptive engine (online)](../protect/engine.md) | follows a signal that drifts slowly, so that a slow drift is not mistaken for a glitch |
-| [Armor (offline)](../protect/armor.md) | cleans one series of numbers: it finds the readings that are obviously broken and replaces them |
+| [Armor (offline)](../protect/armor/index.md) | cleans one series of numbers: it finds the readings that are obviously broken and replaces them |
 
 ## Details
 

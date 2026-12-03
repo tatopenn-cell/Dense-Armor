@@ -92,4 +92,4 @@ With a window of 20 the pressure at 200 is 27.6. `Armor().arm(...)` does not tak
 
 The valve is optimal for independent unbiased estimates (Gauss-Markov); the four estimates of the valve are computed on the same window, so the combined scale is a lower bound. The timing is one run on one host: it changes with the machine.
 
-**See also**: [Orca](orca.md). [Choose](orca_choose.md).
+**See also**: [Orca](orca/index.md). [Choose](orca_choose.md).

@@ -64,4 +64,4 @@ A model from tensor to tensor goes to `orca.protect_and_forward`, as in [Model](
 
 ---
 
-**See also**: [Armor](armor.md). [Call](armor_call.md). [Output](armor_output.md).
+**See also**: [Armor](armor/index.md). [Call](armor_call.md). [Output](armor_output.md).

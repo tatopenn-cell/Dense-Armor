@@ -43,7 +43,7 @@ The surface at the top of the page shows where the limit decides. For a band of 
 - **`PhysicalLimitsGuard`**: `True` when a joint position is out of its bounds, or when a joint velocity is above its limit. The bounds (`JointLimits`) can be read from a URDF file with `limits_from_urdf`. See section 3 and [Orca on a robot](orca_robot.md).
 - **A function of your own**: any callable that reads the sample and returns `True` for a violation, passed as `Orca(limits=...)`.
 
-`Armor().arm(...)` takes one of the three guards of the library, `BandGuard`, `PretradeGuard` or `PhysicalLimitsGuard`, one at a time. A function of your own goes to `Orca(limits=...)`: `arm` refuses it. See [Armor](armor.md).
+`Armor().arm(...)` takes one of the three guards of the library, `BandGuard`, `PretradeGuard` or `PhysicalLimitsGuard`, one at a time. A function of your own goes to `Orca(limits=...)`: `arm` refuses it. See [Armor](armor/index.md).
 
 ## 3. A robot: positions and velocities
 
@@ -92,4 +92,4 @@ The first sample is inside every limit. The second has the second joint at a vel
 
 The surface is one seeded series for each cell, with 100 samples around 0 before the move: it shows what the limit does there, not a general rate.
 
-**See also**: [Orca](orca.md). [Advice](advice.md) — what to do when a limit is breached.
+**See also**: [Orca](orca/index.md). [Advice](advice.md) — what to do when a limit is breached.

@@ -10,8 +10,8 @@ Run from the repo root:
 from make_tree_map import CYAN, HERE, ORANGE, PINK, draw
 
 PAGES = [
-    ("Orca", "the orchestrator of the graph", "protect/orca.md", PINK, []),
-    ("Armor", "arms an algorithm", "protect/armor.md", ORANGE, ["Armor"]),
+    ("Orca", "the orchestrator of the graph", "protect/orca/index.md", PINK, []),
+    ("Armor", "arms an algorithm", "protect/armor/index.md", ORANGE, ["Armor"]),
 ]
 
 SUMMARIES = {"Orca": "Orca"}

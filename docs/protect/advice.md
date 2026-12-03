@@ -1,6 +1,6 @@
 # AdviceNode: what to do about a verdict
 
-[Orca](orca.md) says what each sample is: `clean`, `limit`, `deviating`, `spike`, `regime` or `unknown`. It does not clean the stream. `AdviceNode` is the next step: for each verdict it proposes what to do, in three more channels of the answer, `advice`, `advice_value` and `advice_reason`. It proposes and never applies. The raw value, the label and the other channels come out as they went in, no node blocks the flow, and a node that cannot answer gives `None`.
+[Orca](orca/index.md) says what each sample is: `clean`, `limit`, `deviating`, `spike`, `regime` or `unknown`. It does not clean the stream. `AdviceNode` is the next step: for each verdict it proposes what to do, in three more channels of the answer, `advice`, `advice_value` and `advice_reason`. It proposes and never applies. The raw value, the label and the other channels come out as they went in, no node blocks the flow, and a node that cannot answer gives `None`.
 
 | Verdict | Advice | `advice_value` |
 |---|---|---|

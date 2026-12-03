@@ -85,7 +85,7 @@ The detector learned from 1,000 points of a standard normal distribution on two 
 
 ## 5. Arm an algorithm
 
-A broken sensor sends a value of 9999 and the model learns from it. `Armor().arm` takes an algorithm of the library and gives you back an [Orca](protect/orca.md) that has it among its opinions. Here the algorithm is a `HampelScorer`, armed with the name `hampel`.
+A broken sensor sends a value of 9999 and the model learns from it. `Armor().arm` takes an algorithm of the library and gives you back an [Orca](protect/orca/index.md) that has it among its opinions. Here the algorithm is a `HampelScorer`, armed with the name `hampel`.
 
 ```python
 import numpy as np
@@ -104,7 +104,7 @@ for v in x:
 134869.1 1.0 9999.0
 ```
 
-At the value 9999 the score of `hampel` is 134869.1 and its flag is raised. `raw` is still 9999.0: Orca does not change your data, and it proposes. The [Armor page](protect/armor.md) explains the call, what `arm` takes and what comes out.
+At the value 9999 the score of `hampel` is 134869.1 and its flag is raised. `raw` is still 9999.0: Orca does not change your data, and it proposes. The [Armor page](protect/armor/index.md) explains the call, what `arm` takes and what comes out.
 
 ## 6. Keep a command from jumping
 

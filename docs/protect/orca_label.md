@@ -136,4 +136,4 @@ The surface at the top of the page is the rule on 200 draws for each cell. With 
 
 The rule and its numbers were chosen on daily returns, and they are not tuned on the series of this page. The surface is a count over 200 seeded draws for each cell, with a Gaussian baseline of 60 values: it shows how the rule behaves there, not a general rate.
 
-**See also**: [Orca](orca.md). [Limit](orca_limit.md) — a limit that you give.
+**See also**: [Orca](orca/index.md). [Limit](orca_limit.md) — a limit that you give.

@@ -41,4 +41,4 @@ At 200 four opinions raise their flag, and the label is `deviating`: Orca waits 
 
 ---
 
-**See also**: [Armor](armor.md). [Label](orca_label.md) — the verdicts. [Kinds](armor_kinds.md).
+**See also**: [Armor](armor/index.md). [Label](orca_label.md) — the verdicts. [Kinds](armor_kinds.md).

@@ -79,4 +79,4 @@ Both calls run on an `Orca`, and a point deviates when one of the point opinions
 
 The surface is one seeded series for each cell, with a level of 120 and noise of 0.5: it shows what the classifier does there, not a general rate.
 
-**See also**: [Orca](orca.md). [Label](orca_label.md). [Choose](orca_choose.md). [Limit](orca_limit.md).
+**See also**: [Orca](orca/index.md). [Label](orca_label.md). [Choose](orca_choose.md). [Limit](orca_limit.md).

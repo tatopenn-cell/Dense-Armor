@@ -75,4 +75,4 @@ The current is about 1.5 × 2 × 0.5 = 1.5, above the upper limit of 1.0, so the
 
 The series is synthetic, and so are its numbers: the gain of the current from 1.5 to 1.95, the noise of 0.05 and the sizes are choices of this page. The detail of the robot with several channels is on [Orca on a robot](orca_robot.md).
 
-**See also**: [Orca](orca.md). [Choose](orca_choose.md). [Limit](orca_limit.md). [Armor](armor.md).
+**See also**: [Orca](orca/index.md). [Choose](orca_choose.md). [Limit](orca_limit.md). [Armor](armor/index.md).

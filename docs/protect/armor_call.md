@@ -1,6 +1,6 @@
 # Call: arm an algorithm
 
-`Armor().arm(thing)` takes an algorithm of the library and gives you back an [Orca](orca.md) that has it among its opinions. The algorithm is yours to choose: what it is and how it works is told in its own section, and this page is only about the call.
+`Armor().arm(thing)` takes an algorithm of the library and gives you back an [Orca](orca/index.md) that has it among its opinions. The algorithm is yours to choose: what it is and how it works is told in its own section, and this page is only about the call.
 
 ## A first example: one algorithm, one name
 
@@ -80,6 +80,6 @@ arm sets ['limits'] itself: do not pass them in orca
 
 ## Details
 
-`arm` returns a new `Orca` each time. The measure on the index of Armor, [Armor](armor.md), is on a series of returns.
+`arm` returns a new `Orca` each time. The measure on the index of Armor, [Armor](armor/index.md), is on a series of returns.
 
 **See also**: [Kinds](armor_kinds.md) — what `arm` accepts.

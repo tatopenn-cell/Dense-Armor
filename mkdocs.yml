@@ -191,7 +191,7 @@ nav:
   - Arm:
       - protect/index.md
       - Orca:
-          - protect/orca.md
+          - protect/orca/index.md
           - Label: protect/orca_label.md
           - Choose: protect/orca_choose.md
           - Limit: protect/orca_limit.md
@@ -203,7 +203,7 @@ nav:
       - Robot: protect/orca_robot.md
       - Advice: protect/advice.md
       - Armor:
-          - protect/armor.md
+          - protect/armor/index.md
           - Call: protect/armor_call.md
           - Kinds: protect/armor_kinds.md
           - Output: protect/armor_output.md

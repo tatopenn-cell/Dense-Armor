@@ -91,4 +91,4 @@ With `c = 0.3` the graph of the position calls the episode a `regime`: it propos
 
 Every number is one seeded batch: it shows what the options do there, not a general rate. The table comes from running the call of section 1 with each option.
 
-**See also**: [Orca](orca.md). [Choose](orca_choose.md). [Limit](orca_limit.md). [Armor](armor.md): a model is not armed with `arm`, it goes to `protect_and_forward`.
+**See also**: [Orca](orca/index.md). [Choose](orca_choose.md). [Limit](orca_limit.md). [Armor](armor/index.md): a model is not armed with `arm`, it goes to `protect_and_forward`.

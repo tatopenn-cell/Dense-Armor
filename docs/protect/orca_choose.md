@@ -124,7 +124,7 @@ Now each point that the anomaly opinion finds odd begins an episode: the spike a
 
 ## 5. Add your own algorithms (`Armor().arm` and `opinions=`)
 
-The algorithms that you add are read as opinions, next to these. `Armor().arm(...)` does it with a name, and `Orca(opinions=...)` does the same with the nodes already built. See [Armor](armor.md).
+The algorithms that you add are read as opinions, next to these. `Armor().arm(...)` does it with a name, and `Orca(opinions=...)` does the same with the nodes already built. See [Armor](armor/index.md).
 
 ## API reference
 
@@ -139,4 +139,4 @@ The algorithms that you add are read as opinions, next to these. `Armor().arm(..
 
 Every number is one series with one seed: it shows what the arguments do there, not a general rate. The detectors of section 2 are used with the defaults of their class and they were not tuned on this series.
 
-**See also**: [Orca](orca.md). [Label](orca_label.md) — the rule. [Armor](armor.md).
+**See also**: [Orca](orca/index.md). [Label](orca_label.md) — the rule. [Armor](armor/index.md).

@@ -28,20 +28,20 @@ In a sequential data stream, a sudden deviation from a stable baseline introduce
 
 Click a page to open it.
 
-<object type="image/svg+xml" data="../assets/maps/orca.svg" style="width:100%"></object>
+<object type="image/svg+xml" data="../../assets/maps/orca.svg" style="width:100%"></object>
 
 ## Pages
 
-- **[Label](orca_label.md)**: a verdict for every sample, the loop on one sample and on a whole series, and `MedianZRule`.
-- **[Choose](orca_choose.md)**: the algorithms and the thresholds are yours: `anomaly=`, `drift=`, `rule=`, `start_on=`.
-- **[Limit](orca_limit.md)**: a limit that you give (`BandGuard`, `PretradeGuard`, `PhysicalLimitsGuard`) wins over every opinion.
-- **[Model](orca_model.md)**: a model from tensor to tensor, with a position before it and one after it, `input=` and `output=`, in `protect_and_forward`.
-- **[Channels](orca_channels.md)**: a sample of several channels, looked at together (`features=`), and a change of relation between them.
-- **[Valve](orca_valve.md)**: the pressure valve (`PressureOpinion`) and its Lagrange weights.
-- **[Segments](orca_segments.md)**: a spike and a regime told apart by the length of the deviation (`classify_segments`), and the series with the spikes replaced (`route_and_correct`).
-- **[Advice](advice.md)**: what to do about a verdict: replace a spike, adapt on a regime, reject an order, command a safe velocity.
-- **[Orca on finance](../finance/orca_finance.md)**: wrong prints, changes of volatility and an order flow.
-- **[Orca on a robot](orca_robot.md)**: a joint velocity with a collision and a step, a safe command, a model that adapts.
+- **[Label](../orca_label.md)**: a verdict for every sample, the loop on one sample and on a whole series, and `MedianZRule`.
+- **[Choose](../orca_choose.md)**: the algorithms and the thresholds are yours: `anomaly=`, `drift=`, `rule=`, `start_on=`.
+- **[Limit](../orca_limit.md)**: a limit that you give (`BandGuard`, `PretradeGuard`, `PhysicalLimitsGuard`) wins over every opinion.
+- **[Model](../orca_model.md)**: a model from tensor to tensor, with a position before it and one after it, `input=` and `output=`, in `protect_and_forward`.
+- **[Channels](../orca_channels.md)**: a sample of several channels, looked at together (`features=`), and a change of relation between them.
+- **[Valve](../orca_valve.md)**: the pressure valve (`PressureOpinion`) and its Lagrange weights.
+- **[Segments](../orca_segments.md)**: a spike and a regime told apart by the length of the deviation (`classify_segments`), and the series with the spikes replaced (`route_and_correct`).
+- **[Advice](../advice.md)**: what to do about a verdict: replace a spike, adapt on a regime, reject an order, command a safe velocity.
+- **[Orca on finance](../../finance/orca_finance.md)**: wrong prints, changes of volatility and an order flow.
+- **[Orca on a robot](../orca_robot.md)**: a joint velocity with a collision and a step, a safe command, a model that adapts.
 
 ## API reference
 
@@ -53,7 +53,7 @@ Click a page to open it.
 
 ### Measures
 
-The measures of Orca on wrong prints and on changes of volatility are on the page [Orca on finance](../finance/orca_finance.md); on a robot joint, on several channels, on a command and on an adaptive model, on [Orca on a robot](orca_robot.md).
+The measures of Orca on wrong prints and on changes of volatility are on the page [Orca on finance](../../finance/orca_finance.md); on a robot joint, on several channels, on a command and on an adaptive model, on [Orca on a robot](../orca_robot.md).
 
 ### Choices stated explicitly
 
