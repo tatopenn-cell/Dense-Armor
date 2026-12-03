@@ -285,25 +285,51 @@ def limits_from_urdf(source: str | Path | Any) -> JointLimits:
 
 
 class PhysicalLimitsGuard:
-    """Guard that flags samples whose joint positions are out of bounds.
+    """Guard that flags samples whose joint positions or velocities are out of bounds.
+
+    The positions are read from ``q`` (or from ``q0``, ``q1``, ...) and must stay inside
+    ``[lower, upper]`` of the limits. If the sample also has the velocities, in the channel
+    ``velocity`` (or in ``qd0``, ``qd1``, ...), their absolute value must stay at or below the
+    velocity limit of every joint. A sample without velocities is checked on the positions only.
 
     Args:
         limits: the :class:`JointLimits` of the robot.
-        margin: safety margin applied to both sides, in the same units
-            as the limits. ``0.05`` shrinks the upper limit by 5% of
-            its range and extends the lower limit by the same amount.
+        margin: safety margin, as a share of the limit. ``0.05`` shrinks the position range
+            by 5% of its width on each side, and the velocity limit to 95% of its value.
+        velocity: the name of the channel that holds the velocities of the joints, ``"qd"``
+            by default (the one that ``JointDerivatives`` writes). ``None`` leaves the
+            velocities unchecked. A velocity limit that the URDF does not declare is infinite.
     """
 
-    def __init__(self, limits: JointLimits, margin: float = 0.0) -> None:
+    def __init__(
+        self, limits: JointLimits, margin: float = 0.0, velocity: str | None = "qd"
+    ) -> None:
         self.limits = limits
         self.margin = margin
+        self.velocity = velocity
         span = limits.upper - limits.lower
         self._lo = limits.lower + margin * span
         self._hi = limits.upper - margin * span
+        self._vmax = limits.velocity * (1.0 - margin)
+
+    def _velocities(self, x: Mapping[str, Any]) -> np.ndarray | None:
+        if self.velocity is None:
+            return None
+        if self.velocity in x:
+            return as_default_array(x[self.velocity])
+        names = [f"{self.velocity}{i}" for i in range(self.limits.n)]
+        if not any(n in x for n in names):
+            return None
+        return np.asarray([float(x.get(n, 0.0)) for n in names])
 
     def __call__(self, x: Mapping[str, Any]) -> bool:
         if "q" in x:
             q = as_default_array(x["q"])
         else:
             q = np.asarray([float(x.get(f"q{i}", 0.0)) for i in range(self.limits.n)])
-        return not bool(np.all(q >= self._lo) and np.all(q <= self._hi))
+        if not bool(np.all(q >= self._lo) and np.all(q <= self._hi)):
+            return True
+        qd = self._velocities(x)
+        if qd is None:
+            return False
+        return not bool(np.all(np.abs(qd) <= self._vmax))

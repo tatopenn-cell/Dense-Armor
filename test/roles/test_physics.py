@@ -252,3 +252,60 @@ def test_limits_from_urdf_without_limits(tmp_path):
     f.write_text('<robot name="e"><joint name="fix" type="fixed"/></robot>')
     with pytest.raises(ValueError, match="no joint"):
         limits_from_urdf(f)
+
+
+def test_physical_limits_guard_flags_a_velocity_above_the_limit():
+    guard = PhysicalLimitsGuard(_limits())
+    assert guard({"q": [0.0, 0.0], "qd": [0.5, -0.5]}) is False
+    assert guard({"q": [0.0, 0.0], "qd": [0.5, 1.5]}) is True
+    assert guard({"q": [0.0, 0.0], "qd": [-1.5, 0.0]}) is True
+
+
+def test_physical_limits_guard_reads_the_velocity_of_keyed_joints():
+    guard = PhysicalLimitsGuard(_limits())
+    assert guard({"q0": 0.0, "q1": 0.0, "qd0": 0.5}) is False
+    assert guard({"q0": 0.0, "q1": 0.0, "qd1": 2.0}) is True
+
+
+def test_physical_limits_guard_without_velocities_checks_the_positions_only():
+    guard = PhysicalLimitsGuard(_limits())
+    assert guard({"q": [0.0, 0.0]}) is False
+    assert guard({"q": [2.0, 0.0]}) is True
+
+
+def test_physical_limits_guard_position_violation_wins_over_a_good_velocity():
+    guard = PhysicalLimitsGuard(_limits())
+    assert guard({"q": [2.0, 0.0], "qd": [0.0, 0.0]}) is True
+
+
+def test_physical_limits_guard_velocity_none_leaves_it_unchecked():
+    guard = PhysicalLimitsGuard(_limits(), velocity=None)
+    assert guard({"q": [0.0, 0.0], "qd": [9.0, 9.0]}) is False
+
+
+def test_physical_limits_guard_velocity_channel_is_configurable():
+    guard = PhysicalLimitsGuard(_limits(), velocity="dq")
+    assert guard({"q": [0.0, 0.0], "dq": [1.5, 0.0]}) is True
+    assert guard({"q": [0.0, 0.0], "qd": [9.0, 9.0]}) is False
+
+
+def test_physical_limits_guard_margin_shrinks_the_velocity_limit():
+    guard = PhysicalLimitsGuard(_limits(), margin=0.1)
+    assert guard({"q": [0.0, 0.0], "qd": [0.85, 0.0]}) is False
+    assert guard({"q": [0.0, 0.0], "qd": [0.95, 0.0]}) is True
+
+
+def test_physical_limits_guard_undeclared_velocity_limit_is_never_violated():
+    lim = JointLimits(
+        joint_names=("a",),
+        lower=np.array([-1.0]),
+        upper=np.array([1.0]),
+        velocity=np.array([np.inf]),
+        effort=np.array([1.0]),
+    )
+    assert PhysicalLimitsGuard(lim)({"q": [0.0], "qd": [1e9]}) is False
+
+
+def test_physical_limits_guard_nan_velocity_is_a_violation():
+    guard = PhysicalLimitsGuard(_limits())
+    assert guard({"q": [0.0, 0.0], "qd": [float("nan"), 0.0]}) is True
