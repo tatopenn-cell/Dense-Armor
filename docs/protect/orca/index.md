@@ -1,5 +1,9 @@
 # Orca
 
+<object type="image/svg+xml" data="../../assets/maps/orca.svg" style="width:100%"></object>
+
+Click a page of the map to open it.
+
 Orca is the orchestrator of the library. Each tool says what it sees in a sample: a robust outlier scorer, a changepoint detector, the pressure valve, a limit that you give. Orca puts the opinions together with a graph, gives one label for the sample, and proposes what to do about it. It reads a stream one sample at a time or a whole series, and it never changes your data: the raw value comes out as it went in.
 
 Every sample gets one of six labels:
@@ -23,12 +27,6 @@ In a sequential data stream, a sudden deviation from a stable baseline introduce
 4. **Episode Classification:**
     * **Transient Anomaly (spike):** If the window statistic stays within the configured threshold `c` (default 1.5), the episode is classified as a spike. Orca proposes the median of the baseline in place of the first sample, without altering the raw input data.
     * **Structural Shift (regime):** If the deviation persists above `c`, Orca confirms a regime change: the label is `regime` and the episode is recorded in `orca.episodes`. An Advice node can turn it into the order to adapt to the new level.
-
-## The map of Orca
-
-Click a page to open it.
-
-<object type="image/svg+xml" data="../../assets/maps/orca.svg" style="width:100%"></object>
 
 ## Pages
 

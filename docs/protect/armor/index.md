@@ -1,12 +1,10 @@
 # Armor
 
-Dense-Armor is made of algorithms: detectors of anomalies and of drift, classifiers, regressors, and guards that say when a limit is violated. `Armor` is how you put one of them to work. You hand it an algorithm, and it gives you back an [Orca](../orca/index.md) that has that algorithm among its opinions, so that on every sample Orca reads what the algorithm says together with what the others say, puts it all into one label and proposes what to do. Your data is never changed: the proposal is a proposal, and the decision stays with you.
-
-## The map of Armor
-
-Click a page to open it.
-
 <object type="image/svg+xml" data="../../assets/maps/armor.svg" style="width:100%"></object>
+
+Click a page of the map to open it.
+
+Dense-Armor is made of algorithms: detectors of anomalies and of drift, classifiers, regressors, and guards that say when a limit is violated. `Armor` is how you put one of them to work. You hand it an algorithm, and it gives you back an [Orca](../orca/index.md) that has that algorithm among its opinions, so that on every sample Orca reads what the algorithm says together with what the others say, puts it all into one label and proposes what to do. Your data is never changed: the proposal is a proposal, and the decision stays with you.
 
 ## Pages
 
