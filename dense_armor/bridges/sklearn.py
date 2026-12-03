@@ -168,7 +168,7 @@ class _DenseWrapper:
 class SklearnClassifier(ClassifierMixin, _DenseWrapper, BaseEstimator):
     """A Dense-Armor classifier behind the scikit-learn classifier interface.
 
-    Example:
+    Examples:
         >>> import numpy as np
         >>> from dense_armor.bridges.sklearn import SklearnClassifier
         >>> from dense_armor.core.online.learn.online_classifiers import OnlineGaussianNB

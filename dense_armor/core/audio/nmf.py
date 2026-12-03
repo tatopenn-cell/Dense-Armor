@@ -35,7 +35,7 @@ def nmf(
     Raises:
         ValueError: if ``V`` has a negative entry or ``cost`` is unknown.
 
-    Example:
+    Examples:
         >>> W, H, c = nmf(np.ones((3, 4)), 1, 5)
         >>> W.shape, H.shape, len(c)
         ((3, 1), (1, 4), 5)

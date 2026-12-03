@@ -1,6 +1,6 @@
 # Choose: Algorithms and Thresholds
 
-![A surface: the share of series that the rule calls a regime, for a level that moves by 0.5 to 4 standard deviations and a threshold c from 0.5 to 3. The threshold c is one of the choices of this page.](../assets/orca/label_rule_3d.png)
+![A surface: PageHinkley on a level that moves by 2 and stays, for 7 thresholds and 7 values of delta. The share of series with the first alarm within 60 samples after the move and none before is 1 on a ridge between thresholds 20 and 50, and falls to 0 on both sides.](../assets/orca/choose_3d.png)
 
 Orca is not hard-coded to a single detector or fixed threshold. The anomaly opinion, the drift opinion, the rule that separates a spike from a regime, and the opinions allowed to open an episode are all arguments to `Orca(...)` that you control. This page runs each option on the same synthetic series to show how your choices change what Orca sees.
 
@@ -91,6 +91,8 @@ ADWIN []
 ```
 
 With their own default parameters, `PageHinkley` alarms only at 267 and `ADWIN` never, so neither sees the spike at 200 or names the new level a `regime`. At 267 the baseline of 60 samples already holds 17 samples of the new level, so its centre is 0.57 and its scale 2.31, and the five samples after it are 1.15 scales away, below 1.5: the verdict is `spike`. That is a property of these two detectors with these parameters on this series, not of Orca: the detector decides when the episode begins, and its parameters are yours to set.
+
+The surface at the top of the page is that choice measured on the detector alone: 40 series of 100 samples around 0 followed by 100 samples around 2, and for each pair of `threshold` and `delta` the share of series where the first alarm comes within 60 samples after the move and none comes before it. With `delta = 0.005` (the default) the share is 1 for a threshold of 30 or 50, 0.95 for 20, 0.4 for 10 and 0 for 5 and for 120: a threshold that is too low alarms before the move, and one that is too high does not alarm in time. The ridge moves with `delta`, so the two parameters are chosen together.
 
 ## 3. Which opinions open an episode (`start_on=`)
 

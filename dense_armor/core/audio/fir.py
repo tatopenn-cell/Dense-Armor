@@ -24,7 +24,7 @@ def convolve(x: Any, h: Any) -> np.ndarray:
     Raises:
         ValueError: if ``x`` or ``h`` is empty.
 
-    Example:
+    Examples:
         >>> convolve([1.0, 2.0, 3.0], [1.0, 1.0]).tolist()
         [1.0, 3.0, 5.0, 3.0]
     """
@@ -50,7 +50,7 @@ class FIR(StatefulRoot):
     Raises:
         ValueError: if ``h`` is empty.
 
-    Example:
+    Examples:
         >>> f = FIR([0.5, 0.5])
         >>> f.update_many([1.0, 1.0, 3.0]).tolist()
         [0.5, 1.0, 2.0]
@@ -94,7 +94,7 @@ class DelayLine(StatefulRoot):
     Raises:
         ValueError: if ``d < 1``.
 
-    Example:
+    Examples:
         >>> DelayLine(2).update_many([1.0, 2.0, 3.0, 4.0]).tolist()
         [0.0, 0.0, 1.0, 2.0]
     """

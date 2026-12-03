@@ -13,7 +13,7 @@ for a jitted step or a ``lax.scan``. Missing channels are stored as
 missing); the dict form never silently replaces a missing channel with
 zero.
 
-Example:
+Examples:
     >>> from dense_armor.roles import Signal
     >>> import jax.numpy as jnp
     >>> s = Signal(

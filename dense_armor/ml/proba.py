@@ -27,7 +27,7 @@ class Beta(MLBase):
         a: prior first parameter, strictly positive.
         b: prior second parameter, strictly positive.
 
-    Example:
+    Examples:
         >>> d = Beta().fit([1, 1, 0, 1])
         >>> d.a_, d.b_, round(d.mean(), 4)
         (4.0, 2.0, 0.6667)
@@ -92,7 +92,7 @@ class Gaussian(MLBase):
         var: prior variance, strictly positive.
         n: weight of the prior in observations, zero or more.
 
-    Example:
+    Examples:
         >>> d = Gaussian().fit([1.0, 2.0, 3.0, 4.0])
         >>> d.mean_, round(d.var_, 4), d.n_
         (2.5, 1.6667, 4.0)
@@ -171,7 +171,7 @@ class Multinomial(MLBase):
         alpha: prior count per category, or one number for all.
         n_categories: number of categories when ``alpha`` is one number.
 
-    Example:
+    Examples:
         >>> d = Multinomial(alpha=1.0, n_categories=3).fit([0, 0, 2])
         >>> d.counts_.tolist(), d.pmf(0)
         ([3.0, 1.0, 2.0], 0.5)

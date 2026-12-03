@@ -337,10 +337,44 @@ def segments_figs():
     return Z
 
 
+def choose_fig():
+    from dense_armor.core.online.drift.page_hinkley import PageHinkley
+
+    ths = [5.0, 10.0, 20.0, 30.0, 50.0, 80.0, 120.0]
+    dls = [0.001, 0.005, 0.02, 0.05, 0.1, 0.2, 0.5]
+    Z = np.zeros((len(dls), len(ths)))
+    for b, dl in enumerate(dls):
+        for a, th in enumerate(ths):
+            ok = 0
+            for seed in range(40):
+                r = np.random.default_rng(seed)
+                x = np.concatenate([r.normal(0, 1, 100), r.normal(2.0, 1, 100)])
+                d = PageHinkley(delta=dl, threshold=th)
+                first = None
+                for i, v in enumerate(x):
+                    d.update(float(v))
+                    if d.drift_detected:
+                        first = i
+                        break
+                ok += first is not None and 100 <= first < 160
+            Z[b, a] = ok / 40
+    X, Y = np.meshgrid(np.arange(len(ths)), np.arange(len(dls)))
+    fig, ax = new3d("Choose the drift detector", "PageHinkley on a level that moves by 2 and stays: the share of series with the first alarm within 60 samples after it and none before", ("threshold", "delta", "right alarm"))
+    ax.set_xticks(range(len(ths)))
+    ax.set_xticklabels([str(int(t)) for t in ths])
+    ax.set_yticks(range(len(dls)))
+    ax.set_yticklabels([str(d) for d in dls])
+    surface(ax, X, Y, Z)
+    ax.set_zlim(0, 1)
+    fig.savefig(HERE / "choose_3d.png", dpi=150, facecolor=BG)
+    plt.close(fig)
+    return ths, dls, Z
+
+
 if __name__ == "__main__":
     import sys
 
-    which = sys.argv[1:] or ["label", "limit", "model", "channels", "valve", "segments"]
+    which = sys.argv[1:] or ["label", "limit", "model", "channels", "valve", "segments", "choose"]
     if "label" in which:
         series_fig()
         rule_fig()
@@ -352,5 +386,9 @@ if __name__ == "__main__":
         print("channels", channels_figs())
     if "valve" in which:
         print("valve", valve_figs())
+    if "choose" in which:
+        ths, dls, Z = choose_fig()
+        print("choose", ths, dls)
+        print(np.round(Z, 2).tolist())
     if "segments" in which:
         print("segments", np.round(segments_figs(), 2).tolist())

@@ -50,7 +50,7 @@ class BaggingClassifier(MLBase):
         n_models: number of members.
         seed: seed of the bootstrap samples.
 
-    Example:
+    Examples:
         >>> from dense_armor.ml.tree import DecisionTreeClassifier
         >>> X = [[0.0], [0.2], [1.0], [1.2]]
         >>> m = BaggingClassifier(DecisionTreeClassifier(), n_models=5, seed=1).fit(X, [0, 0, 1, 1])
@@ -100,7 +100,7 @@ class BoostingClassifier(MLBase):
         n_models: largest number of rounds.
         seed: kept for the interface.
 
-    Example:
+    Examples:
         >>> from dense_armor.ml.tree import DecisionTreeClassifier
         >>> X = [[0.0], [1.0], [2.0], [3.0], [4.0], [5.0]]
         >>> m = BoostingClassifier(DecisionTreeClassifier(max_depth=1), n_models=5).fit(X, [0, 0, 1, 1, 0, 0])
@@ -165,7 +165,7 @@ class ExponentiallyWeightedAverage(MLBase):
     Raises:
         ValueError: if ``eta`` is negative, or if no row is finite.
 
-    Example:
+    Examples:
         >>> P = [[1.0, 5.0], [2.0, 5.0], [3.0, 5.0]]
         >>> m = ExponentiallyWeightedAverage(eta=1.0).fit(P, [1.0, 2.0, 3.0])
         >>> m.weights_.round(3).tolist()
@@ -208,7 +208,7 @@ class VotingClassifier(MLBase):
         ValueError: if ``models`` is empty, or ``weights`` has the wrong length, a negative
             or non-finite value, or only zeros.
 
-    Example:
+    Examples:
         >>> from dense_armor.ml.tree import DecisionTreeClassifier
         >>> from dense_armor.ml.neighbors import KNNClassifier
         >>> X = [[0.0], [0.2], [1.0], [1.2]]
@@ -274,7 +274,7 @@ class StackingClassifier(MLBase):
     Raises:
         ValueError: if ``models`` is empty, ``cv`` is below 2, or ``cv`` exceeds the number of rows.
 
-    Example:
+    Examples:
         >>> from dense_armor.ml.tree import DecisionTreeClassifier
         >>> from dense_armor.ml.neighbors import KNNClassifier
         >>> X = [[0.0], [0.1], [0.2], [0.3], [1.0], [1.1], [1.2], [1.3]]

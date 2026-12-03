@@ -47,7 +47,7 @@ class CUSUMDriftDetector(MLBase):
         h: decision threshold, in accumulated scale units.
         eps: smallest scale accepted.
 
-    Example:
+    Examples:
         >>> x = [0.0, 1.0, -1.0, 0.0, 1.0, -1.0] * 5 + [6.0] * 5
         >>> m = CUSUMDriftDetector(radius=3, ref_mult=2, k=0.5, h=5.0).fit(x)
         >>> np.flatnonzero(m.flagged_).tolist()

@@ -30,7 +30,7 @@ class VideoInput(AudioInput):
             default).
         extractor: a :class:`FrameFeatures` to use, for another grid or for colour images.
 
-    Example:
+    Examples:
         >>> import numpy as np
         >>> from dense_armor.core.online.anomaly.mahalanobis import OnlineRobustMahalanobis
         >>> a = VideoInput(OnlineRobustMahalanobis(feature_keys=["mean", "contrast"]))

@@ -57,7 +57,7 @@ def to_jax(x: Any) -> Any:
         conversion; the caller re-attaches the gradient on the torch
         side if it needs it.
 
-    Example:
+    Examples:
         >>> import torch
         >>> from dense_armor.bridges.torch import to_jax
         >>> t = torch.tensor([1.0, 2.0, 3.0], dtype=torch.float32)
@@ -79,7 +79,7 @@ def to_torch(a: Any) -> Any:
         A ``torch.Tensor`` for an array input, or a pytree with the same
         structure and ``torch.Tensor`` leaves. The dtype is kept.
 
-    Example:
+    Examples:
         >>> import jax.numpy as jnp
         >>> from dense_armor.bridges.torch import to_torch
         >>> a = jnp.array([1.0, 2.0, 3.0], dtype=jnp.float32)
@@ -165,7 +165,7 @@ class TorchAdapter:
     Args:
         module: a ``torch.nn.Module``.
 
-    Example:
+    Examples:
         >>> import torch
         >>> from dense_armor.bridges.torch import from_torch
         >>> module = torch.nn.Linear(4, 2)

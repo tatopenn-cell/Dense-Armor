@@ -21,7 +21,7 @@ def hilbert(x: np.ndarray) -> np.ndarray:
     Raises:
         ValueError: if ``x`` is not a non-empty real 1D array.
 
-    Example:
+    Examples:
         >>> t = np.arange(64) / 64.0
         >>> z = hilbert(np.cos(2 * np.pi * 4 * t))
         >>> bool(np.allclose(z.imag, np.sin(2 * np.pi * 4 * t)))
@@ -70,7 +70,7 @@ def envelope_follower(
     Raises:
         ValueError: if ``sr`` is not positive or a time is negative.
 
-    Example:
+    Examples:
         >>> t = np.arange(8000) / 8000.0
         >>> y = envelope_follower(np.sin(2 * np.pi * 440 * t), 8000.0)
         >>> bool(abs(y[-1] - 1.0) < 0.05)

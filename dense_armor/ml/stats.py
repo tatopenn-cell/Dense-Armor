@@ -70,7 +70,7 @@ class Covariance(MLBase):
         x_feature: name of the first channel (kept for the online pair).
         y_feature: name of the second channel.
 
-    Example:
+    Examples:
         >>> m = Covariance().fit([1.0, 2.0, 3.0], [2.0, 4.0, 6.0])
         >>> round(m.cov_, 6), round(m.corr_, 6)
         (2.0, 1.0)
@@ -92,7 +92,7 @@ class Covariance(MLBase):
 class Correlation(Covariance):
     """Pearson correlation of two channels over the whole dataset.
 
-    Example:
+    Examples:
         >>> Correlation().fit([1.0, 2.0, 3.0], [3.0, 2.0, 1.0]).corr_
         -1.0
     """
@@ -106,7 +106,7 @@ class RollingCovariance(MLBase):
         y_feature: name of the second channel.
         window: number of pairs in a window.
 
-    Example:
+    Examples:
         >>> m = RollingCovariance(window=3).fit([1., 2., 3., 4.], [1., 2., 3., 5.])
         >>> m.cov_series_.shape
         (2,)
@@ -152,7 +152,7 @@ class RollingCovariance(MLBase):
 class RollingCorrelation(RollingCovariance):
     """Pearson correlation over the last ``window`` pairs and over every window.
 
-    Example:
+    Examples:
         >>> m = RollingCorrelation(window=3).fit([1., 2., 3.], [1., 2., 3.])
         >>> round(m.corr_, 6)
         1.0
@@ -169,7 +169,7 @@ class Autocorrelation(MLBase):
         feature: name of the channel (kept for the online pair).
         lag: the lag, at least 1.
 
-    Example:
+    Examples:
         >>> round(Autocorrelation(lag=1).fit([1., 2., 1., 2., 1.]).value_, 4)
         -0.8
     """
@@ -197,7 +197,7 @@ class Autocorrelation(MLBase):
 class Moments(MLBase):
     """Mean, variance (``n - 1``), skewness, excess kurtosis, min, max, range.
 
-    Example:
+    Examples:
         >>> m = Moments().fit([1.0, 2.0, 3.0, 4.0])
         >>> m.mean_, round(m.var_, 4), m.ptp_
         (2.5, 1.6667, 3.0)
@@ -228,7 +228,7 @@ class Moments(MLBase):
 class ColumnMoments(MLBase):
     """The moments of every column of a matrix.
 
-    Example:
+    Examples:
         >>> m = ColumnMoments().fit([[1., 10.], [3., 20.]])
         >>> m.mean_.tolist()
         [2.0, 15.0]
@@ -263,7 +263,7 @@ class EWStats(MLBase):
         alpha: the weight of the new sample, in ``(0, 1]``.
         feature: name of the channel (kept for the online pair).
 
-    Example:
+    Examples:
         >>> round(EWStats(alpha=0.5).fit([1.0, 3.0]).mean_, 4)
         2.0
     """
@@ -300,7 +300,7 @@ class RollingMedian(MLBase):
         window: number of rows in a window.
         features: names of the columns (kept for the online pair).
 
-    Example:
+    Examples:
         >>> m = RollingMedian(window=3).fit([1., 5., 2., 8.])
         >>> m.median_.tolist()
         [5.0]
@@ -339,7 +339,7 @@ class ShrinkageCovariance(MLBase):
         n_features: number of columns ``p``.
         feature_prefix: prefix of the column names (kept for the pair).
 
-    Example:
+    Examples:
         >>> import numpy as np
         >>> X = np.random.default_rng(0).normal(size=(30, 3))
         >>> ShrinkageCovariance(3).fit(X).shrunk_.shape

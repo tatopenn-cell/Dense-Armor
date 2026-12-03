@@ -52,6 +52,8 @@ A robot joint wears out a little every day. Each single reading still looks norm
 ::: dense_armor.core.online.drift.cusum
 
 ::: dense_armor.core.online.drift.detector
+    options:
+      docstring_style: numpy
 
 ## Details
 

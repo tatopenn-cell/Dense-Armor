@@ -134,7 +134,7 @@ class SpectralFilter:
     Raises:
         ValueError: if ``response`` does not return one value per node.
 
-    Example:
+    Examples:
         >>> from dense_armor.core.graph.core import Graph
         >>> g = Graph(3, [(0, 1, 1.0), (1, 2, 1.0)])
         >>> f = SpectralFilter.heat(g, 1.0)
@@ -178,7 +178,7 @@ class ChebyshevFilter:
         order: the degree of the polynomial, at least 0.
         normalized: use the normalised Laplacian.
 
-    Example:
+    Examples:
         >>> from dense_armor.core.graph.core import Graph
         >>> g = Graph(3, [(0, 1, 1.0), (1, 2, 1.0)])
         >>> f = ChebyshevFilter(g, lambda w: np.exp(-w), lmax=4.0, order=12)

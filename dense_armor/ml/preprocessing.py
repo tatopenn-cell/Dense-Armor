@@ -96,7 +96,7 @@ class _Scaler(MLBase):
 class StandardScaler(_Scaler):
     """Standardise with the mean and the standard deviation (``n - 1``) of the table.
 
-    Example:
+    Examples:
         >>> StandardScaler().fit_transform([[1.0], [3.0]]).round(4).tolist()
         [[-0.7071], [0.7071]]
     """
@@ -115,7 +115,7 @@ class EWScaler(_Scaler):
         features: names of the columns (kept for the online pair).
         eps: scale floor below which a column passes through.
 
-    Example:
+    Examples:
         >>> EWScaler(alpha=0.5).fit([[1.0], [3.0]]).center_.tolist()
         [2.0]
     """
@@ -144,7 +144,7 @@ class RobustScaler(_Scaler):
         eps: scale floor below which a column passes through.
         scale: factor applied to the raw MAD.
 
-    Example:
+    Examples:
         >>> RobustScaler(window=3, scale=1.0).fit([[1.0], [2.0], [9.0]]).scale_.tolist()
         [1.0]
     """
@@ -171,7 +171,7 @@ class RobustScaler(_Scaler):
 class MinMaxScaler(_Scaler):
     """Rescale each column to ``[0, 1]`` with the minimum and the maximum of the table.
 
-    Example:
+    Examples:
         >>> MinMaxScaler().fit_transform([[1.0], [3.0], [2.0]]).T.tolist()
         [[0.0, 1.0, 0.5]]
     """
@@ -187,7 +187,7 @@ class VarianceThreshold(MLBase):
         threshold: variance floor.
         features: names of the columns (kept for the online pair).
 
-    Example:
+    Examples:
         >>> VarianceThreshold().fit([[1.0, 5.0], [2.0, 5.0]]).keep_.tolist()
         [True, False]
     """
@@ -217,7 +217,7 @@ class SelectKBest(MLBase):
         k: number of columns kept.
         features: names of the columns (kept for the online pair).
 
-    Example:
+    Examples:
         >>> X = [[1.0, 3.0], [2.0, 1.0], [3.0, 2.0]]
         >>> SelectKBest(k=1).fit(X, [1.0, 2.0, 3.0]).selected_.tolist()
         [0]
@@ -262,7 +262,7 @@ class JointDerivatives(MLBase):
         order: number of derivatives, 1 to 3.
         q_key: name of the joint positions (kept for the online pair).
 
-    Example:
+    Examples:
         >>> d = JointDerivatives(order=3).fit([[0.0], [1.0], [8.0], [27.0]], [0.0, 1.0, 2.0, 3.0])
         >>> d.qd_[-1].round(6).tolist(), d.qdd_[-1].round(6).tolist(), d.jerk_[-1].round(6).tolist()
         ([27.0], [18.0], [6.0])
@@ -301,7 +301,7 @@ class JointPower(MLBase):
         tau_key: name of the torques (kept for the online pair).
         qd_key: name of the velocities (kept for the online pair).
 
-    Example:
+    Examples:
         >>> JointPower().fit([[2.0, 1.0]], [[3.0, 4.0]]).total_.tolist()
         [10.0]
     """
@@ -327,7 +327,7 @@ class Tokenizer(MLBase):
         tokens_key: name of the token field (kept for the online pair).
         stop_words: words removed before the n-grams are formed.
 
-    Example:
+    Examples:
         >>> Tokenizer(ngrams=2).tokenize("The cat sat")
         ['the', 'cat', 'sat', 'the cat', 'cat sat']
     """
@@ -372,7 +372,7 @@ class BagOfWords(MLBase):
         tokens_key: name of the token field (kept for the online pair).
         counts_key: name of the counts field (kept for the online pair).
 
-    Example:
+    Examples:
         >>> BagOfWords().fit([["a", "b", "a"]]).counts_
         [{'a': 2, 'b': 1}]
     """
@@ -396,7 +396,7 @@ class TFIDF(MLBase):
         scores_key: name of the scores field (kept for the online pair).
         norm: ``"l2"`` divides each document by the norm of its scores.
 
-    Example:
+    Examples:
         >>> t = TFIDF().fit([["a", "b"], ["a", "c"]])
         >>> t.df_["a"], round(t.transform_one(["b", "b"])["b"], 4)
         (2, 0.6931)
@@ -455,7 +455,7 @@ class FeatureHasher(MLBase):
         counts_key: name of the counts field (kept for the online pair).
         hashed_key: name of the hashed field (kept for the online pair).
 
-    Example:
+    Examples:
         >>> FeatureHasher(n_features=8).fit_transform([{"a": 2.0}]).shape
         (1, 8)
     """
@@ -502,7 +502,7 @@ class TextVectorizer(MLBase):
         norm: ``"l2"`` or ``None``.
         smooth_idf: use ``ln(1 + N / DF)``.
 
-    Example:
+    Examples:
         >>> v = TextVectorizer(ngram_range=(1, 1)).fit(["a b", "a c"])
         >>> v.vocabulary_
         ['a', 'b', 'c']

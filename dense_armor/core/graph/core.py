@@ -36,7 +36,7 @@ class Graph:
         ValueError: on a bad node index, a self-loop, a repeated pair,
             a non-positive or non-finite weight, or ``n_nodes < 1``.
 
-    Example:
+    Examples:
         >>> g = Graph(3, [(0, 1, 1.0), (1, 2, 2.0)])
         >>> g.n_nodes, g.n_edges
         (3, 2)

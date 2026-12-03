@@ -123,7 +123,7 @@ class Biquad(StatefulRoot):
         ValueError: if a coefficient list has not three entries, ``a[0]`` is zero, or a
             pole lies on or outside the unit circle.
 
-    Example:
+    Examples:
         >>> b, a = lowpass(1000.0, 8000.0)
         >>> f = Biquad(b, a)
         >>> bool(abs(f.update(1.0).out - b[0]) < 1e-12)

@@ -61,7 +61,7 @@ class MultinomialNB(_NB):
         alpha: pseudo-count of the smoothing.
         class_prior: dictionary of class priors, or ``None`` for the class frequencies.
 
-    Example:
+    Examples:
         >>> X = [[3, 0], [2, 1], [0, 3], [1, 2]]
         >>> MultinomialNB().fit(X, [0, 0, 1, 1]).predict([[4, 0], [0, 4]]).tolist()
         [0, 1]
@@ -101,7 +101,7 @@ class BernoulliNB(_NB):
         alpha: pseudo-count of the smoothing.
         class_prior: dictionary of class priors, or ``None`` for the class frequencies.
 
-    Example:
+    Examples:
         >>> X = [[1, 0], [1, 1], [0, 1], [0, 1]]
         >>> BernoulliNB().fit(X, [0, 0, 1, 1]).predict([[1, 0], [0, 1]]).tolist()
         [0, 1]
@@ -143,7 +143,7 @@ class CategoricalNB(_NB):
         alpha: pseudo-count of the smoothing.
         class_prior: dictionary of class priors, or ``None`` for the class frequencies.
 
-    Example:
+    Examples:
         >>> X = [[0, 1], [0, 0], [1, 1], [1, 0]]
         >>> CategoricalNB().fit(X, [0, 0, 1, 1]).predict([[0, 1], [1, 0]]).tolist()
         [0, 1]
@@ -201,7 +201,7 @@ class ComplementNB(_NB):
         alpha: pseudo-count of the smoothing.
         norm: divide the weights of each class by their absolute sum.
 
-    Example:
+    Examples:
         >>> X = [[3, 0], [2, 1], [0, 3], [1, 2]]
         >>> ComplementNB().fit(X, [0, 0, 1, 1]).predict([[4, 0], [0, 4]]).tolist()
         [0, 1]
