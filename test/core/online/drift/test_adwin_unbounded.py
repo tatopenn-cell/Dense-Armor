@@ -47,3 +47,31 @@ def test_default_sees_a_step_in_noisy_data():
         if det.drift_detected:
             alarms.append(i)
     assert alarms and alarms[0] >= 500
+
+
+def test_extreme_spikes_before_a_step_do_not_hide_it():
+    rng = np.random.default_rng(0)
+    x = np.r_[rng.normal(0, 1, 500), rng.normal(0, 1, 500), rng.normal(4, 2.5, 500)]
+    x[[100, 250, 400]] = [25.0, -30.0, 40.0]
+    det = ADWIN()
+    alarms = _feed(det, x)
+    assert alarms and alarms[0] >= 1000
+
+
+def test_the_threshold_does_not_depend_on_the_scale_or_the_offset():
+    rng = np.random.default_rng(1)
+    x = np.r_[rng.normal(0, 1, 300), rng.normal(4, 1, 300)]
+    first = [
+        _feed(ADWIN(), x * scale + offset)[0]
+        for scale, offset in ((1.0, 0.0), (1e-4, 0.0), (1e6, 0.0), (1.0, 1e9))
+    ]
+    assert len(set(first)) == 1
+
+
+def test_bucket_variance_equals_the_variance_of_the_window():
+    rng = np.random.default_rng(2)
+    x = rng.normal(100.0, 3.0, 500)
+    det = ADWIN()
+    _feed(det, x)
+    window = x[len(x) - det._n :]
+    assert det._variance() == pytest.approx(float(np.var(window)), rel=1e-9)

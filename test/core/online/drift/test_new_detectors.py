@@ -111,7 +111,7 @@ def test_ph_nan_skipped():
 
 
 def test_adwin_detects_mean_step():
-    det = ADWIN(delta=0.002, max_window=100)
+    det = ADWIN(delta=0.002)
     stream = _stream(300, 0.0, 300, 4.0, seed=13)
     assert _first_alarm(det, stream) is not None
 

@@ -87,10 +87,10 @@ for d in (PageHinkley(), ADWIN()):
 
 ```
 PageHinkley [(267, 'spike')]
-ADWIN []
+ADWIN [(292, 'spike')]
 ```
 
-With their own default parameters, `PageHinkley` alarms only at 267 and `ADWIN` never, so neither sees the spike at 200 or names the new level a `regime`. At 267 the baseline of 60 samples already holds 17 samples of the new level, so its centre is 0.57 and its scale 2.31, and the five samples after it are 1.15 scales away, below 1.5: the verdict is `spike`. That is a property of these two detectors with these parameters on this series, not of Orca: the detector decides when the episode begins, and its parameters are yours to set.
+With their own default parameters, `PageHinkley` alarms only at 267 and `ADWIN` at 292, so neither sees the spike at 200 or names the new level a `regime`. At 267 the baseline of 60 samples already holds 17 samples of the new level, so its centre is 0.57 and its scale 2.31, and the five samples after it are 1.15 scales away, below 1.5: the verdict is `spike`. That is a property of these two detectors with these parameters on this series, not of Orca: the detector decides when the episode begins, and its parameters are yours to set.
 
 The surface at the top of the page is that choice measured on the detector alone: 40 series of 100 samples around 0 followed by 100 samples around 2, and for each pair of `threshold` and `delta` the share of series where the first alarm comes within 60 samples after the move and none comes before it. With `delta = 0.005` (the default) the share is 1 for a threshold of 30 or 50, 0.95 for 20, 0.4 for 10 and 0 for 5 and for 120: a threshold that is too low alarms before the move, and one that is too high does not alarm in time. The ridge moves with `delta`, so the two parameters are chosen together.
 
