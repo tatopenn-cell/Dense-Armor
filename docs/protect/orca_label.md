@@ -2,20 +2,6 @@
 
 A stream has two kinds of trouble that look the same on the day they happen. A wrong value is one sample that goes far and comes back: it must not be followed. A new level is a jump that stays: it must be followed. Both start as a large value, and the answer to each is the opposite. `Orca` waits a few samples, looks at what came after the first large one, and gives each sample a label: `clean`, `deviating`, `spike`, `regime`, `limit` or `unknown`. It keeps the list of the verdicts, and it never changes your data.
 
-## Gamestory
-
-London, deep night. The young detective has a lookout on the roof who shouts every time something moves in the street: "Boss, something there!". Most of the time it is a cat. Sometimes it is a thief who runs past and is gone. And once in a while it is a new tenant who moves in and stays, so that the street is not the same any more.
-
-The detective cannot arrest the cat, and he cannot ignore the tenant. So he invents a rule of patience:
-
-- **1. Do not decide at the first shout.** The sample that sets the alarm off is labelled `deviating`, and nothing else.
-- **2. Look at the five that follow.** If they go back to the usual level, it was a `spike`: a cat, a wrong print, a glitch.
-- **3. If they stay away, it is a `regime`.** The street has a new normal, and whoever reads it must learn it.
-
-The five samples of patience are what you pay to know which of the two it was.
-
-![Left to right: the verdicts of Orca on 300 samples. A spike at 200 begins an episode, a level that moves from 250 begins another, and the orange points are the samples that waited for the verdict.](../assets/orca/label_series.png)
-
 ## A first example: a spike and a new level
 
 A series of 300 numbers around 0, one wrong value (12.0) at sample 200, and a new level (+4) from sample 250. One call for each sample, and then the list of the verdicts.

@@ -193,6 +193,7 @@ nav:
       - Orca:
           - protect/orca.md
           - Label: protect/orca_label.md
+          - Choose: protect/orca_choose.md
           - Limit: protect/orca_limit.md
           - Model: protect/orca_model.md
           - Channels: protect/orca_channels.md

@@ -2,12 +2,6 @@
 
 `Armor().arm(thing)` takes an algorithm of the library and gives you back an [Orca](orca.md) that has it among its opinions. The algorithm is yours to choose: what it is and how it works is told in its own section, and this page is only about the call.
 
-## Gamestory
-
-London, deep night. The young detective has an Orca on his side that watches the street and gives each passer-by a label. One day a new specialist joins the team: a man who counts coins, a woman who knows the limits of the city. The detective does not ask them to change how they work. He gives each one a badge with a name, and from then on, every time Orca looks at a passer-by, the specialists say what they see, each under its own name, and Orca puts it all in one label.
-
-`arm` is the badge: it does not change the algorithm, it gives it a place and a name in Orca.
-
 ## A first example: one algorithm, one name
 
 Here the algorithm is a `HampelScorer` with a window of 5, named `hampel`, on a series of 300 numbers with one value at 12 where all the others stay near 0.

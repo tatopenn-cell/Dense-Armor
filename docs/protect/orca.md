@@ -13,6 +13,17 @@ Every sample gets one of six labels:
 | `limit` | outside a limit that you gave |
 | `unknown` | a value that cannot be read, such as `nan` |
 
+## How Orca Works: A Configurable Decision Pipeline
+
+In a sequential data stream, a sudden deviation from a stable baseline introduces an operational ambiguity: is the reading a transient outlier that must be discarded, or the onset of a structural shift that the model needs to learn? Because both events look identical at the exact step they occur, **Orca** orchestrates user-defined detectors and decision rules through a four-stage causal pipeline:
+
+1. **Detection (deviating):** When an opinion listed in `start_on` raises its flag, Orca does not commit to a final verdict. By default only the drift opinion does; `start_on` can also name `anomaly`, `pressure`, or an opinion that you added with `Armor().arm(...)` or `opinions=`. Orca labels the sample `deviating` and waits. A violated limit (`limits=`) is separate: it gives the label `limit` at once and wins over the other labels.
+2. **Observation Window:** Orca collects the subsequent **k samples** (default `k=5`, configurable via `rule=MedianZRule(...)`) to observe how the stream behaves after the initial trigger.
+3. **Robust Evaluation:** The decision rule evaluates the post-trigger window against the baseline statistics (`pre` and `min_pre`). By default, `MedianZRule` computes the median of the normalized deviations (|z|) rather than the mean, ensuring that a secondary isolated spike during the observation window does not skew the verdict.
+4. **Episode Classification:**
+    * **Transient Anomaly (spike):** If the window statistic stays within the configured threshold `c` (default 1.5), the episode is classified as a spike. Orca proposes the median of the baseline in place of the first sample, without altering the raw input data.
+    * **Structural Shift (regime):** If the deviation persists above `c`, Orca confirms a regime change: the label is `regime` and the episode is recorded in `orca.episodes`. An Advice node can turn it into the order to adapt to the new level.
+
 ## The map of Orca
 
 Click a page to open it.
@@ -22,6 +33,7 @@ Click a page to open it.
 ## Pages
 
 - **[Label](orca_label.md)** — one label for each sample, what comes out of it, and a whole series.
+- **[Choose](orca_choose.md)** — the algorithms and the thresholds are yours: `anomaly=`, `drift=`, `rule=`, `start_on=`.
 - **[Limit](orca_limit.md)** — a limit that you give is one more opinion, and it wins when it is violated.
 - **[Model](orca_model.md)** — Orca around a model from tensor to tensor.
 - **[Channels](orca_channels.md)** — a sample of several channels, and a change of relation between them.
