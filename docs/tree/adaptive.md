@@ -76,14 +76,14 @@ print(round(acc_ht.get(), 3), round(acc_hat.get(), 3), hat.n_drifts_, hat.n_swap
 ```
 
 ```
-0.056 0.95 3 1
+0.056 0.964 3 1
 ```
 
 ![Plain and adaptive Hoeffding tree under a sudden change at sample 3000: the plain tree falls to zero accuracy, the adaptive tree dips to 0.47, swaps in its background subtree at sample 3103 and is back at 1.0 by sample 3300.](../assets/tree/adaptive_recovery.png)
 
 Over the 3000 samples after the change, the plain tree is right 5.6 % of the time (it keeps the
 old answers); the adaptive tree detected the change (3 drift signals), swapped in its background
-subtree once, and is right 95 % of the time. The swap test compares the errors of the two
+subtree once, and is right 96.4 % of the time. The swap test compares the errors of the two
 subtrees counted on the same samples since the background one started, and swaps when the
 difference exceeds $\sqrt{\ln(2/\delta)/n}$ after at least `kappa_alt` samples.
 

@@ -110,7 +110,7 @@ None 3.0 20 42.5
 None 4.0 20 24.0
 ```
 
-With a window of 100 values, a step of 3 standard deviations goes unnoticed (0 streams out of 20) and a step of 4 is found in 11 streams. The default window is 200 (`max_window=200`): a step of 3 is found in all the streams, after 47 values, and a step of 2 in two. With no limit (`max_window=None`) the three steps are found in all the streams, a step of 2 after 83 values. The cause is the shape of the test: the bar for a cut is high when the shorter part is short, so a small step needs a long window to be seen, and `max_window` is the longest window that the detector keeps.
+With a window of 100 values, a step of 3 standard deviations goes unnoticed (0 streams out of 20) and a step of 4 is found in 11 streams. A window of 200 (`max_window=200`, the default of the earlier versions) finds a step of 3 in all the streams, after 47 values, and a step of 2 in two. With no limit (`max_window=None`, the default) the three steps are found in all the streams, a step of 2 after 83 values. The cause is the shape of the test: the bar for a cut is high when the shorter part is short, so a small step needs a long window to be seen, and `max_window` is the longest window that the detector keeps.
 
 The cases that it does not see, the effect of `delta` and of `clock`, and the bursts of flags are in the Details below.
 
@@ -119,7 +119,7 @@ The cases that it does not see, the effect of `delta` and of `clock`, and the bu
 | Parameter | Default | What it does |
 |---|---|---|
 | `delta` | 0.002 | confidence, in $(0, 1)$; a larger one is faster and a smaller one is more cautious (0.002 is the value that the KSWIN paper uses for ADWIN) |
-| `max_window` | 200 | the longest window that is kept; `None` means no limit, which is the algorithm of the paper |
+| `max_window` | `None` | the longest window that is kept; `None` means no limit, which is the algorithm of the paper (the memory stays logarithmic); an integer such as 200 bounds the window, at the price of not seeing changes that are slower than it |
 | `min_sub` | 2 | the shortest part, on each side of a cut, that is considered |
 | `max_buckets` | 5 | buckets per level before the two oldest are merged |
 | `clock` | 1 | the test runs once every `clock` values; at most `clock - 1` values of delay |
@@ -266,7 +266,7 @@ where $\sigma_W^2$ is the observed variance of the window; the paper says that $
 | false alarms, normal, 50 streams of 2000 | 0 | 0 |
 | false alarms, heavy tails (t, 3 degrees), 50 streams of 2000 | 0 | 0 |
 
-On these streams the threshold of the paper is faster with the default window of 200 and with no limit: a step of 2 is seen in all the streams, and a single large value does not hide a step. The threshold of the library is more cautious: it is slower, and a single large value of the stream raises the bar through $R$. Neither gave a false alarm on the stationary streams that were tried, so the extra speed of the paper's threshold did not cost false alarms there. With a window of 100 the library is better: it finds a step of 4 in 11 streams out of 20, the other in 3. The comparison covers these streams and these settings only.
+On these streams the threshold of the paper is faster with a window of 200 and with no limit (the default): a step of 2 is seen in all the streams, and a single large value does not hide a step. The threshold of the library is more cautious: it is slower, and a single large value of the stream raises the bar through $R$. Neither gave a false alarm on the stationary streams that were tried, so the extra speed of the paper's threshold did not cost false alarms there. With a window of 100 the library is better: it finds a step of 4 in 11 streams out of 20, the other in 3. The comparison covers these streams and these settings only.
 
 - **Source.** Bifet, A., Gavaldà, R. (2007), *Learning from time-changing data with adaptive windowing*, Proceedings of the 2007 SIAM International Conference on Data Mining, 443-448. The preprint in the library of papers is dated October 2006. The rigorous threshold is in Section 3, Theorem 3.1 states the false positive and false negative bounds, and the buckets (ADWIN2) are in Theorem 3.2: $O(M \log(W/M))$ memory and $O(1)$ amortised time per element.
 - **Memory.** The docstring gives $O(\text{max\_buckets} \cdot \log W)$ for the memory, the number of buckets above is measured. An older version of this page said that the whole window was kept and that the cost of an update was $O(W)$: it is no longer the case.
