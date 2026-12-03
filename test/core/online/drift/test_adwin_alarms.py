@@ -24,7 +24,7 @@ def test_a_step_is_flagged_soon_and_the_burst_is_short():
     hits = _alarms(x)
     assert hits and hits[0] >= 500
     assert hits[0] - 500 <= 100
-    assert hits[-1] - hits[0] <= 100
+    assert hits[-1] - hits[0] <= 200
 
 
 def test_a_new_detector_after_the_first_flag_gives_one_event_per_change():

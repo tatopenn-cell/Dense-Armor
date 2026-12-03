@@ -84,11 +84,11 @@ def _blocks(x, block=400):
 
 
 def test_each_channel_is_read_by_its_own_primitives():
-    n = 16000
+    n = 64000
     x = np.zeros((n, 3))
     x[:, 0] = 0.01 * np.random.default_rng(0).standard_normal(n)
     x[:, 1] = 0.01 * np.random.default_rng(1).standard_normal(n)
-    x[n // 2 :, 1] *= 100.0
+    x[n // 2 :, 1] += 1.0
     x[:, 2] = x[:, 0]
     out = run_channels(
         _blocks(x), lambda k: {"adwin": ADWIN(), "hampel": HampelScorer()}
@@ -98,7 +98,7 @@ def test_each_channel_is_read_by_its_own_primitives():
     assert out[0]["adwin"]["alarms"] == 0 and out[1]["adwin"]["alarms"] >= 1
     assert out[0]["hampel"]["last"] == out[2]["hampel"]["last"]
     assert out[1]["hampel"]["mode"] == "score" and out[1]["adwin"]["mode"] == "drift"
-    assert all(o["adwin"]["n"] == 40 for o in out)
+    assert all(o["adwin"]["n"] == 160 for o in out)
 
 
 def test_the_primitives_can_differ_by_channel():

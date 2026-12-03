@@ -14,31 +14,29 @@ amortised.
 The cut threshold. For a partition of the window into a historical
 part ``W0`` (with ``n0`` samples, mean ``mu0``) and a recent part
 ``W1`` (with ``n1`` samples, mean ``mu1``), with ``m = n0 n1 /
-(n0 + n1)`` the harmonic-mean-like factor, ``R`` the observed range
-of the window, and ``delta' = delta / ln(n)`` the multiple-
-hypothesis correction of Section 3.2 ("only O(log n) subwindows are
-checked, which justifies using delta' = delta / ln(n)"), the window
-is dropped when
+(n0 + n1)`` the harmonic-mean-like factor, ``var`` the observed
+variance of the window, ``R`` its observed range, and
+``delta' = delta / ln(n)`` the multiple-hypothesis correction of
+Section 3.2 ("only O(log n) subwindows are checked, which justifies
+using delta' = delta / ln(n)"), the window is dropped when
 
-    |mu0 - mu1| > R sqrt( ln(4/delta') / (2 m) ).
+    |mu0 - mu1| > sqrt( 2 var ln(2/delta') / m ) + 2 R ln(2/delta') / (3 m).
 
-Both sides carry the units of the data, so the detector is scale-
-invariant.
+This is the practical threshold of the paper (equation 3.1, a Bernstein
+bound). Both sides carry the units of the data, so the detector is scale-
+invariant. The variance of the window is built from the buckets: each one
+keeps the sum of the squared deviations from its mean, merged with the
+formula of Chan et al.
 
 Differences from the paper. The paper assumes values in [0, 1] (or in a
-known interval [a, b], by rescaling) and gives the rigorous threshold
-sqrt(ln(4/delta') / (2 m)) with delta' = delta / n. It then says that this
-is too conservative and uses in practice (equation 3.1) a threshold with
-the observed variance of the window,
-sqrt(2 var ln(2/delta') / m) + 2 ln(2/delta') / (3 m), with
-delta' = delta / ln(n). This class uses the first form, with the observed
-range R of the window in place of the known interval, and the delta' of the
-second form; it does not use the variance. On seeded streams
-(benchmarks/adwin_threshold.py) it is slower than the threshold of equation
-3.1 with the default window of 200 and with no limit, and one large value
-raises R and can hide a step of 3 standard deviations; with a window of 100
-it finds a step of 4 standard deviations more often. The test compares
-averages, so a change of the variance alone is not seen.
+known interval [a, b], by rescaling); the second term of equation 3.1 is
+multiplied here by the observed range R of the window, because the data
+are not in [0, 1]. The test compares averages, so a change of the variance
+alone is not seen. Before this version the threshold was the Hoeffding form
+R sqrt(ln(4/delta') / (2 m)), which does not use the variance: one large
+value raised R and could hide a step for as long as it stayed in the
+window, and with ``max_window=None`` it never leaves. The two thresholds are
+compared on seeded streams by ``benchmarks/adwin_threshold.py``.
 
 One change can be flagged on several consecutive updates. At each update
 the oldest buckets are dropped while some cut passes the test (Algorithm 1
@@ -61,24 +59,26 @@ class _Bucket:
 
     Args:
         total: sum of the samples in the bucket.
-        total_sq: sum of the squares of the samples in the bucket.
+        m2: sum of the squared deviations of the samples from their mean
+            (merged with the formula of Chan et al., so it does not lose
+            precision when the mean is large).
         n: number of samples in the bucket.
         size: bucket level; ``2**size`` samples fit in the bucket.
     """
 
-    __slots__ = ("hi", "lo", "n", "size", "total", "total_sq")
+    __slots__ = ("hi", "lo", "m2", "n", "size", "total")
 
     def __init__(
         self,
         total: float,
-        total_sq: float,
+        m2: float,
         n: int,
         size: int,
         lo: float = math.inf,
         hi: float = -math.inf,
     ) -> None:
         self.total = total
-        self.total_sq = total_sq
+        self.m2 = m2
         self.n = n
         self.size = size
         self.lo = lo
@@ -115,14 +115,14 @@ class ADWIN(DriftDetector):
         >>> from dense_armor.core.online.drift.adwin import ADWIN
         >>> import numpy as np
         >>> rng = np.random.default_rng(0)
-        >>> det = ADWIN(delta=0.002, max_window=100)
+        >>> det = ADWIN(delta=0.002)
         >>> stream = list(rng.normal(0, 1, 300)) + list(rng.normal(4, 1, 300))
         >>> for i, x in enumerate(stream):
         ...     _ = det.update(x)
         ...     if det.drift_detected:
         ...         print(i)
         ...         break
-        327
+        319
     """
 
     def __init__(
@@ -150,7 +150,6 @@ class ADWIN(DriftDetector):
         self._ticks = 0
         self._buckets: list[list[_Bucket]] = [[]]
         self._total = 0.0
-        self._total_sq = 0.0
         self._n = 0
         self._min = math.inf
         self._max = -math.inf
@@ -161,7 +160,6 @@ class ADWIN(DriftDetector):
         self._buckets = [[]]
         self._ticks = 0
         self._total = 0.0
-        self._total_sq = 0.0
         self._n = 0
         self._min = math.inf
         self._max = -math.inf
@@ -176,9 +174,8 @@ class ADWIN(DriftDetector):
 
     def _add(self, x: float) -> None:
         buckets = self._buckets
-        buckets[0].append(_Bucket(x, x * x, 1, 1, x, x))
+        buckets[0].append(_Bucket(x, 0.0, 1, 1, x, x))
         self._total += x
-        self._total_sq += x * x
         self._n += 1
         if x < self._min:
             self._min = x
@@ -192,10 +189,11 @@ class ADWIN(DriftDetector):
             b2 = level.pop(0)
             if i + 1 >= len(buckets):
                 buckets.append([])
+            gap = b2.total / b2.n - b1.total / b1.n
             buckets[i + 1].append(
                 _Bucket(
                     b1.total + b2.total,
-                    b1.total_sq + b2.total_sq,
+                    b1.m2 + b2.m2 + gap * gap * b1.n * b2.n / (b1.n + b2.n),
                     b1.n + b2.n,
                     b1.size + b2.size,
                     b1.lo if b1.lo < b2.lo else b2.lo,
@@ -209,7 +207,6 @@ class ADWIN(DriftDetector):
             if self._buckets[level]:
                 b = self._buckets[level].pop(0)
                 self._total -= b.total
-                self._total_sq -= b.total_sq
                 self._n -= b.n
                 self._refresh_range()
                 return
@@ -226,6 +223,19 @@ class ADWIN(DriftDetector):
         self._min = lo
         self._max = hi
 
+    def _variance(self) -> float:
+        n = 0
+        mean = 0.0
+        m2 = 0.0
+        for level in self._buckets:
+            for b in level:
+                gap = b.total / b.n - mean
+                n_new = n + b.n
+                m2 += b.m2 + gap * gap * n * b.n / n_new
+                mean += gap * b.n / n_new
+                n = n_new
+        return m2 / n if n else 0.0
+
     def _drift(self) -> bool:
         n = self._n
         if n < 2 * self.min_sub:
@@ -235,7 +245,8 @@ class ADWIN(DriftDetector):
             r = 1.0
         ln_n = math.log(n) if n > 1 else 1.0
         delta_prime = self.delta / ln_n if ln_n > 0.0 else self.delta
-        coef = 0.5 * r * r * math.log(4.0 / delta_prime)
+        lg = math.log(2.0 / delta_prime)
+        var = self._variance()
         total = self._total
         min_sub = self.min_sub
         buckets = self._buckets
@@ -251,8 +262,9 @@ class ADWIN(DriftDetector):
                     left_n += prev_n
                     n1 = n - left_n
                     if left_n >= min_sub and n1 >= min_sub:
-                        diff = left_sum / left_n - (total - left_sum) / n1
-                        if diff * diff * (left_n * n1 / (left_n + n1)) > coef:
+                        m = left_n * n1 / (left_n + n1)
+                        eps = math.sqrt(2.0 / m * var * lg) + 2.0 * r / (3.0 * m) * lg
+                        if abs(left_sum / left_n - (total - left_sum) / n1) > eps:
                             return True
                 first = False
                 prev_total = b.total

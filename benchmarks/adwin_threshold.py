@@ -1,14 +1,13 @@
-"""The cut threshold of ADWIN, against the practical threshold of the paper.
+"""The cut threshold of ADWIN: the variance form of the paper, against the Hoeffding form that it replaced.
 
 ``ADWIN`` cuts its window when the two parts differ by more than
-``R * sqrt(ln(4 / delta') / (2 m))`` with ``delta' = delta / ln n`` (the form of Hoeffding). The paper
-(Bifet and Gavalda, equation 3.1) uses in practice a threshold with the observed variance of the window,
-``sqrt(2 / m * var * ln(2 / delta')) + 2 / (3 m) * ln(2 / delta')``, with the same ``delta'``. The paper
-has the values in [0, 1]; here the second term is multiplied by the range ``R`` of the window because the
-streams are not in [0, 1].
+``sqrt(2 / m * var * ln(2 / delta')) + 2 R / (3 m) * ln(2 / delta')`` with ``delta' = delta / ln n`` (equation 3.1
+of Bifet and Gavalda, with the second term multiplied by the range ``R`` of the window because the streams are not
+in [0, 1]). The earlier version used the Hoeffding form ``R * sqrt(ln(4 / delta') / (2 m))``, which does not use
+the variance.
 
-``PaperADWIN`` below replaces only the threshold: same buckets, same cuts. Both detectors go through the
-same seeded streams: 300 samples of N(0, 1) and then 300 samples of N(shift, 1). Each cell is the number of
+``HoeffdingADWIN`` below puts back only the earlier threshold: same buckets, same cuts. Both detectors go through
+the same seeded streams: 300 samples of N(0, 1) and then 300 samples of N(shift, 1). Each cell is the number of
 streams, out of 20, where the shift was found, and the median delay in samples. The last lines count the false
 alarms on 50 stationary streams of 2000 samples.
 
@@ -24,8 +23,8 @@ import numpy as np
 from dense_armor.core.online.drift.adwin import ADWIN
 
 
-class PaperADWIN(ADWIN):
-    """ADWIN with the practical threshold of the paper (equation 3.1), scaled by the range of the window."""
+class HoeffdingADWIN(ADWIN):
+    """ADWIN with the Hoeffding threshold of the earlier version: the range of the window, not its variance."""
 
     def _drift(self):
         n = self._n
@@ -34,10 +33,8 @@ class PaperADWIN(ADWIN):
         r = self._max - self._min
         if r <= 1e-12:
             r = 1.0
-        mean = self._total / n
-        var = max(self._total_sq / n - mean * mean, 0.0)
         dp = self.delta / (math.log(n) if n > 1 else 1.0)
-        lg = math.log(2.0 / dp)
+        coef = 0.5 * r * r * math.log(4.0 / dp)
         left_sum = 0.0
         left_n = 0
         prev_total = 0.0
@@ -50,9 +47,8 @@ class PaperADWIN(ADWIN):
                     left_n += prev_n
                     n1 = n - left_n
                     if left_n >= self.min_sub and n1 >= self.min_sub:
-                        m = left_n * n1 / (left_n + n1)
-                        eps = math.sqrt(2.0 / m * var * lg) + 2.0 * r / (3.0 * m) * lg
-                        if abs(left_sum / left_n - (self._total - left_sum) / n1) > eps:
+                        diff = left_sum / left_n - (self._total - left_sum) / n1
+                        if diff * diff * (left_n * n1 / (left_n + n1)) > coef:
                             return True
                 first = False
                 prev_total = b.total
@@ -84,7 +80,7 @@ def false_alarms(cls, draw):
 
 
 if __name__ == "__main__":
-    for name, cls in (("library", ADWIN), ("paper, equation 3.1", PaperADWIN)):
+    for name, cls in (("library, equation 3.1", ADWIN), ("earlier, Hoeffding", HoeffdingADWIN)):
         print(name)
         for mw in (100, 200, None):
             print("  max_window", mw, {sh: row(cls, shift=sh, mw=mw) for sh in (2.0, 3.0, 4.0)})
