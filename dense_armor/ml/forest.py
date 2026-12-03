@@ -42,7 +42,7 @@ class RandomForestClassifier(MLBase):
         max_depth: depth limit of each tree, or ``None``.
         seed: seed of the bootstrap and of the feature choices.
 
-    Example:
+    Examples:
         >>> X = [[i / 10, i % 2] for i in range(6)] + [[1.0 + i / 10, i % 2] for i in range(6)]
         >>> m = RandomForestClassifier(n_trees=15, seed=2).fit(X, [0] * 6 + [1] * 6)
         >>> m.predict([[0.2, 0.5], [1.3, 0.5]]).tolist()
@@ -103,7 +103,7 @@ class ExtraTreesRegressor(MLBase):
         max_depth: depth limit of each tree, or ``None``.
         seed: seed of the thresholds and of the feature choices.
 
-    Example:
+    Examples:
         >>> X = [[0.0], [0.2], [1.0], [1.2]]
         >>> m = ExtraTreesRegressor(n_trees=5, seed=3).fit(X, [0.0, 0.0, 4.0, 4.0])
         >>> m.predict([[0.1], [1.1]]).round(1).tolist()

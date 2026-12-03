@@ -72,7 +72,7 @@ def stft(
     Returns:
         Complex array of shape ``(frames, n_fft // 2 + 1)``.
 
-    Example:
+    Examples:
         >>> stft(np.ones(16), 8, 4, "rectangular").shape
         (3, 5)
     """
@@ -130,7 +130,7 @@ class StreamingSTFT(StatefulRoot):
         hop: frame step.
         window: a window name.
 
-    Example:
+    Examples:
         >>> s = StreamingSTFT(4, 2, "rectangular")
         >>> _ = s.update_many([1.0, 2.0, 3.0, 4.0])
         >>> s.frames_

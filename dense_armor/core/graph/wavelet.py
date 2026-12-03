@@ -34,7 +34,7 @@ def chebyshev_wavelet_terms(lam, n_terms: int) -> tuple[np.ndarray, np.ndarray]:
     Returns:
         ``(even, odd)``, each of shape ``(n_terms, len(lam))``.
 
-    Example:
+    Examples:
         >>> even, odd = chebyshev_wavelet_terms([0.0, 1.0, 2.0], 2)
         >>> even[:, 0].tolist(), odd[:, 0].tolist()
         ([0.0, 0.0], [1.0, 1.0])
@@ -68,7 +68,7 @@ class SpectralWavelet:
         ValueError: if ``a`` and ``b`` differ in length, or a scale is not
             positive.
 
-    Example:
+    Examples:
         >>> from dense_armor.core.graph.core import Graph
         >>> w = SpectralWavelet(Graph(3, [(0, 1, 1.0), (1, 2, 1.0)]), [1.0], [1.0], [1.0])
         >>> w.scaling_response.round(3).tolist()

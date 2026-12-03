@@ -45,7 +45,7 @@ def gain_curve(
     Raises:
         ValueError: if ``ratio < 1`` or ``knee_db < 0``.
 
-    Example:
+    Examples:
         >>> gain_curve([-30.0, -10.0], -20.0, 4.0).tolist()
         [-30.0, -17.5]
 
@@ -91,7 +91,7 @@ class Compressor(StatefulRoot):
     Raises:
         ValueError: if a parameter is out of range.
 
-    Example:
+    Examples:
         >>> c = Compressor(threshold_db=-20.0, ratio=4.0, attack_s=0.0, release_s=0.0, sr=1000.0)
         >>> y = c.update_many(np.full(3, 10 ** (-8 / 20)))
         >>> round(c.gain_reduction_db, 6)
@@ -192,7 +192,7 @@ class Limiter(StatefulRoot):
     Raises:
         ValueError: if ``lookahead_s`` or ``sr`` is not positive, or ``release_s`` is negative.
 
-    Example:
+    Examples:
         >>> lim = Limiter(ceiling_db=-6.0, lookahead_s=0.001, sr=1000.0)
         >>> y = lim.update_many(np.array([0.0] * 5 + [1.0] * 5 + [0.0] * 5))
         >>> bool(np.abs(y).max() <= 10 ** (-6 / 20) + 1e-12)
@@ -325,7 +325,7 @@ class SoftClip(StatefulRoot):
     Raises:
         ValueError: if ``oversample`` is not an integer at least 1, or ``sr`` is not positive.
 
-    Example:
+    Examples:
         >>> SoftClip(drive_db=0.0, oversample=1).update_many([0.0, 1.0]).round(4).tolist()
         [0.0, 0.7616]
 

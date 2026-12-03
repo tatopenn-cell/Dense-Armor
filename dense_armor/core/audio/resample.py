@@ -33,7 +33,7 @@ class Resampler(StatefulRoot):
         q: positive input step per output sample.
         gain: the gain ``G`` of the output, finite.
 
-    Example:
+    Examples:
         >>> r = Resampler(2.0)
         >>> r.update_many([0.0, 1.0, 2.0, 3.0, 4.0]).tolist()
         [0.0, 2.0]
@@ -100,7 +100,7 @@ def rational_ratio(q: float, b: int) -> tuple[int, int]:
     Raises:
         ValueError: if ``q`` is not positive and finite, ``b < 1``, or ``round(b q)`` is 0.
 
-    Example:
+    Examples:
         >>> rational_ratio(1.5, 4)
         (3, 2)
     """
@@ -142,7 +142,7 @@ def pitch_ratio_transition(
     Raises:
         ValueError: for a non-positive ratio or rate, ``steps < 1`` or an unknown ``mode``.
 
-    Example:
+    Examples:
         >>> pitch_ratio_transition(1.0, 2.0, 1.0, 1.0, 2, "cents-linear").round(4).tolist()
         [1.0, 1.4142, 2.0]
     """

@@ -23,7 +23,7 @@ def hz_to_mel(freq: float | np.ndarray) -> float | np.ndarray:
     Returns:
         The same shape in mel.
 
-    Example:
+    Examples:
         >>> round(float(hz_to_mel(1000.0)), 9)
         15.0
 
@@ -51,7 +51,7 @@ def mel_to_hz(mel: float | np.ndarray) -> float | np.ndarray:
     Returns:
         The same shape in hertz.
 
-    Example:
+    Examples:
         >>> round(float(mel_to_hz(hz_to_mel(440.0))), 9)
         440.0
 
@@ -95,7 +95,7 @@ def mel_filterbank(
     Raises:
         ValueError: if ``n_mels`` or ``n_fft`` is below 1, or if ``fmax`` is not above ``fmin``.
 
-    Example:
+    Examples:
         >>> mel_filterbank(8, 64, 8000.0).shape
         (8, 33)
 
@@ -152,7 +152,7 @@ def mel_spectrogram(
     Returns:
         Array of shape ``(n_frames, n_mels)``.
 
-    Example:
+    Examples:
         >>> t = np.arange(4096) / 8000.0
         >>> mel_spectrogram(np.sin(2 * np.pi * 440 * t), 8000.0, n_mels=20).shape
         (5, 20)
@@ -215,7 +215,7 @@ def mfcc(
     Raises:
         ValueError: if ``n_mfcc`` is not between 1 and ``n_mels``.
 
-    Example:
+    Examples:
         >>> t = np.arange(4096) / 8000.0
         >>> mfcc(np.sin(2 * np.pi * 440 * t), 8000.0, n_mfcc=5).shape
         (5, 5)

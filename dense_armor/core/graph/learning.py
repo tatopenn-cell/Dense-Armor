@@ -29,7 +29,7 @@ def weights_from_drops(drops, cut: float = 0.1) -> np.ndarray:
         drops: array of the absolute drops, any shape; 0 where there is no link.
         cut: weights below this value are removed.
 
-    Example:
+    Examples:
         >>> weights_from_drops([0.0, 1.0, 2.0, 20.0]).round(2).tolist()
         [0.0, 1.0, 0.5, 0.0]
     """

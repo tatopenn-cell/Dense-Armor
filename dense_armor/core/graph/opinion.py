@@ -95,7 +95,7 @@ class AnomalyOpinion(_Opinion):
             scores 0.0 until it has seen ``n_init`` samples, and that 0.0 is
             not an opinion. Default 0.
 
-    Example:
+    Examples:
         >>> from dense_armor.core.online.anomaly.filters import HampelScorer
         >>> node = AnomalyOpinion(HampelScorer(radius=5))
         >>> for v in range(12):
@@ -141,7 +141,7 @@ class DriftOpinion(_Opinion):
     short run lengths if the detector exposes it (``short_run_mass_``,
     as ``BayesianOnlineChangepoint`` does), else the flag.
 
-    Example:
+    Examples:
         >>> from dense_armor.core.online.drift.bocpd import BayesianOnlineChangepoint
         >>> node = DriftOpinion(BayesianOnlineChangepoint(prior_samples=20))
         >>> float(node({"x": 0.01})["flag"])
@@ -274,7 +274,7 @@ class PressureOpinion(_Opinion):
         radius: samples of the window before the scored one (default 10).
         feature: the channel to read; default the smallest key.
 
-    Example:
+    Examples:
         >>> node = PressureOpinion()
         >>> for v in (0.1, -0.2, 0.0, 0.2, -0.1, 0.1, 0.0, -0.1):
         ...     _ = node({"x": v})

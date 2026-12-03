@@ -83,11 +83,11 @@ For every arriving asset tick, the multi-stage surveillance architecture process
 The pipeline is in `pipelines/finance/surveillance.py`.
 Primitives chained, each with its own page:
 
-- [Armor](../protect/armor.md)
+- [Armor](../protect/armor/index.md)
 - [CUSUM](../drift/cusum/index.md)
 - [LODA](../anomaly/loda.md)
 - [Half-Space Trees](../anomaly/hst.md)
-- [Orca](../protect/orca.md)
+- [Orca](../protect/orca/index.md)
 
 ### References
 

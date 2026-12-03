@@ -50,7 +50,7 @@ def structural_change(before: Graph, after: Graph, tol: float = 0.0) -> dict:
         ValueError: if the graphs have a different number of nodes or
             ``tol`` is negative.
 
-    Example:
+    Examples:
         >>> a = Graph(3, [(0, 1, 1.0), (1, 2, 1.0)])
         >>> b = Graph(3, [(0, 1, 1.0)])
         >>> structural_change(a, b)["removed"]

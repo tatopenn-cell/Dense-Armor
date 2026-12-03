@@ -95,7 +95,7 @@ class HampelFilter(_Windowed):
         radius: half-width of the window.
         n_sigmas: threshold in scaled-MAD units.
 
-    Example:
+    Examples:
         >>> m = HampelFilter(radius=2).fit([1.0, 1.0, 1.0, 1.0, 10.0, 1.0, 1.0, 1.0, 1.0])
         >>> m.anomalies_, m.cleaned_[4]
         ([4], np.float64(1.0))
@@ -126,7 +126,7 @@ class TukeyScorer(_Windowed):
         radius: half-width of the window.
         k: fence multiplier (1.5 standard, 3.0 for extreme outliers).
 
-    Example:
+    Examples:
         >>> m = TukeyScorer(radius=2).fit([1.0, 1.0, 1.0, 1.0, 10.0, 1.0, 1.0, 1.0, 1.0])
         >>> m.anomalies_
         [4]
@@ -158,7 +158,7 @@ class ChauvenetScorer(_Windowed):
     Args:
         radius: half-width of the window.
 
-    Example:
+    Examples:
         >>> ChauvenetScorer(radius=4).fit([0.0, 0.0, 0.0, 0.0, 8.0]).anomalies_
         [4]
     """
@@ -194,7 +194,7 @@ class SigmaClipScorer(_Windowed):
         n_sigmas: clipping and outlier threshold.
         max_iters: maximum number of clipping iterations.
 
-    Example:
+    Examples:
         >>> m = SigmaClipScorer(radius=4).fit([1.0, 2.0, 3.0, 2.0, 1.0, 2.0, 3.0, 2.0, 50.0])
         >>> m.anomalies_
         [8]
@@ -249,7 +249,7 @@ class LocalOutlierFactor(MLBase):
     Args:
         n_neighbors: ``k``, also called MinPts.
 
-    Example:
+    Examples:
         >>> X = [[0.0], [1.0], [2.0], [3.0], [10.0]]
         >>> m = LocalOutlierFactor(n_neighbors=2).fit(X)
         >>> m.lof_.round(2).tolist()

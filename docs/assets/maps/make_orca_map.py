@@ -10,6 +10,7 @@ from make_tree_map import CYAN, HERE, ORANGE, PINK, draw
 
 PAGES = [
     ("Label", "one label for each sample", "protect/orca_label.md", PINK, []),
+    ("Choose", "algorithms and thresholds", "protect/orca_choose.md", CYAN, []),
     ("Limit", "a limit that you give", "protect/orca_limit.md", ORANGE, []),
     ("Model", "Orca around a model", "protect/orca_model.md", CYAN, []),
     ("Channels", "several channels together", "protect/orca_channels.md", PINK, []),
@@ -22,6 +23,7 @@ PAGES = [
 
 SUMMARIES = {
     "Label": "update, label, episodes",
+    "Choose": "anomaly, drift, rule",
     "Limit": "BandGuard",
     "Model": "protect_and_forward",
     "Channels": "features=[...]",

@@ -117,6 +117,8 @@ Euclidean metric on image retrieval (Chechik et al. 2009, Figure 2).
 ## API reference
 
 ::: dense_armor.core.online.learn.metric_learning.MetricKNNClassifier
+    options:
+      docstring_style: numpy
 
 ---
 

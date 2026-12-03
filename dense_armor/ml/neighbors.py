@@ -67,7 +67,7 @@ class KNNClassifier(_KNN):
         weights: ``"uniform"`` or ``"distance"`` (weight ``1 / (d + eps)``).
         eps: constant added to the distance.
 
-    Example:
+    Examples:
         >>> m = KNNClassifier(n_neighbors=1).fit([[0.0], [1.0], [5.0]], [0, 0, 1])
         >>> m.predict([[0.4], [4.0]]).tolist()
         [0, 1]
@@ -100,7 +100,7 @@ class KNNRegressor(_KNN):
         weights: ``"uniform"`` or ``"distance"``.
         eps: constant added to the distance.
 
-    Example:
+    Examples:
         >>> KNNRegressor(n_neighbors=2).fit([[0.0], [1.0], [9.0]], [0.0, 2.0, 10.0]).predict([[0.4]]).tolist()
         [1.0]
     """

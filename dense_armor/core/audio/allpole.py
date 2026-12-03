@@ -36,7 +36,7 @@ def reflection_to_lpc(k) -> np.ndarray:
     Raises:
         ValueError: if ``k`` is not a non-empty 1D array.
 
-    Example:
+    Examples:
         >>> reflection_to_lpc([0.5, 0.25]).tolist()
         [0.625, 0.25]
     """
@@ -67,7 +67,7 @@ class AllPole(StatefulRoot):
     Raises:
         ValueError: if ``a`` is not a non-empty 1D array.
 
-    Example:
+    Examples:
         >>> f = AllPole([-0.5])
         >>> f.update_many([1.0, 0.0, 0.0, 0.0]).tolist()
         [1.0, 0.5, 0.25, 0.125]

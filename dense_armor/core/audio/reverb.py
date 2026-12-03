@@ -26,7 +26,7 @@ def comb_gain(delay_s: float, t60_s: float) -> float:
     Raises:
         ValueError: if a time is not positive.
 
-    Example:
+    Examples:
         >>> round(comb_gain(0.1, 2.0), 4)
         0.7079
 
@@ -57,7 +57,7 @@ class CombFilter(StatefulRoot):
     Raises:
         ValueError: if a parameter is out of range.
 
-    Example:
+    Examples:
         >>> CombFilter(2, 0.5).update_many([1.0, 0.0, 0.0, 0.0, 0.0, 0.0]).tolist()
         [0.0, 0.0, 1.0, 0.0, 0.5, 0.0]
 
@@ -115,7 +115,7 @@ class AllpassFilter(StatefulRoot):
     Raises:
         ValueError: if a parameter is out of range.
 
-    Example:
+    Examples:
         >>> AllpassFilter(2, 0.5).update_many([1.0, 0.0, 0.0, 0.0, 0.0]).tolist()
         [-0.5, 0.0, 0.75, 0.0, 0.375]
 
@@ -183,7 +183,7 @@ class SchroederReverb(StatefulRoot):
     Raises:
         ValueError: if a parameter is out of range.
 
-    Example:
+    Examples:
         >>> r = SchroederReverb(0.5, 0.0, 1.0, 0.0, 8000.0)
         >>> y = r.update_many(np.r_[1.0, np.zeros(999)])
         >>> int(np.argmax(np.abs(y) > 0)) > 0
@@ -269,7 +269,7 @@ def reverberation_time(impulse_response: Any, sr: float) -> float:
     Raises:
         ValueError: if the response does not fall 35 dB below its start.
 
-    Example:
+    Examples:
         >>> sr = 1000.0
         >>> h = np.exp(-np.arange(4000) / sr * 3.0 * np.log(10) / 1.0)
         >>> bool(abs(reverberation_time(h, sr) - 1.0) < 0.05)

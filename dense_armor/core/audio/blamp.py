@@ -28,7 +28,7 @@ def blamp_residual(t) -> np.ndarray:
     Args:
         t: offsets; the result is 0 for ``|t| >= 2``.
 
-    Example:
+    Examples:
         >>> round(float(blamp_residual(0.0)), 6)
         0.233333
     """

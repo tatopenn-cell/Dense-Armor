@@ -41,7 +41,7 @@ _TRANSFORMER = "transformer"
 def estimator_kind(cls: type) -> str | None:
     """Return ``"classifier"``, ``"regressor"``, ``"transformer"`` or ``None``.
 
-    Example:
+    Examples:
         >>> class SomeClassifier:
         ...     def predict(self, X): ...
         >>> estimator_kind(SomeClassifier)

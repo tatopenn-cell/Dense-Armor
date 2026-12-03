@@ -5405,7 +5405,7 @@ Public methods:
 
 
 *Module:* `dense_armor.core.online.protect.orca`
-*Guide:* [protect/orca.md](../protect/orca.md)
+*Guide:* [protect/orca/index.md](../protect/orca/index.md)
 
 Public methods:
 
@@ -5416,7 +5416,7 @@ Public methods:
 
 
 *Module:* `dense_armor.core.online.protect.streaming_arbiter`
-*Guide:* [protect/orca.md](../protect/orca.md)
+*Guide:* [protect/orca/index.md](../protect/orca/index.md)
 
 Bounded-delay streaming version of `arbiter.classify_segments`.
 
@@ -5429,7 +5429,7 @@ Public methods:
 
 
 *Module:* `dense_armor.core.online.protect.streaming_arbiter`
-*Guide:* [protect/orca.md](../protect/orca.md)
+*Guide:* [protect/orca/index.md](../protect/orca/index.md)
 
 One-sample-at-a-time version of `healing.healing_filter`.
 
@@ -5633,18 +5633,13 @@ Public methods:
 
 
 *Module:* `dense_armor.armor`
-*Guide:* [protect/armor.md](../protect/armor.md)
+*Guide:* [protect/armor/index.md](../protect/armor/index.md)
 
-Wearable guard with universal DYNAMIC CLIP.
+Arms the algorithms of the library: puts a detector, a classifier or a limit into the graph of Orca.
 
 Public methods:
 
-- `analizza(serie: ndarray, riferimento=None)`
-- `deriva(serie: ndarray)`
-- `livello_da_entropia(entropia: float, vocab_size: int)`
-- `referto(serie: ndarray, nome='serie', riferimento=None)`
-- `referto_json(serie: ndarray, nome='serie', riferimento=None)`
-- `set_livello(livello: float)`
+- `arm(thing, name=None, orca=None, **options)`
 
 ## Dynamics
 

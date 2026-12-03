@@ -279,7 +279,7 @@ def stable_var(x, axis=None, ddof=0, keepdims=False):
             if ``ddof`` is negative.
         TypeError: if the dtype is not numeric.
 
-    Example:
+    Examples:
         >>> import numpy as np
         >>> from dense_armor.core.signals.stats.stable import stable_var
         >>> x = np.array([1e10, 1e10, 1e10], dtype=np.float32)
@@ -341,7 +341,7 @@ def stable_moments(x, axis=None, ddof=0, keepdims=False):
             if ``ddof`` is negative.
         TypeError: if the dtype is not numeric.
 
-    Example:
+    Examples:
         >>> import numpy as np
         >>> from dense_armor.core.signals.stats.stable import stable_moments
         >>> x = np.array([1.0, 2.0, 3.0], dtype=np.float32)

@@ -82,7 +82,7 @@ def time_stretch(
     Raises:
         ValueError: if ``rate`` is not positive, or ``x`` is not a non-empty 1D array.
 
-    Example:
+    Examples:
         >>> t = np.arange(4096) / 8000.0
         >>> y = time_stretch(np.sin(2 * np.pi * 440 * t), 8000.0, 2.0)
         >>> y.shape
@@ -156,7 +156,7 @@ def pitch_shift(
     Raises:
         ValueError: as :func:`time_stretch`.
 
-    Example:
+    Examples:
         >>> t = np.arange(4096) / 8000.0
         >>> pitch_shift(np.sin(2 * np.pi * 440 * t), 8000.0, 12.0).shape
         (4096,)
@@ -212,7 +212,7 @@ def psola_time_stretch(x: Any, sr: float, f0: Any, rate: float) -> np.ndarray:
         ValueError: if ``sr`` or ``rate`` is not positive, ``x`` is not a non-empty 1D array, or
             ``f0`` is an array that does not have one value per sample.
 
-    Example:
+    Examples:
         >>> t = np.arange(2000) / 8000.0
         >>> y = psola_time_stretch(np.sin(2 * np.pi * 200 * t), 8000.0, 200.0, 2.0)
         >>> y.shape
@@ -284,7 +284,7 @@ class Harmonizer(Root):
     Raises:
         ValueError: if ``intervals_semitones`` is empty or ``sr`` is not positive.
 
-    Example:
+    Examples:
         >>> t = np.arange(4096) / 8000.0
         >>> Harmonizer((0, 7), 8000.0).process(np.sin(2 * np.pi * 440 * t)).shape
         (4096,)

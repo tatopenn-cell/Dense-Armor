@@ -71,7 +71,7 @@ and it prints the score before and after the change.
 
 from dense_armor.core.signals.vision.features import FrameFeatures
 from dense_armor.core.signals.vision.landmarks import (
-    BatchedLandmarkGuard,
+    BatchedLandmarkFilter,
     Kinematics,
     LandmarkCleaner,
     LandmarkStream,
@@ -102,7 +102,7 @@ from dense_armor.core.signals.vision.window import FrameWindow
 
 __all__ = [
     "ArrayStream",
-    "BatchedLandmarkGuard",
+    "BatchedLandmarkFilter",
     "CameraStream",
     "Frame",
     "FrameAnomaly",

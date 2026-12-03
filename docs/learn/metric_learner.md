@@ -97,6 +97,8 @@ The two free states are near and the contact state is far.
 ## API reference
 
 ::: dense_armor.core.online.learn.metric_learning.MetricLearner
+    options:
+      docstring_style: numpy
 
 ---
 

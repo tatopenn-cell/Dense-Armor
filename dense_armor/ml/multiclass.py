@@ -36,7 +36,7 @@ class OneVsRestClassifier(MLBase):
     Args:
         binary_factory: callable returning a fresh binary classifier.
 
-    Example:
+    Examples:
         >>> from dense_armor.ml.linear import LogisticRegression
         >>> X = [[0.0, 0.0], [0.0, 1.0], [5.0, 0.0], [5.0, 1.0], [0.0, 5.0], [1.0, 5.0]]
         >>> m = OneVsRestClassifier(lambda: LogisticRegression(l2=0.1)).fit(X, [0, 0, 1, 1, 2, 2])
@@ -75,7 +75,7 @@ class OneVsOneClassifier(MLBase):
     Args:
         binary_factory: callable returning a fresh binary classifier.
 
-    Example:
+    Examples:
         >>> from dense_armor.ml.linear import LogisticRegression
         >>> X = [[0.0, 0.0], [0.0, 1.0], [5.0, 0.0], [5.0, 1.0], [0.0, 5.0], [1.0, 5.0]]
         >>> m = OneVsOneClassifier(lambda: LogisticRegression(l2=0.1)).fit(X, [0, 0, 1, 1, 2, 2])
@@ -134,7 +134,7 @@ class OutputCodeClassifier(MLBase):
     Raises:
         ValueError: if ``code_size`` is below 1, or the table has fewer than two classes.
 
-    Example:
+    Examples:
         >>> from dense_armor.ml.linear import LogisticRegression
         >>> X = [[0.0, 0.0], [0.0, 1.0], [5.0, 0.0], [5.0, 1.0], [0.0, 5.0], [1.0, 5.0]]
         >>> m = OutputCodeClassifier(lambda: LogisticRegression(l2=0.1), code_size=8).fit(X, [0, 0, 1, 1, 2, 2])

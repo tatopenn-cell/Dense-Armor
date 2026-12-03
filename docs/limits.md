@@ -58,7 +58,7 @@ The list is about the *guards*. It does not cover:
 
 The list is distilled from the development diary of the guard engine,
 available in [protect/engine.md](protect/engine.md) and
-[protect/armor.md](protect/armor.md). The adversarial robustness
+[protect/armor/index.md](protect/armor/index.md). The adversarial robustness
 numbers are in [robustness.md](robustness.md). The Kalman comparison is in
 [vs_kalman.md](vs_kalman.md).
 

@@ -40,7 +40,7 @@ theme:
     - content.action.edit
   icon:
     repo: fontawesome/brands/github
-    logo: material/arm-flex
+    logo: material/hexagon-multiple-outline
 
 extra_css:
   - stylesheets/extra.css
@@ -191,8 +191,9 @@ nav:
   - Arm:
       - protect/index.md
       - Orca:
-          - protect/orca.md
+          - protect/orca/index.md
           - Label: protect/orca_label.md
+          - Choose: protect/orca_choose.md
           - Limit: protect/orca_limit.md
           - Model: protect/orca_model.md
           - Channels: protect/orca_channels.md
@@ -201,7 +202,11 @@ nav:
       - Finance: finance/orca_finance.md
       - Robot: protect/orca_robot.md
       - Advice: protect/advice.md
-      - Armor: protect/armor.md
+      - Armor:
+          - protect/armor/index.md
+          - Call: protect/armor_call.md
+          - Kinds: protect/armor_kinds.md
+          - Output: protect/armor_output.md
   - Detection:
       - detection/index.md
       - Anomaly detection:
@@ -507,7 +512,7 @@ nav:
       - Motion: vision/motion.md
       - Tracking: vision/tracking.md
       - Kinematics: vision/kinematics.md
-      - BatchedLandmarkGuard: vision/batched_landmark_guard.md
+      - BatchedLandmarkFilter: vision/batched_landmark_filter.md
       - Quality: vision/quality.md
       - Patches: vision/patches.md
       - Video into any primitive: vision/video_input.md

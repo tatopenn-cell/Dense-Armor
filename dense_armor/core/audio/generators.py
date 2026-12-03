@@ -85,7 +85,7 @@ class Oscillator(StatefulRoot):
         ValueError: for an unknown ``kind``, a non-positive ``sr`` or a ``duty`` outside
             ``(0, 1)``.
 
-    Example:
+    Examples:
         >>> o = Oscillator("sine", 8000)
         >>> o.update(1000.0).out == 0.0
         True
@@ -204,7 +204,7 @@ class KarplusStrong(StatefulRoot):
         p: length of the delay line, at least 2.
         seed: seed of the burst.
 
-    Example:
+    Examples:
         >>> ks = KarplusStrong(4, seed=1)
         >>> y = ks.update_many(np.zeros(8))
         >>> len(y)
@@ -282,7 +282,7 @@ def pink_noise(n: int, seed: int = 0, beta: float = 1.0) -> np.ndarray:
     Raises:
         ValueError: if ``n < 2``.
 
-    Example:
+    Examples:
         >>> pink_noise(8, 0).shape
         (8,)
     """
@@ -320,7 +320,7 @@ class ADSR(StatefulRoot):
         ValueError: if a time is not positive, ``v_sus`` is outside ``[0, v_max]`` or
             ``t_off < t_atk + t_dec``.
 
-    Example:
+    Examples:
         >>> e = ADSR(0.1, 0.1, 0.5, 0.2, 0.5, 100)
         >>> [round(e.update().out, 3) for _ in range(12)][-3:]
         [0.9, 1.0, 0.95]

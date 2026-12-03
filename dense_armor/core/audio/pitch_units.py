@@ -17,7 +17,7 @@ def freq_to_cents(f, fref: float):
     Raises:
         ValueError: if ``f`` or ``fref`` is not positive.
 
-    Example:
+    Examples:
         >>> float(freq_to_cents(880.0, 440.0))
         1200.0
     """

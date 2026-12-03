@@ -58,7 +58,7 @@ class AdaCGP(Estimator):
         ValueError: on an argument out of range, or on a sample whose
             length differs from the number of nodes.
 
-    Example:
+    Examples:
         >>> m = AdaCGP(3, order=1, forgetting=1.0, mu=0.0, alpha=0.5)
         >>> _ = m.learn_one([1.0, 0.0, 0.0]).learn_one([0.0, 2.0, 0.0])
         >>> float(m.psi[1, 0])

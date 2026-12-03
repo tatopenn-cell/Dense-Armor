@@ -17,7 +17,7 @@ class Audio:
     Raises:
         ValueError: if ``sr`` is not positive or ``x`` is not 1D or 2D.
 
-    Example:
+    Examples:
         >>> a = Audio(np.zeros(8000), 8000)
         >>> a.duration, a.channels
         (1.0, 1)
@@ -55,7 +55,7 @@ class Audio:
         Raises:
             IndexError: if ``k`` is not a channel of this sound.
 
-        Example:
+        Examples:
             >>> a = Audio(np.arange(6.0).reshape(3, 2), 8000)
             >>> a.channel(1).x.tolist()
             [1.0, 3.0, 5.0]

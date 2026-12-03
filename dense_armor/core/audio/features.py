@@ -24,7 +24,7 @@ class AudioFeatures(Root):
         ValueError: from ``transform``, if a block has fewer frequency bins
             (``len(block) // 2 + 1``) than ``n_bands``.
 
-    Example:
+    Examples:
         >>> f = AudioFeatures(n_bands=2)
         >>> sorted(f.transform(Audio(np.ones(16), 16)))
         ['b0', 'b1']

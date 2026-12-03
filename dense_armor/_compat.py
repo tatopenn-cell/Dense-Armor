@@ -6,7 +6,6 @@ import importlib.util
 import sys
 
 ALIASES = {
-    "dense_armor.armatura": "dense_armor.armor",
     "dense_armor.anomaly": "dense_armor.core.online.anomaly",
     "dense_armor.anomaly.curvature": "dense_armor.core.online.anomaly.curvature",
     "dense_armor.anomaly.deviation": "dense_armor.core.online.anomaly.deviation",

@@ -43,7 +43,7 @@ def hann(n: int, periodic: bool = True) -> np.ndarray:
         n: length, at least 1.
         periodic: DFT-even window if True, symmetric if False.
 
-    Example:
+    Examples:
         >>> [round(float(v), 3) for v in hann(4)]
         [0.0, 0.5, 1.0, 0.5]
     """

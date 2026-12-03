@@ -94,7 +94,7 @@ class DenseFlow(MLBase):
         n_iter: number of Jacobi iterations.
         normalize_intensity: divide both frames by their largest absolute value.
 
-    Example:
+    Examples:
         >>> a = np.tile(np.sin(2 * np.pi * np.arange(16) / 16), (16, 1))
         >>> m = DenseFlow(alpha=0.1, n_iter=100).fit(a, np.roll(a, 1, axis=1))
         >>> round(float(m.u_[8, 0]), 2), float(abs(m.v_).max())
@@ -143,7 +143,7 @@ class MotionMask(MLBase):
         n_sigmas: threshold in robust deviations.
         dilation: number of dilations.
 
-    Example:
+    Examples:
         >>> u = np.tile([0.1, 0.0], (8, 4)); u[3:5, 3:5] = 2.0
         >>> MotionMask(dilation=0).fit(u, np.zeros((8, 8))).mask_.sum()
         np.int64(4)
@@ -192,7 +192,7 @@ class GlobalMotion(MLBase):
         window: Hann window size in pixels, or 0.
         refine: add the sub-pixel part.
 
-    Example:
+    Examples:
         >>> rng = np.random.default_rng(0)
         >>> a = rng.normal(size=(32, 32))
         >>> m = GlobalMotion().fit(a, np.roll(a, (3, -2), axis=(0, 1)))
@@ -266,7 +266,7 @@ class RandomProjection(MLBase):
         k: output dimension.
         seed: seed of the generator.
 
-    Example:
+    Examples:
         >>> X = np.arange(12.0).reshape(2, 6)
         >>> RandomProjection(k=3, seed=0).fit(X).transform(X).shape
         (2, 3)
@@ -301,7 +301,7 @@ class PCA(MLBase):
     Args:
         k: number of components.
 
-    Example:
+    Examples:
         >>> X = [[1.0, 0.0], [-1.0, 0.0], [2.0, 0.1], [-2.0, -0.1]]
         >>> m = PCA(k=1).fit(X)
         >>> m.components_.round(2).tolist()

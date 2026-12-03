@@ -53,7 +53,7 @@ def to_jax(x: Any) -> Any:
         structure and ``jax.Array`` leaves. The dtype is kept: a float32
         tensor becomes a float32 array, no float64 is introduced.
 
-    Example:
+    Examples:
         >>> import tensorflow as tf  # type: ignore[import-untyped]
         >>> from dense_armor.bridges.tensorflow import to_jax
         >>> t = tf.constant([1.0, 2.0, 3.0], dtype=tf.float32)
@@ -77,7 +77,7 @@ def to_tf(a: Any) -> Any:
         A ``tf.Tensor`` for an array input, or a pytree with the same
         structure and ``tf.Tensor`` leaves. The dtype is kept.
 
-    Example:
+    Examples:
         >>> import jax.numpy as jnp
         >>> from dense_armor.bridges.tensorflow import to_tf
         >>> a = jnp.array([1.0, 2.0, 3.0], dtype=jnp.float32)
@@ -187,7 +187,7 @@ class KerasAdapter:
     Args:
         module: a compiled ``tf.keras.Model``.
 
-    Example:
+    Examples:
         >>> import tensorflow as tf  # type: ignore[import-untyped]
         >>> from dense_armor.bridges.tensorflow import from_keras
         >>> module = tf.keras.Sequential([

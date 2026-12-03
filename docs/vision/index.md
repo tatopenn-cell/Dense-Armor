@@ -18,7 +18,7 @@ The pages, in order:
 5. [Motion](motion.md): the motion energy, the global shift, the scene changes, the sliding window.
 6. [Tracking](tracking.md): the moving object tracker, the video to signal adapters, the joints to video fusion.
 7. [Kinematics](kinematics.md): landmarks, the cleaner, the joint angles, the registration.
-8. [BatchedLandmarkGuard](batched_landmark_guard.md): batched Kalman + Hampel for landmark streams.
+8. [BatchedLandmarkFilter](batched_landmark_filter.md): batched Kalman + Hampel for landmark streams.
 9. [Quality](quality.md): the frame quality, the event frame, the false colour, the overlay, the benchmark.
 10. [Patches](patches.md): patch memory and the RAD benchmark.
 
@@ -72,7 +72,7 @@ These classes of the folder have no page of this group.
 
 ::: dense_armor.core.signals.vision.features
 
-::: dense_armor.core.signals.vision.landmarks.BatchedLandmarkGuard
+::: dense_armor.core.signals.vision.landmarks.BatchedLandmarkFilter
 
 ::: dense_armor.core.signals.vision.reduce
 
