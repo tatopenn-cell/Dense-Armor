@@ -314,7 +314,7 @@ guard = PhysicalLimitsGuard(lim, margin=0.05)
 ```
 
 The guard is a callable that can be passed to `SafeEstimator`: a
-position outside the URDF limits flags the sample.
+position outside the URDF limits, or a velocity above its limit (channel `qd`), flags the sample.
 
 ## 7. Tools for an LLM agent
 
