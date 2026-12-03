@@ -248,7 +248,7 @@ Public methods:
 
 *Module:* `dense_armor.roles.physics`
 
-Guard that flags samples whose joint positions are out of bounds.
+Guard that flags samples whose joint positions or velocities are out of bounds.
 
 ### ProfileResult
 
