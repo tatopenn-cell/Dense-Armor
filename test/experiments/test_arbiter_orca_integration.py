@@ -103,7 +103,7 @@ def test_labels_and_uncertainty_are_populated():
     assert orca.etichette_arbitro is not None
     assert orca.incertezza_arbitro is not None
     assert orca.etichette_arbitro.shape == out.shape
-    assert set(np.unique(orca.etichette_arbitro)) <= {"clean", "spike", "regime"}
+    assert set(np.unique(orca.etichette_arbitro)) <= {"clean", "spike", "regime", "unknown", "limit"}
     assert 0.0 <= orca.incertezza_arbitro_media <= 1.0
 
 

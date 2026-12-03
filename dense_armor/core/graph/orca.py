@@ -313,9 +313,15 @@ class Orca(_Forward):
         return Armor().arm(thing)
 
     def _substitute(self, row: np.ndarray) -> tuple[np.ndarray, list[str]]:
-        """One row through a fresh copy of this graph: the row with each proposal in place of
-        its sample, and the label of each sample (the verdict at the start of an episode)."""
+        """One row through a fresh copy of this graph: the row with the proposals in place of
+        the samples, and the label of each sample.
+
+        A ``spike`` verdict proposes a value for the sample where the episode began, and the
+        same value is in place of each other sample of the ``k`` that the rule looked at that
+        is farther from the baseline than the threshold ``c`` of the rule, so that a spike of
+        a few samples is replaced whole. The samples of a ``regime`` keep their raw value."""
         g = self._fresh()
+        rule = g.decision.rule
         labels: list[str] = []
         proposals: dict[int, float] = {}
         seen = 0
@@ -325,12 +331,25 @@ class Orca(_Forward):
             if len(g.episodes) > seen:
                 seen = len(g.episodes)
                 start, verdict = g.episodes[-1]
+                window = range(start, min(start + rule.k, len(row)))
                 p = float(g.last["proposed"])
-                if np.isfinite(p):
-                    proposals[start] = p
-                labels[start] = verdict
-                if start != i and labels[i] in ("spike", "regime"):
+                if verdict == "spike" and np.isfinite(p):
+                    before = row[max(0, start - rule.pre):start]
+                    before = before[np.isfinite(before)]
+                    centre = float(np.median(before))
+                    scale = 1.4826 * float(np.median(np.abs(before - centre)))
+                    for j in window:
+                        if np.isfinite(row[j]) and (j == start or abs(row[j] - centre) > rule.c * scale):
+                            proposals[j] = p
+                            labels[j] = "spike"
+                        else:
+                            labels[j] = "clean"
+                else:
+                    for j in window:
+                        labels[j] = verdict
+                if labels[i] in ("spike", "regime") and i not in window:
                     labels[i] = "clean"
+        labels = ["clean" if lab == "deviating" else lab for lab in labels]
         out = np.array(row, dtype=float, copy=True)
         for i, p in proposals.items():
             if np.isfinite(row[i]):

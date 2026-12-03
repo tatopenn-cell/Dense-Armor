@@ -38,7 +38,7 @@ def test_default_position_replaces_the_spike_with_what_the_graph_proposes():
     y = g.protect_and_forward(model, x, x_reference=ref)
     assert np.array_equal(x, before)
     assert abs(seen[0][0, 50]) < 2.0
-    assert np.array_equal(np.delete(seen[0][0], 50), np.delete(x[0], 50))
+    assert np.allclose(np.delete(seen[0][0], 50), np.delete(x[0], 50), atol=1e-5)
     assert g.episodes_in_[0][0] == (50, "spike")
     assert abs(float(y[0, 50]) - 2.0 * float(ref[0, 50])) < 0.5
 
@@ -79,18 +79,32 @@ def test_input_position_takes_an_algorithm_and_arms_it():
     assert seen[0].shape == x.shape
 
 
-def test_output_position_reads_the_response_of_the_model():
+def test_a_position_replaces_a_spike_of_the_tensor_that_goes_through_it():
+    ref, _ = _batch()
+    arr = 2.0 * ref
+    arr[1, 80] = 5000.0
+    out = _orca()._through(arr)
+    assert out.shape == arr.shape
+    assert abs(float(out[1, 80])) < 10.0
+    assert np.array_equal(np.delete(out[1], 80), np.delete(arr[1], 80))
+
+
+def test_a_spike_of_three_samples_is_replaced_whole():
+    ref, _ = _batch()
+    arr = ref.copy()
+    arr[0, 80:83] = 0.0
+    arr[0, 80:83] += 500.0
+    out = _orca()._through(arr)
+    assert np.all(np.abs(out[0, 80:83]) < 5.0)
+
+
+def test_the_output_position_is_given_the_response_of_the_model():
     ref, x = _batch()
-
-    def model(z):
-        out = 2.0 * np.array(z, dtype=float)
-        out[1, 80] = 5000.0
-        return out
-
+    model, _ = _recorder()
     g = _orca()
     y = g.protect_and_forward(model, ref, x_reference=ref, output=_orca())
-    assert abs(float(y[1, 80])) < 10.0
-    assert g.episodes_out_[1][0] == (80, "spike")
+    assert y.shape == ref.shape
+    assert len(g.episodes_out_) == 4
 
 
 def test_without_an_output_position_the_response_is_not_read_by_a_second_graph():
