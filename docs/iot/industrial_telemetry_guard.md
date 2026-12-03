@@ -16,7 +16,7 @@ Three tools of Dense-Armor watch it, one after the other:
 
 ![Industrial telemetry guard: HST score over torque and overstrain](../assets/iot/industrial_telemetry_guard.png)
 
-*Left to right: the spike shield, the regime-shift tracker and the failure detector. The surface is the HST score over torque and overstrain; blue points are healthy samples, orange points are failures that raised an alarm, pink triangles are isolated sensor spikes.*
+*Left to right: the spike guard, the regime-shift tracker and the failure detector. The surface is the HST score over torque and overstrain; blue points are healthy samples, orange points are failures that raised an alarm, pink triangles are isolated sensor spikes.*
 
 ## 1. The stream
 

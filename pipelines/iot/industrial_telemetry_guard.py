@@ -182,7 +182,7 @@ fig.text(
 )
 
 cols = [
-    ("01", "ANALOG EDGE\nSHIELD", f"Isolates electrical spikes\n(step 300: {'isolated' if sensor_spikes[300] else 'missed'};\n{total_spikes} samples isolated in total)\nbefore physics fusion.", 0.09),
+    ("01", "ANALOG EDGE\nGUARD", f"Isolates electrical spikes\n(step 300: {'isolated' if sensor_spikes[300] else 'missed'};\n{total_spikes} samples isolated in total)\nbefore physics fusion.", 0.09),
     ("02", "REGIME SHIFT\nTRACKING", f"Flags mechanical drift\nat step {drift_detected_at} ({lag_str})\nwith no batch retraining.", 0.39),
     ("03", "PREDICTIVE\nMAINTENANCE", f"Detects {fault_recall:.1f}% of failures\nwith {healthy_fp:.2f}% false alarms.\nAUC {auc:.3f}; precision {real_precision*100:.0f}%\nat dataset prevalence ({real_prev*100:.1f}%).", 0.69),
 ]

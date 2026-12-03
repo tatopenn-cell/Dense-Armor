@@ -88,11 +88,12 @@ Four ways to use the online part, from the simplest to the most protected.
   sample ──► ESTIMATOR.predict_one(x)  ──► prediction
 ```
 
-**2 — Learn from a stream that can be corrupted.** Add a shield. Same estimator, one
-wrapper.
+**2 — Learn from a stream that can be corrupted.** Put Orca in front of the estimator. It
+labels each sample and proposes what to do, and you learn only from the samples that you
+accept.
 
 ```
-  sample ──► [ SHIELD ] ──► ESTIMATOR.learn_one   (skipped if the sample is flagged)
+  sample ──► [ ORCA ] ──► label ──► you decide ──► ESTIMATOR.learn_one
                   │
                   └──► ESTIMATOR.predict_one     (always runs)
 ```
@@ -113,8 +114,8 @@ together and a per-channel detector is blind to the combination.
                                 as one point in d dimensions
 ```
 
-Recipe 1 is the online core. Recipe 2 adds the shield. Recipes 3 and 4 are the shield used on
-its own, for when you only need a detector.
+Recipe 1 is the online core. Recipe 2 adds Orca in front of it. Recipes 3 and 4 use a detector
+on its own, for when you only need a score.
 
 ## Install
 
@@ -217,10 +218,10 @@ same data.
 - **[Trees](tree/index.md)** — Hoeffding, Hoeffding Anytime, Hoeffding Adaptive with
   per-node ADWIN, Mondrian forests with uncertainty, stochastic gradient trees.
 
-**Shielding** — the protection that sits between the data and the learning.
+**Arm** — putting the algorithms of the library to work together, in a graph.
 
-- **[Armor](protect/armor.md)** — wearable shield for a single 1D series.
-- **[Orca](protect/orca.md)** — full input + output shield for an entire model.
+- **[Armor](protect/armor.md)** — arms an algorithm: a detector, a classifier or a limit goes into Orca.
+- **[Orca](protect/orca.md)** — the orchestrator: it reads the opinions of the algorithms, gives one label to each sample and proposes what to do.
 - **[Adaptive engine](protect/engine.md)** — follows a slow drift.
 
 **Detection** — one number per sample, high means the sample does not look like the recent
@@ -307,7 +308,7 @@ past.
 - **[Drones](drones/index.md)** — one page per question about a flying robot: actuator
   fault, sensor consistency, battery endurance, link health, visual landing and others.
 
-**Tools** — the parts that do not participate in the anomaly shield.
+**Tools** — the parts that do not participate in the anomaly detection.
 
 - **[Toolkit](toolkit/toolkit.md)** — op compiler, memory guard, profiler, logging and
   provenance export, audio / HDF5 / NetCDF I/O.

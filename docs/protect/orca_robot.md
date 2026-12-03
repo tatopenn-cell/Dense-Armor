@@ -24,6 +24,10 @@ The velocity is at 100 Hz, noise 0.1 around 0.5, with a one-sample collision at 
 ## 2. The step
 
 ```python
+from pipelines.robot import orca_joint as oj
+
+v = oj.joint_series(42)
+labels, episodes, g = oj.run_graph(v)
 print(episodes)
 ```
 

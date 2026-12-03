@@ -108,7 +108,7 @@ def test_orca_scudo_entrata_nessun_tetto_di_dimensionalita():
 
     orca = Orca()
     out = orca.protect_and_forward(
-        None, x_corrupted, x_reference=x_clean, use_model_injection=False, use_output_shield=False
+        None, x_corrupted, x_reference=x_clean, use_model_injection=False, use_output_guard=False
     )
 
     assert out.shape == shape

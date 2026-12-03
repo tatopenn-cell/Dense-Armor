@@ -3,7 +3,7 @@ core/online/protect/arbiter.py
 ==============================
 Routes each point to the right specialist instead of forcing a single one
 on the whole signal -- born from the real comparison in
-test/test_pressure_valve_vs_orca_experiment.py: hybrid_shield (phi_ab)
+test/test_pressure_valve_vs_orca_experiment.py: hybrid_filter (phi_ab)
 clearly wins on isolated impulses (A, B, C, G) but loses on a sustained
 regime change (F), pressure_valve does the exact opposite.
 Neither beats the other everywhere -- the real difference between the two

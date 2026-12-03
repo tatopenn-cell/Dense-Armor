@@ -2,10 +2,10 @@
 
 This is a small program that lets an AI assistant use Dense-Armor's tools directly, as if they were its own, without importing the library.
 
-> This page is about the shielding component (`Armor`, `Orca` and their engine), a separate part of Dense-Armor. It is not the learning toolkit, which is described in the [README](https://github.com/tatopenn-cell/Dense-Armor#readme) and on the home page.
+> This page is about the arming component (`Armor`, `Orca` and their engine), a separate part of Dense-Armor. It is not the learning toolkit, which is described in the [README](https://github.com/tatopenn-cell/Dense-Armor#readme) and on the home page.
 
 Dense-Armor ships a Model Context Protocol server: a small process that exposes the
-library's shields and detectors over the MCP protocol, so an LLM agent that already
+library's guards and detectors over the MCP protocol, so an LLM agent that already
 speaks MCP can call them as tools without importing anything.
 
 The page is a thin shell around the server's own `README.md`, which is the single
@@ -19,13 +19,13 @@ the code.
 
 ## What the server exposes
 
-Three tool families, one for each shield entry point:
+Three tool families, one for each guard entry point:
 
-- **`shield_series`** — run `Armor.analizza` on a 1D array and return the cleaned
+- **`guard_series`** — run `Armor.analizza` on a 1D array and return the cleaned
   series, the anomaly count, and the list of replaced indices. Use this when an agent
   has a numeric series (a loss curve, a sensor channel) and wants it cleaned before
   reasoning about it.
-- **`shield_model`** — call `Orca.protect_and_forward` on a small tensor. The model
+- **`guard_model`** — call `Orca.protect_and_forward` on a small tensor. The model
   itself is passed as a reference to a callable that the MCP server holds, so the
   agent does not have to send model weights over the wire. Use this when the agent
   generates candidate inputs and wants to know whether they look corrupted.
@@ -33,7 +33,7 @@ Three tool families, one for each shield entry point:
   and the ARL estimates for the parameters used. Use this when an agent is monitoring
   a stream of measurements and wants an early warning on a slow change.
 
-The server does not run models. It runs the shields and the detectors on data the
+The server does not run models. It runs the guards and the detectors on data the
 agent provides, and returns the result. Nothing else.
 
 ## Why an MCP server at all

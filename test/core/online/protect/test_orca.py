@@ -26,7 +26,7 @@ def test_segno_preservato_con_riferimento():
 
     orca = Orca()
     out = orca.protect_and_forward(None, x_corrupted, x_reference=x_clean,
-                                    use_model_injection=False, use_output_shield=False)
+                                    use_model_injection=False, use_output_guard=False)
 
     neg_idx = np.where(np.array(x_clean).ravel() < 0)[0]
     out_at_neg = np.array(out).ravel()[neg_idx]
@@ -42,7 +42,7 @@ def test_modalita_cieca_non_collassa_a_zero():
 
     orca = Orca()
     out = orca.protect_and_forward(None, x_corrupted,
-                                    use_model_injection=False, use_output_shield=False)
+                                    use_model_injection=False, use_output_guard=False)
 
     assert not bool(jnp.all(out == 0.0))
     assert not bool(jnp.any(jnp.isnan(out)))
@@ -80,7 +80,7 @@ def test_margine_errore_popolato():
 
     orca = Orca()
     orca.protect_and_forward(None, x_corrupted, x_reference=x_clean,
-                              use_model_injection=False, use_output_shield=False)
+                              use_model_injection=False, use_output_guard=False)
 
     assert orca.margine_ingresso is not None
     assert np.isfinite(orca.margine_ingresso_medio)
@@ -171,19 +171,19 @@ def test_protect_and_forward_ricorda_e_richiama_riferimento_end_to_end():
     corrupted_1 = clean + rng.standard_normal(clean.shape) * 0.05
     orca_con_memoria.protect_and_forward(
         None, corrupted_1, x_reference=clean,
-        use_model_injection=False, use_output_shield=False,
+        use_model_injection=False, use_output_guard=False,
     )
 
     corrupted_2 = clean + rng.standard_normal(clean.shape) * 0.05
     out_con_memoria = orca_con_memoria.protect_and_forward(
         None, corrupted_2, x_reference=None,
-        use_model_injection=False, use_output_shield=False,
+        use_model_injection=False, use_output_guard=False,
     )
 
     orca_senza_memoria = Orca()
     out_senza_memoria = orca_senza_memoria.protect_and_forward(
         None, corrupted_2, x_reference=None,
-        use_model_injection=False, use_output_shield=False,
+        use_model_injection=False, use_output_guard=False,
     )
 
     mse_con_memoria = float(np.mean((np.array(out_con_memoria) - clean) ** 2))
@@ -246,7 +246,7 @@ def test_riferimento_che_attraversa_lo_zero_non_esplode_piu():
     orca = Orca()
     out = np.array(orca.protect_and_forward(
         None, corrupted, x_reference=clean,
-        use_model_injection=False, use_output_shield=False,
+        use_model_injection=False, use_output_guard=False,
     ))
     mse = float(np.mean((out - clean) ** 2))
     assert mse < 0.5, f"MSE {mse:.4f} suggerisce che l'esplosione numerica e' tornata"

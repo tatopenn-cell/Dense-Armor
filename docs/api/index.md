@@ -19,7 +19,7 @@ The jobs, from what you want to do to the domain that serves it, and the same li
 | It has | classifiers, regressors, trees, forests, bandits, anomaly and drift detectors, clustering, time series | statistics, preprocessing, linear models, trees, forests, ensembles, anomaly and change detection | layers, attention, convolutional and recurrent blocks, training, continual learning, decoder language models |
 | Start with | [Online learning](../online/index.md) | [Machine learning](../ml/index.md) | [Deep learning](../neural/overview.md) |
 
-The three kinds of learning are the core. Finance is the application the examples follow, and deep learning is where the library is going. The shields, the robot and the drones are attributes of the same blocks and are listed at the end of this page.
+The three kinds of learning are the core. Finance is the application the examples follow, and deep learning is where the library is going. Arming, the robot and the drones are attributes of the same blocks and are listed at the end of this page.
 
 ## Start from what you have
 
@@ -195,7 +195,7 @@ past.
 - **[Patches](../vision/patches.md)** — PatchFeatures and PatchMemory (native PatchCore),
   reservoir and coreset.
 
-**Tools** — the parts that do not participate in the anomaly shield.
+**Tools** — the parts that do not participate in the anomaly detection.
 
 - **[Toolkit](../toolkit/toolkit.md)** — op compiler, memory guard, profiler, logging and
   provenance export, audio / HDF5 / NetCDF I/O.
@@ -206,10 +206,10 @@ past.
 
 **Also in the library**, as attributes of the same blocks and not as the main subject:
 
-**Shielding** — the protection that sits between the data and the learning.
+**Arm** — putting the algorithms of the library to work together, in a graph.
 
-- **[Armor](../protect/armor.md)** — wearable shield for a single 1D series.
-- **[Orca](../protect/orca.md)** — full input + output shield for an entire model.
+- **[Armor](../protect/armor.md)** — arms an algorithm: a detector, a classifier or a limit goes into Orca.
+- **[Orca](../protect/orca.md)** — the orchestrator: it reads the opinions of the algorithms, gives one label to each sample and proposes what to do.
 - **[Adaptive engine](../protect/engine.md)** — follows a slow drift.
 
 **Robot** — the physical side of the library.

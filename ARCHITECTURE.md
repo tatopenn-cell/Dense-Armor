@@ -9,7 +9,7 @@ every file. Update it whenever a module is added, moved or renamed.
    `Regressor`, `Transformer`, `AnomalyDetector`, `DriftDetector`, `Protected`, `Signal` and
    the other support classes.
 2. `core` — the library: online learning, deep learning, signals, audio, graph ontology, finance, evaluation, robot control and infrastructure.
-   (Before the names were swapped this folder was `utility` and the shielding engine of item 6
+   (Before the names were swapped this folder was `utility` and the arming engine of item 6
    was `core`.)
    `online/` (`learn`, `optim`, `linear`, `timeseries`, `cluster`, `tree`, `forest`, `ensemble`,
    `bandit`, `active`, `facto`, `reco`, `rules`, `bayes`, `neighbors`, `multiclass`, `multioutput`,
@@ -25,7 +25,7 @@ every file. Update it whenever a module is added, moved or renamed.
 4. `checks` — `check_estimator` and the robot checks.
 5. `bridges` — optional bridges (LLM embeddings, and a bridge to existing online-learning
    libraries, scikit-learn, PyTorch and TensorFlow/Keras).
-6. `utility` and `armor.py` — the signal-shielding engine and its public class `Armor`.
+6. `utility` and `armor.py` — the signal-arming engine and its public class `Armor`.
 7. `mcp_server` — the MCP tool adapter.
 8. `ml` — the machine learning classes: they read a whole table with `fit`, family by family.
 
@@ -94,7 +94,7 @@ graph TD
 
     subgraph CORE["6. utility/ and armor.py"]
         ARM["Armor"]
-        HYB["hybrid_shield,<br/>AdaptiveSignalStabilizer"]
+        HYB["hybrid_filter,<br/>AdaptiveSignalStabilizer"]
     end
 
     subgraph MCP["7. mcp_server/"]
@@ -694,7 +694,7 @@ A new skip needs a test of the same kind: it shows that the skip is declared, th
 | `armor.py` | `Armor`, `main` | public class and entry point |
 | `damping_operator.py` | `apply_damping_blend` | damping blend operator |
 | `engine.py` | `dynamic_damping_gain`, `AdaptiveSignalStabilizer` | adaptive signal stabilizer |
-| `hybrid_engine.py` | `hybrid_shield` | hybrid shielding engine |
+| `hybrid_engine.py` | `hybrid_filter` | hybrid arming engine |
 | `memory.py` | `MemoryPressureError`, `UniversalMemoryGuard` | memory guard |
 | `noise.py` | `AIHardwareProfiler` | hardware profiler |
 | `preset.py` | | presets |

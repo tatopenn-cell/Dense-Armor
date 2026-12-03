@@ -85,7 +85,7 @@ The detector learned from 1,000 points of a standard normal distribution on two 
 
 ## 5. Clean a series before the model sees it
 
-A broken sensor sends `NaN` or a value of 9999 and the model learns from it. `Armor` is a shield that finds such points and replaces them.
+A broken sensor sends `NaN` or a value of 9999 and the model learns from it. `Armor` is a guard that finds such points and replaces them.
 
 ```python
 from dense_armor import Armor

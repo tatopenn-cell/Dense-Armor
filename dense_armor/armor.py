@@ -17,14 +17,18 @@ Use from code:
 
 import os
 import sys
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
 from .core.signals.preprocessing.metro import Metro  # anti-underflow scaler, unchanged
 from .utility.hybrid_engine import (  # phi_ab/trigger engine, see CHANGELOG 1.1.0
     _local_nan_fill,
-    hybrid_shield,
+    hybrid_filter,
 )
+
+if TYPE_CHECKING:
+    from .core.graph.orca import Orca
 
 
 class Armor:
@@ -54,8 +58,23 @@ class Armor:
         """Update the level (0 -> replaces the broken values; 1 -> only marks them)."""
         self.livello_ia = float(min(1.0, max(0.0, livello)))
 
-    def arm(self, thing, name=None, orca=None, **options):
+    def arm(
+        self,
+        thing: Any,
+        name: str | None = None,
+        orca: dict[str, Any] | None = None,
+        **options: Any,
+    ) -> "Orca":
         """Arm: put a tool in the graph of ``Orca`` and return the ``Orca`` that has it.
+
+        Args:
+            thing: the tool to arm, one of the two kinds below.
+            name: the name of the opinion in the answer (default the name of the class).
+            orca: a dict of arguments for ``Orca`` (``feature``, ``start_on``,
+                ``advice``...); ``limits`` and ``opinions`` are set by ``arm`` and
+                cannot be given here.
+            **options: the arguments of the opinion of a role (``threshold``,
+                ``feature``, ``features``).
 
         ``thing`` is one of:
 
@@ -73,22 +92,27 @@ class Armor:
         other function is refused: its signature is not known.
 
         Each call adds to what the earlier calls armed, and returns a new ``Orca`` with
-        all of it; arm everything before the first ``update``. ``name`` is the name of the
-        opinion in the answer (default the name of the class); ``orca`` is a dict of
-        arguments for ``Orca`` (``feature``, ``start_on``, ``advice``...). Nothing is changed
-        in the data: ``livello_ia`` only counts for ``analizza``.
+        all of it; arm everything before the first ``update``. Nothing is changed in the
+        data.
 
         Raises:
             TypeError: if ``thing`` is none of the above.
-            ValueError: if a guard is already armed, or the name is taken.
+            ValueError: if a guard is already armed, the name is taken, or ``orca`` has
+                the key ``limits`` or ``opinions``.
         """
-        from dense_armor.core.graph.opinion import (
-            BandGuard, LimitsOpinion, PretradeGuard, RoleOpinion)
+        from dense_armor.core.graph.opinion import BandGuard, PretradeGuard, RoleOpinion
         from dense_armor.core.graph.orca import Orca
         from dense_armor.roles import (
-            AnomalyDetector, Classifier, DriftDetector, Regressor)
+            AnomalyDetector,
+            Classifier,
+            DriftDetector,
+            Regressor,
+        )
         from dense_armor.roles.physics import PhysicalLimitsGuard
 
+        taken = {"limits", "opinions"} & set(orca or {})
+        if taken:
+            raise ValueError(f"arm sets {sorted(taken)} itself: do not pass them in orca")
         pieces = self.__dict__.setdefault("_pieces", {})
         if isinstance(thing, (BandGuard, PretradeGuard, PhysicalLimitsGuard)):
             if self.__dict__.get("_guard") is not None:
@@ -141,14 +165,14 @@ class Armor:
         value different from the median is marked."""
         grezza = np.asarray(serie, dtype=np.float64).ravel()
 
-        pulito_pieno, trigger, _meta = hybrid_shield(grezza, riferimento)
+        pulito_pieno, trigger, _meta = hybrid_filter(grezza, riferimento)
 
         # PERCEPTION at full K (floor: never clipped) — binary by design:
         # the underlying trigger is strictly 0.0/1.0, not a continuous sigmoid.
         K = 1.0 - trigger
 
         # raw series sanitized (only NaN/Inf -> local median), the same
-        # sanitization used internally by hybrid_shield (see
+        # sanitization used internally by hybrid_filter (see
         # _local_nan_fill): it is the real "does not touch the data" at zero
         # clip, not a signal already pre-filtered by an upstream stage. LOCAL
         # median, not the mean of the whole series: otherwise a spike elsewhere
@@ -173,7 +197,7 @@ class Armor:
 
         # robust detector (median/MAD), independent of the hybrid engine —
         # it also covers the first 2 points of the series, which the trigger
-        # loop never evaluates (see known limit in hybrid_engine.hybrid_shield)
+        # loop never evaluates (see known limit in hybrid_engine.hybrid_filter)
         finiti = grezza[np.isfinite(grezza)]
         if finiti.size >= 4:
             med = float(np.median(finiti))

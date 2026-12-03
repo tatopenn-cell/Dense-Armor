@@ -1,10 +1,10 @@
-# BatchedLandmarkShield: batched Kalman + Hampel for landmark streams
+# BatchedLandmarkGuard: batched Kalman + Hampel for landmark streams
 
 This primitive cleans a stream of landmark points (e.g. 68 face landmarks) using a
 batched constant-velocity Kalman filter with a causal Hampel outlier filter per
 coordinate.
 
-It is the vectorized version of the shield used in D-Avatar: every point gets its
+It is the vectorized version of the guard used in D-Avatar: every point gets its
 own 4D Kalman filter (x, y, vx, vy) and a causal Hampel window. Points with
 confidence 0 run predict-only; after `max_gap` frames they decay toward a neutral
 pose. A point that jumps far from its recent median is replaced by that median.
@@ -13,7 +13,7 @@ pose. A point that jumps far from its recent median is replaced by that median.
 
 ```python
 import numpy as np
-from dense_armor.core.signals.vision.landmarks import BatchedLandmarkShield, LandmarkStream
+from dense_armor.core.signals.vision.landmarks import BatchedLandmarkGuard, LandmarkStream
 
 base = np.random.randn(68, 2).astype(np.float32)
 conf = np.ones(68, dtype=np.float32)
@@ -21,9 +21,9 @@ times = np.arange(100) / 30.0
 
 stream = LandmarkStream(np.tile(base, (100, 1, 1)), np.tile(conf, (100, 1)), times, fps=30.0)
 
-shield = BatchedLandmarkShield(window=7, n_sigmas=3.0, max_gap=5)
+guard = BatchedLandmarkGuard(window=7, n_sigmas=3.0, max_gap=5)
 for frame in stream:
-    out = shield.transform_one(frame)
+    out = guard.transform_one(frame)
 ```
 
 For every frame, `out["points"]` holds the cleaned landmarks and `out["cleaned"]` holds, per point, how many coordinates were replaced (0, 1 or 2); a point with confidence 0 is also reported as 2.
@@ -55,10 +55,10 @@ Reference: Pearson et al. (2016), *Robust outlier detection using the Hampel fil
 
 ## 3. API
 
-### BatchedLandmarkShield
+### BatchedLandmarkGuard
 
 ```python
-BatchedLandmarkShield(
+BatchedLandmarkGuard(
     window: int = 7,
     n_sigmas: float = 3.0,
     max_gap: int = 5,
@@ -103,7 +103,7 @@ See `LandmarkStream` in the landmarks module for the input stream format.
 
 ## 4. Comparison with LandmarkCleaner
 
-| Feature | LandmarkCleaner | BatchedLandmarkShield |
+| Feature | LandmarkCleaner | BatchedLandmarkGuard |
 |---------|----------------|----------------------|
 | Kalman prediction during gap | No (holds last value) | Yes (constant velocity) |
 | Neutral decay after max_gap | No | Yes |
@@ -112,7 +112,7 @@ See `LandmarkStream` in the landmarks module for the input stream format.
 | budget_s | Not declared | 35 ms |
 | Hampel outlier filter | Yes (per-coordinate) | Yes (batched) |
 
-Use `BatchedLandmarkShield` when you need Kalman prediction during occlusion and
+Use `BatchedLandmarkGuard` when you need Kalman prediction during occlusion and
 high throughput. Use `LandmarkCleaner` for simpler gap-filling without velocity
 prediction.
 
@@ -149,13 +149,13 @@ The p99 is well within the declared 35 ms budget.
 
 ## 7. Development diary
 
-- Promoted from D-Avatar's `FaceShield` (batched version) to Dense-Armor
+- Promoted from D-Avatar's `FaceGuard` (batched version) to Dense-Armor
   primitive to eliminate duplication between D-Avatar and Dense-Armor.
 - The original per-point loop version had p99 ~17 ms; batched NumPy brought
   it to ~3 ms.
 - An occlusion first appeared as a Kalman update with measurement (0, 0),
   because `KalmanFilter.learn_one` treats an empty dict as a zero measurement.
-  The shield now runs the predict step alone for an occluded point, and a test
+  The guard now runs the predict step alone for an occluded point, and a test
   compares its output with `KalmanFilter` on a clean track.
 - The Hampel rule of the batch is compared with the per-point rule used by
   `LandmarkCleaner` in a test, on a random history that includes rows with too

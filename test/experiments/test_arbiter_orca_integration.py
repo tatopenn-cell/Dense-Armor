@@ -48,10 +48,10 @@ def _modello(x):
 
 def _rmse_per_scenario(graph_input: bool) -> dict:
     orca = Orca()
-    _ = orca.protect_and_forward(_modello, np.full(N, X_CLEAN), x_reference=None, use_input_shield=graph_input)
+    _ = orca.protect_and_forward(_modello, np.full(N, X_CLEAN), x_reference=None, use_input_guard=graph_input)
     risultati = {}
     for key, (descr, dati, target) in SCENARI.items():
-        out = np.array(orca.protect_and_forward(_modello, dati, x_reference=None, use_input_shield=graph_input))
+        out = np.array(orca.protect_and_forward(_modello, dati, x_reference=None, use_input_guard=graph_input))
         mask = ~np.isnan(dati)
         risultati[key] = float(np.sqrt(np.mean((out[mask] - target[mask]) ** 2)))
     return risultati

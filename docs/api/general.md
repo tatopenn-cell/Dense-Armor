@@ -5409,7 +5409,7 @@ Public methods:
 
 Public methods:
 
-- `protect_and_forward(ai_model_callable: Optional, x_corrupted: ndarray, x_reference=None, use_input_shield=True, use_model_injection=True, use_output_shield=True, use_arbiter=False)`
+- `protect_and_forward(ai_model_callable: Optional, x_corrupted: ndarray, x_reference=None, use_input_guard=True, use_model_injection=True, use_output_guard=True, use_arbiter=False)`
 - `tipi_corruzione_visti(slice_shape: tuple)`
 
 ### StreamingArbiter
@@ -5635,7 +5635,7 @@ Public methods:
 *Module:* `dense_armor.armor`
 *Guide:* [protect/armor.md](../protect/armor.md)
 
-Wearable shield with universal DYNAMIC CLIP.
+Wearable guard with universal DYNAMIC CLIP.
 
 Public methods:
 

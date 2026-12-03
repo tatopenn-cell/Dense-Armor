@@ -25,6 +25,7 @@ Every call takes one return, a number, a dict or a `Signal`, and gives back the 
 ## 2. A wrong print
 
 ```python
+from dense_armor.core.graph.orca import Orca
 from pipelines.finance import orca_finance as og
 
 c = og.load_closes(og.GSPC)
@@ -54,6 +55,7 @@ The output of a `spike` also holds `proposed`, the median of the 60 returns befo
 ## 3. A change of volatility
 
 ```python
+from dense_armor.core.graph.orca import Orca
 from pipelines.finance.regime import synthetic_two_regime
 
 x, change = synthetic_two_regime(n=1000, seed=1, change_at=500)
@@ -72,19 +74,22 @@ The stream has 500 returns at volatility 0.01 and then 500 at 0.03. Each pair is
 ## 4. What is in the answer
 
 ```python
+from dense_armor.core.graph.orca import Orca
+
+g = Orca()
 out = g.update(0.01)
 print(out.names)
 ```
 
 ```
-['raw', 'label', 'proposed', 'provisional', 'since', 'anomaly_score', 'anomaly_flag', 'drift_score', 'drift_flag']
+['raw', 'label', 'proposed', 'provisional', 'since', 'anomaly_score', 'anomaly_flag', 'drift_score', 'drift_flag', 'pressure_score', 'pressure_flag']
 ```
 
 `label` is an index in `LABELS` of `dense_armor.core.graph.decision`, and `label_of(out)` gives the text: `clean`, `limit`, `deviating`, `spike`, `regime` or `unknown`. Every opinion is in the answer with its score and its flag, so the reason of the label is in the label. The opinions are `anomaly` (a `HampelScorer`), `drift` (a `BayesianOnlineChangepoint`), `pressure` (the pressure valve) and, if you pass it, `limits` (a guard such as `BandGuard`). A limit that is violated gives the label `limit`, whatever the others say.
 
 ## 5. How well it does
 
-The tables come from `python -m pipelines.finance.orca_finance`, run from the repository; the variant with the anomaly opinion as a second start was run on a cloud machine with four cores, in about five minutes. The tools alone are measured on the same series.
+The tables come from `python -m pipelines.finance.orca_finance`, run from the repository. The tools alone are measured on the same series.
 
 **A wrong print on the S&P 500 fixture**, planted at 29 days, with three sizes. The graph columns are the verdict of the episode that begins within 15 days of the error and that the series without the error does not have. BOCPD is a new alarm in the same days.
 
@@ -121,7 +126,7 @@ The default is the first column: a label of `spike` or `regime` is rare in calm 
 What the numbers say, without rounding in its favour:
 
 - Against BOCPD alone, the graph is much better on wrong prints, 6 `regime` against 28 alarms at +10 %. It is later (7 samples against 2) and it sees fewer changes of volatility (36 streams against 47).
-- No tool is best on everything. The graph is the one that answers both questions with one object. It does not win on every measure over each tool alone, and the rule of the design, "better than both on at least one measure without worsening the others", does not hold in the strict sense.
+- No tool is best on everything. The graph is the one that answers both questions with one object. It does not win on every measure over each tool alone.
 
 ## 6. An order flow
 

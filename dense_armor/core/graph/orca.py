@@ -214,19 +214,19 @@ class Orca(_Forward):
         ai_model_callable: Any,
         x_corrupted: Any,
         x_reference: Any = None,
-        use_input_shield: bool = True,
+        use_input_guard: bool = True,
         use_model_injection: bool = True,
-        use_output_shield: bool = True,
+        use_output_guard: bool = True,
         use_arbiter: bool = False,
     ) -> np.ndarray:
         """Run a model on an input that the graph has read, without changing your array.
 
-        With ``use_input_shield`` (the default) each element of the first axis (a batch, one series per element, flattened) goes through a
+        With ``use_input_guard`` (the default) each element of the first axis (a batch, one series per element, flattened) goes through a
         fresh graph with the settings of this one. The model receives a copy in which
         a sample that the graph calls ``spike`` has the value that the graph proposes
         and every other sample, including a ``regime``, is the raw value; a value that is not finite is the median of the 10 samples before it, and its label is ``unknown``. The array
         that you give is not changed. The model is then run and its output is checked
-        as before (``use_output_shield``); ``use_arbiter`` is kept for the old calls
+        as before (``use_output_guard``); ``use_arbiter`` is kept for the old calls
         and has no other effect, because the graph always decides.
 
         What the graph saw: ``labels_in_``, ``proposed_in_`` and ``episodes_in_`` for
@@ -236,7 +236,7 @@ class Orca(_Forward):
         """
         raw = np.array(x_corrupted, dtype=float, copy=True)
         x_in = raw
-        if use_input_shield:
+        if use_input_guard:
             rows = raw.reshape(raw.shape[0], -1) if raw.ndim > 1 else raw[None, :]
             fixed, labs = [], []
             for row in rows:
@@ -251,9 +251,9 @@ class Orca(_Forward):
             x_in = np.array(fixed).reshape(raw.shape)
         out = _Forward.protect_and_forward(
             self, ai_model_callable, x_in, x_reference=x_reference,
-            use_input_shield=False, use_model_injection=use_model_injection,
-            use_output_shield=use_output_shield, use_arbiter=False)
-        if use_input_shield:
+            use_input_guard=False, use_model_injection=use_model_injection,
+            use_output_guard=use_output_guard, use_arbiter=False)
+        if use_input_guard:
             self.etichette_arbitro = np.array(labs, dtype=object).reshape(raw.shape).astype(str)
             if x_reference is not None:
                 shape_one = raw.shape[1:] if raw.ndim > 1 else raw.shape
