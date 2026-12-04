@@ -23,8 +23,8 @@ print(forest.n_warnings_, forest.n_drifts_)
 ```
 
 ```
-1.0 0.92 1.0
-14 4
+1.0 0.91 1.0
+14 3
 ```
 
 Each tree has two detectors fed with its own mistakes: a warning starts a replacement tree in the background, and a drift puts the replacement in place of the old tree. The accuracy falls a little after the change (to the second number of the first line) and comes back, while the trees that went wrong are replaced.
@@ -51,10 +51,10 @@ print(f.n_warnings_, f.n_drifts_)
 
 ```
 1 0
-11 3
+10 3
 ```
 
-The stream gives class 0 to small `x` for the first 750 samples and then swaps the two labels. After the swap the forest answers 1 for `x = 0.1` and 0 for `x = 5.0`, so it has followed the change. Along the way the detectors raised 11 warnings and 3 drifts.
+The stream gives class 0 to small `x` for the first 750 samples and then swaps the two labels. After the swap the forest answers 1 for `x = 0.1` and 0 for `x = 5.0`, so it has followed the change. Along the way the detectors raised 10 warnings and 3 drifts.
 
 ### Following a sudden change
 
@@ -62,13 +62,13 @@ A longer test makes the effect visible. `DriftStream` produces four numbers per 
 
 ![Accuracy of one adaptive tree and of the forest around a sudden change](../assets/forest/change_recovery.png)
 
-Both fall when the rule changes and both come back to 1.0. In the median of the five seeds the forest is right 0.94 of the time in the first 100 samples after the change and the single tree 0.74. Seed by seed the forest scores 0.94, 0.93, 0.93, 0.94 and 0.95 and the tree 0.94, 0.76, 0.74, 0.10 and 0.62: the forest is better on four seeds and equal on one, with a paired one-sided Wilcoxon p = 0.062, not below 0.05 (with five seeds the smallest value it can take is 0.031).
+Both fall when the rule changes and both come back to 1.0. In the median of the five seeds the forest is right 0.94 of the time in the first 100 samples after the change and the single tree 0.74. Seed by seed the forest scores 0.94, 0.93, 0.94, 0.94 and 0.95 and the tree 0.94, 0.76, 0.74, 0.10 and 0.62: the forest is better on four seeds and equal on one, with a paired one-sided Wilcoxon p = 0.062, not below 0.05 (with five seeds the smallest value it can take is 0.031).
 
 The detectors tell the same story from the inside. The next figure counts, for the first seed (2), how many warnings and drifts the ten trees raised.
 
 ![Warnings and drifts raised by the ten trees](../assets/forest/detector_events.png)
 
-Before the change there is no warning and no drift. After it the ten trees raised 10 warnings and no drift: a warning alone starts a background tree and replaces nothing, so on this seed no tree was replaced. Over the five seeds the totals are 10, 18, 18, 12 and 0 warnings and 0, 0, 7, 3 and 0 drifts; on the last seed the detectors raised nothing and the forest was right on 0.95 of the first 100 samples after the change. Slower detectors, passed as `drift_detector` and `warning_detector`, trade reaction time for fewer false replacements.
+Before the change there is no warning and no drift. After it the ten trees raised 3 warnings and no drift: a warning alone starts a background tree and replaces nothing, so on this seed no tree was replaced. Over the five seeds the totals are 3, 15, 9, 7 and 1 warnings and no drift on any seed; so no tree was replaced, and on the last seed the detectors raised one warning and the forest was right on 0.95 of the first 100 samples after the change. Slower detectors, passed as `drift_detector` and `warning_detector`, trade reaction time for fewer false replacements.
 
 The forest costs about 0.97 ms per sample for ten trees against 0.11 ms for the single tree, roughly nine times more.
 
