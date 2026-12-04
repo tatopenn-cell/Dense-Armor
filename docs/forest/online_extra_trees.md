@@ -22,12 +22,12 @@ print(round(forest.predict_one({"amount": 0.5, "tenure": 0.8, **rest})))
 ```
 
 ```
-394
-93
-409
+378
+143
+426
 ```
 
-The three answers are 394, 93 and 409, for true costs of 400, 100 and 500: the first two are close and the third is 91 below the true cost. The forest never searched for a best split: every leaf drew its split point at random in the range of a small buffer of five observations.
+The three answers are 378, 143 and 426, for true costs of 400, 100 and 500: they are 22 below, 43 above and 74 below the true cost. The forest never searched for a best split: every leaf drew its split point at random in the range of a small buffer of five observations.
 
 ## How it works
 
@@ -64,7 +64,7 @@ print(round(f.predict_one({"a": 0.5, "b": 0.0}), 1),
 ```
 
 ```
-4.0 0.2
+3.5 0.2
 ```
 
 The target is `4` when `a > 0` and `0` when `a < 0`; the feature `b` never matters.
