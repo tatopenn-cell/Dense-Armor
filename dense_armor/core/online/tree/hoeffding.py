@@ -525,6 +525,31 @@ class HoeffdingTreeClassifier(Classifier):
         self._tick_memory()
         return self
 
+    def _learn_copies(self, x: Any, y: Any, k: int) -> None:
+        """``k`` calls of ``learn_one(x, y)``, with the sample validated once.
+
+        The tree is the same: each copy goes down again if a split has
+        turned its leaf into a node.
+        """
+        if k <= 0:
+            return
+        d = self._validate(x, y)
+        if d is None:
+            self.n_missing_ += k - 1
+            return
+        self.classes_.add(y)
+        if self.root_ is None:
+            self.root_ = self._new_leaf(0)
+        leaf: _Node | None = None
+        for _ in range(k):
+            if leaf is None or not leaf.is_leaf:
+                leaf = self._path(d)[-1]
+            self._update_leaf(leaf, d, y)
+            self.n_seen_ += 1
+            if leaf.is_leaf and leaf.n_ % self.grace_period == 0:
+                self._try_split(leaf)
+            self._tick_memory()
+
     def _predict_proba_leaf(self, leaf: _Node, x: dict) -> dict:
         classes = list(self.classes_)
         if not classes:
