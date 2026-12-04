@@ -1,0 +1,81 @@
+name: wheels
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/wheels.yml"
+      - "setup.py"
+      - "tools/wheel_check.py"
+      - "dense_armor/core/online/drift/_adwin_core.py"
+      - "dense_armor/core/online/anomaly/_hst_core.py"
+  push:
+    tags:
+      - "testpypi-*"
+
+permissions:
+  contents: read
+
+jobs:
+  compiled:
+    name: compiled wheels (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-15-intel, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Version of the trial (tag testpypi-<version>)
+        if: startsWith(github.ref, 'refs/tags/testpypi-')
+        shell: bash
+        run: sed -i.bak -E "s/^version = \".*\"/version = \"${GITHUB_REF_NAME#testpypi-}\"/" pyproject.toml && rm pyproject.toml.bak
+      - uses: pypa/cibuildwheel@v4.3.5
+        env:
+          CIBW_BUILD: "cp310-* cp311-* cp312-* cp313-*"
+          CIBW_SKIP: "*-musllinux_* *-win32 *-manylinux_i686"
+          CIBW_ENVIRONMENT: "DENSE_ARMOR_CYTHON=1"
+          CIBW_BEFORE_BUILD: "pip install cython \"setuptools>=77\""
+          CIBW_BUILD_FRONTEND: "build; args: --no-isolation"
+          CIBW_TEST_REQUIRES: "pytest"
+          CIBW_TEST_COMMAND: "python {project}/tools/wheel_check.py {project}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheels-${{ matrix.os }}
+          path: wheelhouse/*.whl
+
+  pure:
+    name: pure wheel and sdist
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Version of the trial (tag testpypi-<version>)
+        if: startsWith(github.ref, 'refs/tags/testpypi-')
+        run: sed -i -E "s/^version = \".*\"/version = \"${GITHUB_REF_NAME#testpypi-}\"/" pyproject.toml
+      - run: pip install build twine
+      - run: python -m build
+      - run: python -m twine check dist/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheels-pure
+          path: dist/*
+
+  testpypi:
+    name: upload to TestPyPI
+    if: startsWith(github.ref, 'refs/tags/testpypi-')
+    needs: [compiled, pure]
+    runs-on: ubuntu-latest
+    environment: testpypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: wheels-*
+          path: dist
+          merge-multiple: true
+      - uses: pypa/gh-action-pypi-publish@v1.14.3
+        with:
+          repository-url: https://test.pypi.org/legacy/
