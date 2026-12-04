@@ -4,6 +4,9 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/).
 
 ## [Unreleased]
 
+### Changed
+- `AggregatedMondrianForestClassifier` and `AggregatedMondrianForestRegressor`: `low` and `high` are `None` by default (they were 0.0 and 1.0), and the trees use the restricted Mondrian partition of Section 4 of the paper (Algorithms 4 to 6): each node keeps the range of its samples, a sample outside it may insert a split, and no value is clipped. Before, values outside `[0, 1]` were clipped to the box. With `low` and `high` given the classes work as before, and the regret bounds of the paper are those of that version. On a stream of three concentric classes in `[-2, 2]` the accuracy on the second half goes from 0.541 to 0.794, and after the features grow from `[-1, 1]` to `[-4, 4]` from 0.638 to 0.892. A restricted tree has about two nodes per distinct sample, so `max_nodes` (10000) is reached after about 5000 samples.
+
 ## [1.8.0] - 2026-12-04
 
 This release makes the stream methods accept a plain array, changes the defaults of `ADWIN`, `PageHinkley` and `HoeffdingTreeRegressor` so that they follow a change better, makes `LinearRegression` and `LogisticRegression` faster, adds an optional compiled core for `ADWIN` and `HalfSpaceTrees`, and rebuilds `Orca` as the orchestrator of the graph.
