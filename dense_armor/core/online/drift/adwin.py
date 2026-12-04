@@ -42,9 +42,12 @@ One change can be flagged on several consecutive updates. At each update
 the oldest buckets are dropped while some cut passes the test (Algorithm 1
 of the paper); a change that has only just started leaves part of the old
 regime in the window, and as more samples of the new regime arrive the
-test passes again a few updates later. Act on the first flag of a burst,
-or start a new detector after it, if one event per change is wanted. Before
-this version the detector flagged a change once, later.
+test passes again a few updates later. With ``reset_on_drift=True`` (the
+default) a flag empties the window, so a change gives one flag and the
+detector starts again from the next sample; the samples of the window are
+lost. With ``reset_on_drift=False`` the window keeps its recent part, as in
+the paper, and the burst can happen: act on its first flag, or start a new
+detector after it.
 
 Memory: O(max_buckets * log W).
 """
@@ -106,6 +109,11 @@ class ADWIN(DriftDetector):
             (every update, the algorithm of the paper). A larger value makes
             ``update`` cheaper and delays the flag of a change by at most
             ``clock - 1`` updates.
+        reset_on_drift: if ``True`` (default), a flag empties the window and
+            the detector starts again from the next sample, so one change
+            gives one flag. If ``False``, the window keeps its recent part
+            after a flag (as in the paper), and a change that has just
+            started can be flagged on several consecutive updates.
 
     Raises:
         ValueError: if ``delta`` is not in ``(0, 1)`` or ``max_window``
@@ -132,6 +140,7 @@ class ADWIN(DriftDetector):
         min_sub: int = 2,
         max_buckets: int = 5,
         clock: int = 1,
+        reset_on_drift: bool = True,
     ) -> None:
         super().__init__()
         if clock < 1:
@@ -147,6 +156,7 @@ class ADWIN(DriftDetector):
         self.min_sub = min_sub
         self.max_buckets = max_buckets
         self.clock = clock
+        self.reset_on_drift = reset_on_drift
         self._ticks = 0
         self._buckets: list[list[_Bucket]] = [[]]
         self._total = 0.0
@@ -281,7 +291,14 @@ class ADWIN(DriftDetector):
             self._remove_oldest()
         self._ticks += 1
         if self._ticks % self.clock == 0:
-            while self._drift():
-                self._drift_detected = True
-                self._remove_oldest()
+            if self.reset_on_drift:
+                if self._drift():
+                    missing = self.n_missing_
+                    self._reset()
+                    self.n_missing_ = missing
+                    self._drift_detected = True
+            else:
+                while self._drift():
+                    self._drift_detected = True
+                    self._remove_oldest()
         return self

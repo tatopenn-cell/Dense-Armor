@@ -24,7 +24,7 @@ print(forest.n_warnings_, forest.n_drifts_)
 
 ```
 1.0 0.91 1.0
-14 3
+5 3
 ```
 
 Each tree has two detectors fed with its own mistakes: a warning starts a replacement tree in the background, and a drift puts the replacement in place of the old tree. The accuracy falls a little after the change (to the second number of the first line) and comes back, while the trees that went wrong are replaced.
@@ -51,10 +51,10 @@ print(f.n_warnings_, f.n_drifts_)
 
 ```
 1 0
-10 3
+3 3
 ```
 
-The stream gives class 0 to small `x` for the first 750 samples and then swaps the two labels. After the swap the forest answers 1 for `x = 0.1` and 0 for `x = 5.0`, so it has followed the change. Along the way the detectors raised 10 warnings and 3 drifts.
+The stream gives class 0 to small `x` for the first 750 samples and then swaps the two labels. After the swap the forest answers 1 for `x = 0.1` and 0 for `x = 5.0`, so it has followed the change. Along the way the detectors raised 3 warnings and 3 drifts.
 
 ### Following a sudden change
 
@@ -68,7 +68,7 @@ The detectors tell the same story from the inside. The next figure counts, for t
 
 ![Warnings and drifts raised by the ten trees](../assets/forest/detector_events.png)
 
-Before the change there is no warning and no drift. After it the ten trees raised 3 warnings and no drift: a warning alone starts a background tree and replaces nothing, so on this seed no tree was replaced. Over the five seeds the totals are 3, 15, 9, 7 and 1 warnings and no drift on any seed; so no tree was replaced, and on the last seed the detectors raised one warning and the forest was right on 0.95 of the first 100 samples after the change. Slower detectors, passed as `drift_detector` and `warning_detector`, trade reaction time for fewer false replacements.
+Before the change there is no warning and no drift. After it the ten trees raised 3 warnings and no drift: a warning alone starts a background tree and replaces nothing, so on this seed no tree was replaced. Over the five seeds the totals are 3, 9, 8, 2 and 1 warnings and no drift on any seed; so no tree was replaced, and on the last seed the detectors raised one warning and the forest was right on 0.95 of the first 100 samples after the change. Slower detectors, passed as `drift_detector` and `warning_detector`, trade reaction time for fewer false replacements.
 
 The forest costs about 0.97 ms per sample for ten trees against 0.11 ms for the single tree, roughly nine times more.
 

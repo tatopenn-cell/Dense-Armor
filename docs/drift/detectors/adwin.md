@@ -20,10 +20,10 @@ print(flags[:3], len(flags))
 ```
 
 ```
-[319, 320, 321] 10
+[319] 1
 ```
 
-In this example the first 300 values are normal noise, for instance the daily cost of an order after removing its usual level, and from the value 300 the mean moves up by 4 standard deviations. The detector flags the change at 319, nineteen values after it, and again at 320 and 321: 10 flags in all. `drift_detected` is `True` only on the values where a cut was made. One change can give several flags in a row: see "One flag or several" below.
+In this example the first 300 values are normal noise, for instance the daily cost of an order after removing its usual level, and from the value 300 the mean moves up by 4 standard deviations. The detector flags the change at 319, nineteen values after it, and empties its window: one flag in all. `drift_detected` is `True` only on the value where the cut was made. With `reset_on_drift=False` one change can give several flags in a row: see "One flag or several" below.
 
 ## How it works
 
@@ -113,7 +113,7 @@ None 4.0 20 20.0
 
 With a window of 100 values, a step of 3 standard deviations goes unnoticed (0 streams out of 20) and a step of 4 is found in 3 streams: a window that short does not hold enough values on both sides. A window of 200 (`max_window=200`, the default of the earlier versions) finds the three steps in all the streams, a step of 2 after 53.5 values. With no limit (`max_window=None`, the default) the three steps are found in all the streams, a step of 2 after 41 values. The cause is the shape of the test: the bar for a cut is high when the shorter part is short, so a small step needs a long window to be seen, and `max_window` is the longest window that the detector keeps.
 
-The cases that it does not see, the effect of `delta` and of `clock`, and the bursts of flags are in the Details below.
+The cases that it does not see, the effect of `delta` and of `clock`, and `reset_on_drift` (one flag or a burst) are in the Details below.
 
 ## The parameters
 
@@ -124,6 +124,7 @@ The cases that it does not see, the effect of `delta` and of `clock`, and the bu
 | `min_sub` | 2 | the shortest part, on each side of a cut, that is considered |
 | `max_buckets` | 5 | buckets per level before the two oldest are merged |
 | `clock` | 1 | the test runs once every `clock` values; at most `clock - 1` values of delay |
+| `reset_on_drift` | `True` | a flag empties the window, so a change gives one flag; `False` keeps the recent part of the window, as in the paper, and a change can be flagged on several consecutive values |
 
 `min_sub` and `max_buckets` change little: with a step of 3 and no limit, `min_sub` = 2 and 10 both give 20 streams found with a median delay of 25.5, and `max_buckets` = 2, 5 and 20 give 29.5, 25.5 and 25.0. A `delta` outside $(0, 1)$, a `clock` below 1 or a `max_window` below `4 * min_sub` raises a `ValueError`: `delta must be in (0, 1), got 2`.
 
@@ -176,8 +177,8 @@ for spike in (None, 20.0):
 ```
 
 ```
-None [325, 326, 327]
-20.0 [379, 392, 415]
+None [325]
+20.0 [379]
 ```
 
 A single value of 20, ten values before a step of 3 standard deviations, delays the step: the first flag is at 379 instead of 325. The reason is $R$: while the value of 20 is in the window, the range is about 20 and the second term of the bar is about six times higher than with the range of the noise alone, while the first term, which uses the variance, hardly moves. The same happens in the 20 streams: the step is found in all of them, after 78 values instead of 25.5. The threshold of the earlier version, which used only $R$, found it in none (see the comparison below).
@@ -211,14 +212,33 @@ print([i for i, v in enumerate(x) if det.update(v).drift_detected][:3])
 ```
 
 ```
-[430, 433, 437]
+[430]
 ```
 
 The first flag is at 430, 130 values into the ramp, when the mean has already risen by about 1.7 standard deviations. If all the values of the window are equal, $R$ is taken as 1: a stream of 200 values of 0 followed by values of 1 is flagged at 208.
 
 #### One flag or several
 
-The detector keeps cutting while some cut passes the test, and a change that has only just started leaves part of the old values in the window, so the test passes again a few values later. In the first example the flags are 319, 320, 321, 323, 325 and so on, 10 in all. With `clock` the test runs only every `clock` values:
+With `reset_on_drift=True` (the default) a flag empties the window and the detector starts again from the next value, so one change gives one flag; the values that were in the window are lost. With `reset_on_drift=False` the detector keeps cutting while some cut passes the test and keeps the recent part of the window, as in the paper; a change that has only just started leaves part of the old values in it, so the test passes again a few values later:
+
+```python
+import numpy as np
+from dense_armor.core.online.drift.adwin import ADWIN
+
+r = np.random.default_rng(0)
+x = np.concatenate([r.normal(0, 1, 300), r.normal(4, 1, 300)])
+for reset in (True, False):
+    det = ADWIN(reset_on_drift=reset)
+    f = [i for i, v in enumerate(x) if det.update(v).drift_detected]
+    print(reset, len(f), f[:5])
+```
+
+```
+True 1 [319]
+False 10 [319, 320, 321, 323, 325]
+```
+
+The first flag is the same in both cases. With `reset_on_drift=False`, `clock` spaces the flags out, because the test runs only every `clock` values:
 
 ```python
 import numpy as np
@@ -227,16 +247,17 @@ from dense_armor.core.online.drift.adwin import ADWIN
 r = np.random.default_rng(0)
 x = np.concatenate([r.normal(0, 1, 300), r.normal(4, 1, 300)])
 for clock in (1, 10):
-    det = ADWIN(clock=clock)
-    print(clock, [i for i, v in enumerate(x) if det.update(v).drift_detected][:5])
+    det = ADWIN(clock=clock, reset_on_drift=False)
+    f = [i for i, v in enumerate(x) if det.update(v).drift_detected]
+    print(clock, len(f), f[:5])
 ```
 
 ```
-1 [319, 320, 321, 323, 325]
-10 [319, 329, 349, 359, 399]
+1 10 [319, 320, 321, 323, 325]
+10 5 [319, 329, 349, 359, 399]
 ```
 
-With `clock` = 10 the first flag is the same and the next ones are at least 10 values apart. In general `clock` delays the flag by at most `clock - 1` values. Act on the first flag of a burst, or start a new detector after it, to get one event per change; `test/core/online/drift/test_adwin_alarms.py` checks that the burst after a step of 3 standard deviations ends within 200 values of its first flag.
+With `clock` = 10 the first flag is the same and the next ones are at least 10 values apart. In general `clock` delays the flag by at most `clock - 1` values. With `reset_on_drift=False`, act on the first flag of a burst, or start a new detector after it, to get one event per change; `test/core/online/drift/test_adwin_alarms.py` checks that the burst after a step of 3 standard deviations ends within 200 values of its first flag.
 
 ### Where it differs from the paper
 

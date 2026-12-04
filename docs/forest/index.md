@@ -38,7 +38,7 @@ print(h[500:750].mean().round(3), h[750:850].mean().round(3), h[1300:].mean().ro
 ```
 
 ```
-1.0 0.92 1.0
+1.0 0.91 1.0
 ```
 
 The three numbers are the accuracy before the change, over the 100 payments after it, and late in the stream. Every tree keeps an eye on its own mistakes; the trees that start to fail are replaced in the background while the others keep voting, which is what the page of the [adaptive random forest](adaptive_random_forest.md) describes.

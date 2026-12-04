@@ -27,9 +27,9 @@ def _flags(det, xs):
     return out
 
 
-def test_window_200_flags_where_it_did_with_the_variance_threshold():
-    assert _flags(ADWIN(max_window=200), _normal_steps()) == [432, 437, 439, 444, 477, 830, 833, 838, 843, 874, 895]
-    assert _flags(ADWIN(max_window=200), _bernoulli_step()) == [1022, 1023, 1029, 1040, 1066]
+def test_window_200_without_reset_flags_where_it_did_with_the_variance_threshold():
+    assert _flags(ADWIN(max_window=200, reset_on_drift=False), _normal_steps()) == [432, 437, 439, 444, 477, 830, 833, 838, 843, 874, 895]
+    assert _flags(ADWIN(max_window=200, reset_on_drift=False), _bernoulli_step()) == [1022, 1023, 1029, 1040, 1066]
 
 
 def test_clock_one_is_the_default():
