@@ -77,6 +77,7 @@ from dense_armor.core.online.tree.hoeffding import (
     _Node,
 )
 from dense_armor.roles import Classifier, DriftDetector
+from dense_armor.roles._util import not_usable
 
 
 class _SubspaceNode(_Node):
@@ -343,7 +344,7 @@ class AdaptiveRandomForestClassifier(Classifier):
         """
         self._time_step(t)
         d = _as_dict(x)
-        if not d or y is None or not _finite_values(d):
+        if not d or not_usable(y) or not _finite_values(d):
             self.n_missing_ += 1
             return self
         if not self.members_:

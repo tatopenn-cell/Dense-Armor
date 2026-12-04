@@ -186,12 +186,12 @@ class OnlineGaussianMixture(Transformer):
         try:
             if self.feature is not None:
                 v = float(x[self.feature])
-                return None if math.isnan(v) else [v]
+                return None if not math.isfinite(v) else [v]
             keys = sorted(x)
             vals = [float(x[k]) for k in keys]
         except (KeyError, TypeError, ValueError):
             return None
-        if any(math.isnan(v) for v in vals):
+        if not all(math.isfinite(v) for v in vals):
             return None
         return vals
 

@@ -40,6 +40,7 @@ import numpy as np
 from dense_armor._dtype import as_default_array
 from dense_armor.core.online.ensemble._common import as_dict, finite, new_member
 from dense_armor.roles import Regressor
+from dense_armor.roles._util import not_usable
 
 
 def _squared_error(y_true, y_pred) -> float:
@@ -120,7 +121,7 @@ class ExponentiallyWeightedAverageRegressor(Regressor):
         self, x: Any, y: Any, t: float | None = None
     ) -> "ExponentiallyWeightedAverageRegressor":
         d = as_dict(x)
-        if not d or y is None or not finite(d):
+        if not d or not_usable(y) or not finite(d):
             self.n_missing_ += 1
             return self
         if not self.members_:

@@ -4,6 +4,10 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+- A sample with `NaN` or infinity no longer poisons a model for good: `OnlineGaussianNB`, `OnlineSoftmaxRegression`, `RecursiveLeastSquares`, `DriftAdaptiveClassifier`, `OnlinePlattScaling` and `ExponentiallyWeightedAverageRegressor` skip it and count it in `n_missing`; the running statistics, the correlations, the shrinkage covariance, `StudentT`, `GARCH11`, `OnlineGaussianMixture` and the quantile sketches treat infinity as they treat `NaN`. `AdaptiveRandomForestClassifier` and `ComplementNB` skip a `NaN` label.
+- `check_estimator` has `check_non_finite_does_not_poison`, for the estimators outside `core.deep`.
+
 ### Changed
 - `skip_one(x, t=None)` on the Kalman filters, `OnlineAR` and `OnlineVAR` lets one step pass without a measurement, and `Protected` calls it on a flagged sample in place of skipping the model. The filters only predict, as they already did on a missing measurement. `OnlineAR` and `OnlineVAR` now move their lags also on a missing or non-finite value: until the gap has left the lags they do not update the coefficients and `predict_one` returns `None`. Before, their lags stayed where they were.
 - `LinearRegression` and `LogisticRegression` without `feature_keys` give a weight to every feature as it appears, starting at 0, with the state of the optimizer made longer. Before, the features were those of the first sample and any other key was ignored for ever. With `feature_keys` nothing changes.

@@ -16,6 +16,7 @@ import numpy as np
 
 from dense_armor._dtype import as_default_array, get_default_dtype
 from dense_armor.roles import Classifier
+from dense_armor.roles._util import not_usable
 
 
 def _two_sum(a, b):
@@ -98,6 +99,12 @@ class OnlineGaussianNB(Classifier):
         self._c1: dict = {}
         self._s2: dict = {}
         self._c2: dict = {}
+        self.n_missing_ = 0
+
+    @property
+    def n_missing(self) -> int:
+        """Samples skipped because a value was missing or not finite."""
+        return self.n_missing_
 
     @property
     def _multiclass(self):
@@ -113,6 +120,9 @@ class OnlineGaussianNB(Classifier):
         return as_default_array([float(x.get(k, 0.0)) for k in keys], copy=True)
 
     def learn_one(self, x, y):
+        if not_usable(x) or not_usable(y):
+            self.n_missing_ += 1
+            return self
         z = self._to_vec(x)
         if not self._f32:
             return self._learn_one_float64(z, y)
@@ -253,6 +263,12 @@ class OnlineSoftmaxRegression(Classifier):
         self._W: dict = {}
         self._G: dict = {}
         self._classes: list = []
+        self.n_missing_ = 0
+
+    @property
+    def n_missing(self) -> int:
+        """Samples skipped because a value was missing or not finite."""
+        return self.n_missing_
 
     @property
     def _multiclass(self):
@@ -274,6 +290,9 @@ class OnlineSoftmaxRegression(Classifier):
         return {c: p / s for c, p in ex.items()}
 
     def learn_one(self, x, y):
+        if not_usable(x) or not_usable(y):
+            self.n_missing_ += 1
+            return self
         z = self._to_vec(x)
         if y not in self._W:
             self._W[y] = np.zeros(z.size, dtype=get_default_dtype())
@@ -391,12 +410,21 @@ class DriftAdaptiveClassifier(Classifier):
         self._main_hits: deque[float] = deque(maxlen=window)
         self._bg_hits: deque[float] = deque(maxlen=window)
         self._err_buf: deque[float] = deque(maxlen=max(1, smooth_window))
+        self.n_missing_ = 0
+
+    @property
+    def n_missing(self) -> int:
+        """Samples skipped because a value was missing or not finite."""
+        return self.n_missing_
 
     @property
     def _multiclass(self):
         return self.classifier._multiclass
 
     def learn_one(self, x, y):
+        if not_usable(x) or not_usable(y):
+            self.n_missing_ += 1
+            return self
         proba = self._main.predict_proba_one(x)
         pred = max(proba, key=proba.get) if proba else None
         self._main_hits.append(1.0 if pred == y else 0.0)
