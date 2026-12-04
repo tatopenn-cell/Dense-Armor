@@ -31,6 +31,52 @@ def _split_input(seq: jax.Array) -> tuple[jax.Array, bool]:
     return seq, squeeze
 
 
+def _traced(*trees: Any) -> bool:
+    """True if any array of ``trees`` is being traced, as under ``jax.jit``."""
+    return any(isinstance(a, jax.core.Tracer) for a in jax.tree_util.tree_leaves(trees))
+
+
+def _at(xs: Any, t: int) -> Any:
+    """Step ``t`` of ``xs``: an array, time first, a list, or a tuple of them."""
+    if isinstance(xs, tuple):
+        return tuple(_at(a, t) for a in xs)
+    return xs[t]
+
+
+def _stacked(xs: Any) -> Any:
+    """The lists inside ``xs`` as arrays, time first."""
+    if isinstance(xs, tuple):
+        return tuple(_stacked(a) for a in xs)
+    if isinstance(xs, list):
+        return jax.tree_util.tree_map(lambda *a: jnp.stack(a), *xs)
+    return xs
+
+
+def _over_time(f: Any, carry: Any, xs: Any, params: list, reverse: bool = False) -> tuple:
+    """``carry, ys = f(carry, x_t)`` for every time step of ``xs``, time first.
+
+    ``f`` returns ``(carry, out)``, or ``(carry, (out, cache))`` going
+    forward. Under tracing this is ``jax.lax.scan``, so the compiled program
+    holds one step however long the sequence is, and the caches are arrays.
+    Outside it, a Python loop that keeps the caches in a list: a ``scan``
+    would trace and compile the step again at every call. Both call the same
+    ``f`` in the same order.
+    """
+    if _traced(xs, carry, [p.value for p in params]):
+        return jax.lax.scan(f, carry, _stacked(xs), reverse=reverse)
+    first = xs
+    while isinstance(first, tuple):
+        first = first[0]
+    steps = len(first)
+    order = range(steps - 1, -1, -1) if reverse else range(steps)
+    ys: list = [None] * steps
+    for t in order:
+        carry, ys[t] = f(carry, _at(xs, t))
+    if isinstance(ys[0], tuple):
+        return carry, (jnp.stack([y for y, _ in ys]), [cache for _, cache in ys])
+    return carry, jnp.stack(ys)
+
+
 def _sigmoid(x: jax.Array) -> jax.Array:
     return jax.nn.sigmoid(x)
 
@@ -73,7 +119,7 @@ class RNN:
         self.W = Param(xavier_normal(k1, (n_in, n_hidden)))
         self.U = Param(xavier_normal(k2, (n_hidden, n_hidden)))
         self.b = Param(zeros_bias(n_hidden))
-        self._cache: list[tuple[jax.Array, jax.Array, jax.Array]] = []
+        self._cache: Any = None
 
     def __repr__(self) -> str:
         return f"RNN({self.n_in}, {self.n_hidden}, activation={self.activation!r})"
@@ -102,35 +148,37 @@ class RNN:
         del training
         seq, squeeze = _split_input(x)
         B, T, _ = seq.shape
-        h = jnp.zeros((B, self.n_hidden), dtype=seq.dtype)
-        ys = []
-        self._cache = []
-        for t in range(T):
-            x_t = seq[:, t, :]
-            h_prev = h
+        h = jnp.zeros((B, self.n_hidden), dtype=jnp.result_type(seq.dtype, self.W.value.dtype))
+
+        def one(h_prev, x_t):
             h = self._act(x_t @ self.W.value + h_prev @ self.U.value + self.b.value)
-            ys.append(h)
-            self._cache.append((x_t, h_prev, h))
-        y = jnp.stack(ys, axis=1)
+            return h, (h, (x_t, h_prev, h))
+
+        _, (ys, self._cache) = _over_time(one, h, jnp.swapaxes(seq, 0, 1), self.params())
+        y = jnp.swapaxes(ys, 0, 1)
         return y[0] if squeeze else y
 
     def backward(self, g: jax.Array) -> jax.Array:
         """Backpropagation through time; returns ``dx`` and adds to grads."""
-        if not self._cache:
+        if self._cache is None:
             raise RuntimeError("call forward() before backward()")
         g = jnp.asarray(g)
         squeeze = g.ndim == 2
         if squeeze:
             g = g[None]
         B, T, _ = g.shape
-        dW = jnp.zeros_like(self.W.value)
-        dU = jnp.zeros_like(self.U.value)
-        db = jnp.zeros_like(self.b.value)
-        dh_next = jnp.zeros((B, self.n_hidden), dtype=g.dtype)
-        dxs = [None] * T
-        for t in range(T - 1, -1, -1):
-            x_t, h_prev, h_t = self._cache[t]
-            dh = g[:, t, :] + dh_next
+        dtype = jnp.result_type(g.dtype, self.W.value.dtype)
+        carry = (
+            jnp.zeros((B, self.n_hidden), dtype=dtype),
+            jnp.zeros(self.W.value.shape, dtype=dtype),
+            jnp.zeros(self.U.value.shape, dtype=dtype),
+            jnp.zeros(self.b.value.shape, dtype=dtype),
+        )
+
+        def one(carry, step):
+            dh_next, dW, dU, db = carry
+            g_t, (x_t, h_prev, h_t) = step
+            dh = g_t + dh_next
             if self.activation == "tanh":
                 da = dh * (1.0 - h_t**2)
             else:
@@ -138,12 +186,15 @@ class RNN:
             dW = dW + x_t.T @ da
             dU = dU + h_prev.T @ da
             db = db + da.sum(axis=0)
-            dh_next = da @ self.U.value.T
-            dxs[t] = da @ self.W.value.T
+            return (da @ self.U.value.T, dW, dU, db), da @ self.W.value.T
+
+        (_, dW, dU, db), dxs = _over_time(
+            one, carry, (jnp.swapaxes(g, 0, 1), self._cache), self.params(), reverse=True
+        )
         self.W.grad = self.W.grad + dW
         self.U.grad = self.U.grad + dU
         self.b.grad = self.b.grad + db
-        dx = jnp.stack(dxs, axis=1)
+        dx = jnp.swapaxes(dxs, 0, 1)
         return dx[0] if squeeze else dx
 
 
@@ -182,7 +233,7 @@ class GRU:
         self.b_r = Param(zeros_bias(n_hidden))
         self.b_z = Param(zeros_bias(n_hidden))
         self.b = Param(zeros_bias(n_hidden))
-        self._cache: list[dict[str, jax.Array]] = []
+        self._cache: Any = None
 
     def __repr__(self) -> str:
         return f"GRU({self.n_in}, {self.n_hidden})"
@@ -241,50 +292,42 @@ class GRU:
         del training
         seq, squeeze = _split_input(x)
         B, T, _ = seq.shape
-        h = jnp.zeros((B, self.n_hidden), dtype=seq.dtype)
-        ys = []
-        self._cache = []
-        for t in range(T):
-            h, cache = self._step(seq[:, t, :], h)
-            ys.append(h)
-            self._cache.append(cache)
-        y = jnp.stack(ys, axis=1)
+        h = jnp.zeros((B, self.n_hidden), dtype=jnp.result_type(seq.dtype, self.W.value.dtype))
+
+        def one(h_prev, x_t):
+            h, cache = self._step(x_t, h_prev)
+            return h, (h, cache)
+
+        _, (ys, self._cache) = _over_time(one, h, jnp.swapaxes(seq, 0, 1), self.params())
+        y = jnp.swapaxes(ys, 0, 1)
         return y[0] if squeeze else y
 
     def backward(self, g: jax.Array) -> jax.Array:
         """Backpropagation through time; returns ``dx`` and adds to grads."""
-        if not self._cache:
+        if self._cache is None:
             raise RuntimeError("call forward() before backward()")
         g = jnp.asarray(g)
         squeeze = g.ndim == 2
         if squeeze:
             g = g[None]
         B, T, _ = g.shape
-        grads = {
-            name: jnp.zeros_like(p.value)
-            for name, p in [
-                ("W_r", self.W_r),
-                ("W_z", self.W_z),
-                ("W", self.W),
-                ("U_r", self.U_r),
-                ("U_z", self.U_z),
-                ("U", self.U),
-                ("b_r", self.b_r),
-                ("b_z", self.b_z),
-                ("b", self.b),
-            ]
+        dtype = jnp.result_type(g.dtype, self.W.value.dtype)
+        zero = {
+            name: jnp.zeros(getattr(self, name).value.shape, dtype=dtype)
+            for name in ("W_r", "W_z", "W", "U_r", "U_z", "U", "b_r", "b_z", "b")
         }
-        dh_next = jnp.zeros((B, self.n_hidden), dtype=g.dtype)
-        dxs = [None] * T
-        for t in range(T - 1, -1, -1):
-            c = self._cache[t]
+
+        def one(carry, step):
+            dh_next, grads = carry
+            g_t, c = step
+            grads = dict(grads)
             h_prev = c["h_prev"]
             r = c["r"]
             z = c["z"]
             rh = c["rh"]
             h_tilde = c["h_tilde"]
             x_t = c["x_t"]
-            dh = g[:, t, :] + dh_next
+            dh = g_t + dh_next
             dz = dh * (h_prev - h_tilde)
             dh_tilde = dh * (1.0 - z)
             dh_prev_direct = dh * z
@@ -309,11 +352,20 @@ class GRU:
                 + dzt @ self.U_z.value.T
                 + drt @ self.U_r.value.T
             )
-            dxs[t] = (
+            dx_t = (
                 dht_pre @ self.W.value.T
                 + dzt @ self.W_z.value.T
                 + drt @ self.W_r.value.T
             )
+            return (dh_next, grads), dx_t
+
+        (_, grads), dxs = _over_time(
+            one,
+            (jnp.zeros((B, self.n_hidden), dtype=dtype), zero),
+            (jnp.swapaxes(g, 0, 1), self._cache),
+            self.params(),
+            reverse=True,
+        )
         self.W_r.grad = self.W_r.grad + grads["W_r"]
         self.W_z.grad = self.W_z.grad + grads["W_z"]
         self.W.grad = self.W.grad + grads["W"]
@@ -323,7 +375,7 @@ class GRU:
         self.b_r.grad = self.b_r.grad + grads["b_r"]
         self.b_z.grad = self.b_z.grad + grads["b_z"]
         self.b.grad = self.b.grad + grads["b"]
-        dx = jnp.stack(dxs, axis=1)
+        dx = jnp.swapaxes(dxs, 0, 1)
         return dx[0] if squeeze else dx
 
 
@@ -378,7 +430,7 @@ class LSTM:
             self.p_i = Param(zeros_bias(n_hidden))
             self.p_f = Param(zeros_bias(n_hidden))
             self.p_o = Param(zeros_bias(n_hidden))
-        self._cache: list[dict[str, jax.Array]] = []
+        self._cache: Any = None
 
     def __repr__(self) -> str:
         return f"LSTM({self.n_in}, {self.n_hidden}, peepholes={self.peepholes})"
@@ -462,20 +514,19 @@ class LSTM:
         del training
         seq, squeeze = _split_input(x)
         B, T, _ = seq.shape
-        y = jnp.zeros((B, self.n_hidden), dtype=seq.dtype)
-        c = jnp.zeros((B, self.n_hidden), dtype=seq.dtype)
-        ys = []
-        self._cache = []
-        for t in range(T):
-            y, (y, c), cache = self._step(seq[:, t, :], (y, c))
-            ys.append(y)
-            self._cache.append(cache)
-        out = jnp.stack(ys, axis=1)
+        zero = jnp.zeros((B, self.n_hidden), dtype=jnp.result_type(seq.dtype, self.W_z.value.dtype))
+
+        def one(state, x_t):
+            y, state, cache = self._step(x_t, state)
+            return state, (y, cache)
+
+        _, (ys, self._cache) = _over_time(one, (zero, zero), jnp.swapaxes(seq, 0, 1), self.params())
+        out = jnp.swapaxes(ys, 0, 1)
         return out[0] if squeeze else out
 
     def backward(self, g: jax.Array) -> jax.Array:
         """Backpropagation through time; returns ``dx`` and adds to grads."""
-        if not self._cache:
+        if self._cache is None:
             raise RuntimeError("call forward() before backward()")
         g = jnp.asarray(g)
         squeeze = g.ndim == 2
@@ -498,15 +549,17 @@ class LSTM:
         ]
         if self.peepholes:
             names += ["p_i", "p_f", "p_o"]
-        grads = {n: jnp.zeros_like(getattr(self, n).value) for n in names}
-        dy_next = jnp.zeros((B, self.n_hidden), dtype=g.dtype)
-        dc_next = jnp.zeros((B, self.n_hidden), dtype=g.dtype)
-        dxs = [None] * T
+        dtype = jnp.result_type(g.dtype, self.W_z.value.dtype)
+        zero = {n: jnp.zeros(getattr(self, n).value.shape, dtype=dtype) for n in names}
         pi = self.p_i.value if self.peepholes else 0.0
         pf = self.p_f.value if self.peepholes else 0.0
         po = self.p_o.value if self.peepholes else 0.0
-        for t in range(T - 1, -1, -1):
-            c = self._cache[t]
+        nothing = jnp.zeros((B, self.n_hidden), dtype=dtype)
+
+        def one(carry, step):
+            dy_next, dc_next, grads = carry
+            g_t, c = step
+            grads = dict(grads)
             z, i, f, o = c["z"], c["i"], c["f"], c["o"]
             y_prev, c_prev, cc, tc, x_t = (
                 c["y_prev"],
@@ -515,7 +568,7 @@ class LSTM:
                 c["tc"],
                 c["x_t"],
             )
-            dy = g[:, t, :] + dy_next
+            dy = g_t + dy_next
             do_pre = dy * tc * o * (1.0 - o)
             dc = dy * o * (1.0 - tc**2) + dc_next
             if self.peepholes:
@@ -546,14 +599,23 @@ class LSTM:
                 + do_pre @ self.R_o.value.T
             )
             dc_next = dc * f + pi * di_pre + pf * df_pre
-            dxs[t] = (
+            dx_t = (
                 dz_pre @ self.W_z.value.T
                 + di_pre @ self.W_i.value.T
                 + df_pre @ self.W_f.value.T
                 + do_pre @ self.W_o.value.T
             )
+            return (dy_next, dc_next, grads), dx_t
+
+        (_, _, grads), dxs = _over_time(
+            one,
+            (nothing, nothing, zero),
+            (jnp.swapaxes(g, 0, 1), self._cache),
+            self.params(),
+            reverse=True,
+        )
         for n in names:
             p = getattr(self, n)
             p.grad = p.grad + grads[n]
-        dx = jnp.stack(dxs, axis=1)
+        dx = jnp.swapaxes(dxs, 0, 1)
         return dx[0] if squeeze else dx
