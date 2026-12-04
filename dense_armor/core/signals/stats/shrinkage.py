@@ -29,6 +29,7 @@ import numpy as np
 from dense_armor._dtype import get_default_dtype
 from dense_armor.core.signals.stats.dependence import RunningCovariance
 from dense_armor.roles import Transformer
+from dense_armor.roles._util import count_numbers, require_some_key
 
 
 class OnlineShrinkageCovariance(Transformer):
@@ -38,11 +39,14 @@ class OnlineShrinkageCovariance(Transformer):
         n_features: number of variables ``p``.
         feature_prefix: prefix of the keys of the input dict. The entry
             ``i`` is read from the key ``f"{feature_prefix}{i}"``.
-            Default ``"v"``.
+            Default ``"v"``. An array or a list of ``n_features`` numbers is
+            read in the same order.
 
     Raises:
         ValueError: on a non-positive ``n_features``.
     """
+
+    _arrays_as_given = True
 
     budget_s = 1e-3
     memory_class = "O(p^2)"
@@ -64,11 +68,32 @@ class OnlineShrinkageCovariance(Transformer):
     def learn_one(
         self, x: dict, y=None, t: float | None = None
     ) -> OnlineShrinkageCovariance:
-        """Update the running moments with one sample."""
+        """Update the running moments with one sample.
+
+        Raises:
+            TypeError: on an array or a list that does not hold
+                ``n_features`` numbers.
+        """
+        x = self._named(x)
         for cov in self._pairs.values():
             cov.learn_one(x, t=t)
         self.n_seen_ += 1
         return self
+
+    def _named(self, x):
+        n = count_numbers(x)
+        if not n:
+            if not isinstance(x, dict) or not x:
+                return x
+            keys = [f"{self.feature_prefix}{i}" for i in range(self.n_features)]
+            require_some_key(type(self).__name__, x, keys)
+            return {**{k: float("nan") for k in keys}, **x}
+        if n != self.n_features:
+            raise TypeError(
+                f"OnlineShrinkageCovariance takes {self.n_features} numbers and got {n}"
+            )
+        values = np.asarray(x).ravel()
+        return {f"{self.feature_prefix}{i}": float(v) for i, v in enumerate(values)}
 
     def sample_covariance(self) -> np.ndarray:
         """The running sample covariance, ``p`` by ``p``."""

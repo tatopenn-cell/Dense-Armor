@@ -93,6 +93,8 @@ class CountMinSketch(Transformer):
         58-75.
     """
 
+    _one_number = True
+
     def __init__(
         self,
         epsilon: float = 0.01,
@@ -241,6 +243,8 @@ class HyperLogLog(Transformer):
         Flajolet, P., Fusy, E., Gandouet, O., Meunier, F. (2007). AofA.
     """
 
+    _one_number = True
+
     def __init__(
         self,
         precision: int = 14,
@@ -387,6 +391,8 @@ class BloomFilter(Transformer):
     References:
         Bloom, B. H. (1970). Communications of the ACM 13(7), 422-426.
     """
+
+    _one_number = True
 
     def __init__(
         self,
@@ -546,6 +552,8 @@ class SpaceSaving(Transformer):
     References:
         Metwally, A., Agrawal, D., El Abbadi, A. (2005). ICDE.
     """
+
+    _one_number = True
 
     def __init__(
         self,

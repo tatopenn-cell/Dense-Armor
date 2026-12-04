@@ -11,6 +11,7 @@ from typing import Any
 
 from dense_armor.roles._util import (
     as_dict,
+    count_numbers,
     call_learn_one,
     call_with_t,
     sum_budgets,
@@ -141,11 +142,20 @@ def _array_in(fn):
     """``fn(self, x, ...)`` with an array, list or tuple ``x`` turned into a dict.
 
     A class with ``_arrays_as_given = True`` reads arrays itself and gets ``x``
-    as it is.
+    as it is. A class with ``_one_number = True`` reads one feature: without
+    ``feature``, an array of several numbers is a ``TypeError``, so that no
+    value is chosen in silence.
     """
 
     @functools.wraps(fn)
     def wrapper(self, x=None, *args, **kwargs):
+        if self._one_number and getattr(self, "feature", None) is None:
+            n = count_numbers(x)
+            if n > 1:
+                raise TypeError(
+                    f"{type(self).__name__} takes one number and got {n}; "
+                    'set feature="f1" to choose one value of the array'
+                )
         if not self._arrays_as_given:
             x = as_dict(x)
         return fn(self, x, *args, **kwargs)
@@ -158,6 +168,7 @@ class Estimator(Root, metaclass=_PipelineAwareMeta):
     """Root class for every Dense-Armor estimator."""
 
     _arrays_as_given = False
+    _one_number = False
 
     _supervised: bool = True
 

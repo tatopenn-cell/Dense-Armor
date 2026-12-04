@@ -82,3 +82,24 @@ def as_dict(x):
         if x and all(isinstance(v, ok) and not isinstance(v, bool) for v in x):
             return {f"f{i}": float(v) for i, v in enumerate(x)}
     return x
+
+
+def count_numbers(x) -> int:
+    """How many numbers ``x`` holds if it is an array or a numeric list or tuple, else 0."""
+    if isinstance(x, np.ndarray):
+        return int(x.size) if x.dtype.kind in "iufb" else 0
+    if isinstance(x, (list, tuple)):
+        ok = (int, float, np.integer, np.floating)
+        if all(isinstance(v, ok) and not isinstance(v, bool) for v in x):
+            return len(x)
+    return 0
+
+
+def require_some_key(owner: str, x, keys) -> None:
+    """Raise if the dict ``x`` has entries and none of the keys that ``owner`` reads.
+
+    A dict that has some of the keys is a reading with values missing, which
+    the caller counts; a dict with none of them is wired to the wrong input.
+    """
+    if isinstance(x, dict) and x and keys and not any(k in x for k in keys):
+        raise ValueError(f"{owner} reads the keys {list(keys)} and got {list(x)[:5]}")

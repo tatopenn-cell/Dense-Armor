@@ -79,6 +79,8 @@ class OnlineAR(Transformer):
         True
     """
 
+    _one_number = True
+
     budget_s: float | None = 1e-3
     memory_class: str = "O(order^2)"
 

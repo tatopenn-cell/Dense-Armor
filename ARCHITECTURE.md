@@ -147,7 +147,7 @@ Every estimator is a `Root` (`get_params`, `set_params`, `clone`, `mutate`, `sta
 
 `t` is the timestamp of the sample. A caller never passes it to a method that does not declare it: `call_with_t` (in `_util.py`) adds `t` only when the callable accepts it. The pipeline built with `|` (`_Pipeline` in `estimator.py`) forwards `t` to every `transform_one` and `learn_one` of its steps, and to the `predict_one` / `predict_proba_one` of the last one.
 
-Arrays. In `learn_one`, `predict_one`, `predict_proba_one`, `score_one` and `transform_one` of a subclass of `Estimator`, a numeric one-dimensional array, list or tuple arrives as the dict `{"f0": v0, "f1": v1, ...}`; any other value arrives as it is. A class that reads arrays itself sets `_arrays_as_given = True` (`OnlineNetVector` and the video classes `Kinematics`, `MovingObjectTracker`, `DifferenceImage`, `FrameNormalizer`, `FalseColor`, `Overlay`, `FrameWindow`).
+Arrays. In `learn_one`, `predict_one`, `predict_proba_one`, `score_one` and `transform_one` of a subclass of `Estimator`, a numeric one-dimensional array, list or tuple arrives as the dict `{"f0": v0, "f1": v1, ...}`; any other value arrives as it is. A class that reads arrays itself sets `_arrays_as_given = True` (`OnlineNetVector` and the video classes `Kinematics`, `MovingObjectTracker`, `DifferenceImage`, `FrameNormalizer`, `FalseColor`, `Overlay`, `FrameWindow`). A class that reads one feature sets `_one_number = True`: without `feature`, an array of several numbers is a `TypeError`.
 
 ### 1.2 Budget and memory
 

@@ -27,6 +27,7 @@ from dense_armor.core.deep.neural.losses import MSE
 from dense_armor.core.deep.neural.online.online import _EqWrap, _unwrap
 from dense_armor.core.deep.neural.training.schedules import ConstantLR
 from dense_armor.roles import AnomalyDetector
+from dense_armor.roles._util import require_some_key
 
 
 def _read(
@@ -37,6 +38,7 @@ def _read(
     if not isinstance(x, dict):
         return None, keys
     use = keys if keys is not None else sorted(x.keys())
+    require_some_key("OnlineAutoencoder", x, use)
     vals: list[float] = []
     for k in use:
         if k not in x:

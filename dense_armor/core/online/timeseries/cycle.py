@@ -67,6 +67,8 @@ class CycleResidual(Transformer):
         True
     """
 
+    _one_number = True
+
     budget_s: float | None = 1e-3
     memory_class: str = "O(n_cycles * period)"
 

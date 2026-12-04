@@ -125,6 +125,8 @@ class StudentT(Transformer):
 
     """
 
+    _one_number = True
+
     def __init__(
         self,
         nu: float = 5.0,

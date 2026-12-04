@@ -112,6 +112,8 @@ class GARCH11(Transformer):
 
     """
 
+    _one_number = True
+
     def __init__(
         self,
         omega: float = 1e-6,

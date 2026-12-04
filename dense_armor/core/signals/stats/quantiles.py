@@ -70,6 +70,8 @@ class DDSketch(Transformer):
         2195-2205.
     """
 
+    _one_number = True
+
     def __init__(
         self,
         alpha: float = 0.01,
@@ -295,6 +297,8 @@ class TDigest(Transformer):
     References:
         Dunning, T., Ertl, O. (2019). arXiv:1902.04023.
     """
+
+    _one_number = True
 
     def __init__(
         self,
