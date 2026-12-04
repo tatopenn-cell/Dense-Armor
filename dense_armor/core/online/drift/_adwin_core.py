@@ -95,9 +95,13 @@ class FlatADWIN:
             self.clock,
             bool(self.reset_on_drift),
         )
-        arrays = tuple(
-            np.array(a)
-            for a in (self._tot, self._m2, self._lo, self._hi, self._cnt_n, self._cnt)
+        arrays = (
+            np.array(self._tot),
+            np.array(self._m2),
+            np.array(self._lo),
+            np.array(self._hi),
+            np.array(self._cnt_n),
+            np.array(self._cnt),
         )
         scalars = (
             self._nlev,
