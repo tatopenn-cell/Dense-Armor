@@ -46,7 +46,7 @@ print(flags[:3])
 ```
 
 ```
-[218, 249, 291]
+[218]
 ```
 
 The mean of the stream moves at step 200 and the detector flags it a few steps later. `update_many` feeds a list of numbers.

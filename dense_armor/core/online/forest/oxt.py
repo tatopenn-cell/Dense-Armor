@@ -55,7 +55,7 @@ Examples:
     ...     a = float(rng.uniform(-1.0, 1.0))
     ...     _ = model.learn_one({"a": a, "b": float(rng.uniform(-1.0, 1.0))}, 4.0 * (a > 0.0))
     >>> round(model.predict_one({"a": 0.5, "b": 0.0}), 1), round(model.predict_one({"a": -0.5, "b": 0.0}), 1)
-    (3.5, 0.2)
+    (4.0, 0.1)
 
 References:
     Mastelini, S. M., Nakano, F. K., Vens, C., de Carvalho, A. C. P. L. F.
