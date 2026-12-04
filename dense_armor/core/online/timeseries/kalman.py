@@ -140,6 +140,14 @@ class KalmanFilter(Transformer):
         self._S = S
         return self
 
+    def skip_one(self, x: dict | None = None, t: float | None = None) -> "KalmanFilter":
+        """Let one step pass without a measurement: only the prediction.
+
+        The state follows ``F`` and its covariance grows by ``Q``; ``x`` is
+        not used.
+        """
+        return self.learn_one(None, t=t)
+
     def predict_one(self, x: dict | None = None, t: float | None = None) -> np.ndarray:
         """Return the current state estimate."""
         self._ensure_state()

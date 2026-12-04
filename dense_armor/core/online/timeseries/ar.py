@@ -150,30 +150,55 @@ class OnlineAR(Transformer):
         v = self._read(x)
         if v is None:
             self.n_missing_ += 1
+            if x is None or isinstance(x, dict):
+                self._push(np.nan)
             return self
         if self._rls is None:
             self._init()
         assert self._hist is not None
         assert self._rls is not None
-        if self._n >= self.order:
+        if self._n >= self.order and np.isfinite(self._hist).all():
             self._rls.learn_one(self._hist_dict(), v)
-        self._hist = np.concatenate([self._hist[1:], [v]])
-        self._n += 1
+        self._push(v)
         return self
 
-    def predict_one(self, x: dict, t: float | None = None) -> float:
-        """Forecast the next sample from the current history."""
+    def _push(self, v: float) -> None:
+        """Move the lags by one step; ``nan`` marks a step without a value."""
+        if self._hist is None:
+            return
+        self._hist = np.concatenate([self._hist[1:], [v]]).astype(self._hist.dtype)
+        self._n += 1
+
+    def skip_one(self, x: Any = None, t: float | None = None) -> "OnlineAR":
+        """Let one step pass without using ``x``.
+
+        The lags move and the missing step is marked: until it has left
+        them the coefficients are not updated and there is no forecast.
+        """
+        self._time_step(t)
+        self._push(np.nan)
+        return self
+
+    def predict_one(self, x: dict, t: float | None = None) -> float | None:
+        """Forecast the next sample from the current history.
+
+        0.0 before ``order`` samples; ``None`` while one of the lags is a
+        missing step.
+        """
         if self._rls is None or self._n < self.order:
             return 0.0
         assert self._hist is not None
+        if not np.isfinite(self._hist).all():
+            return None
         return float(self.coef_ @ self._hist)
 
     def transform_one(self, x: dict, t: float | None = None) -> dict:
         """Residual of ``x`` against the forecast; call it before ``learn_one``."""
         v = self._read(x)
-        if v is None:
+        forecast = None if v is None else self.predict_one(x)
+        if forecast is None:
             return {"residual": float("nan")}
-        return {"residual": v - self.predict_one(x)}
+        return {"residual": v - forecast}
 
     def init_state(self, dim: int = 1) -> tuple:
         """Return the initial ``(hist, w, P, n)`` state."""
@@ -322,6 +347,8 @@ class OnlineVAR(Transformer):
         v = self._vec(x)
         if v is None:
             self.n_missing_ += 1
+            if x is None or isinstance(x, dict):
+                self._push_missing()
             return self
         if self._phi is None:
             self._init(v.size)
@@ -330,6 +357,9 @@ class OnlineVAR(Transformer):
         assert self._r is not None
         assert self._a is not None
         g = self._hist.flatten()
+        if not np.isfinite(g).all():
+            self._hist = np.concatenate([self._hist[1:], v[None, :]])
+            return self
         self._phi = self.lam * self._phi + np.outer(g, g)
         self._r = self.lam * self._r + np.outer(v, g)
         grad = self._a @ self._phi.T - self._r
@@ -359,8 +389,21 @@ class OnlineVAR(Transformer):
         self._t += 1
         return self
 
-    def predict_one(self, x: dict, t: float | None = None) -> dict:
-        """Forecast the whole vector one step ahead."""
+    def _push_missing(self) -> None:
+        """Move the lags by one step, marking it as missing."""
+        if self._hist is None:
+            return
+        gap = np.full((1, self._hist.shape[1]), np.nan, dtype=self._hist.dtype)
+        self._hist = np.concatenate([self._hist[1:], gap])
+
+    def skip_one(self, x: Any = None, t: float | None = None) -> "OnlineVAR":
+        """Let one step pass without using ``x``, as :meth:`OnlineAR.skip_one`."""
+        self._time_step(t)
+        self._push_missing()
+        return self
+
+    def predict_one(self, x: dict, t: float | None = None) -> dict | None:
+        """Forecast the whole vector one step ahead, ``None`` while a lag is missing."""
         keys = (
             self._keys
             if self._keys is not None
@@ -373,6 +416,8 @@ class OnlineVAR(Transformer):
         if self._a is None or self._hist is None:
             return {k: 0.0 for k in keys}
         g = self._hist.flatten()
+        if not np.isfinite(g).all():
+            return None
         y_hat = self._a @ g
         return {k: float(y_hat[i]) for i, k in enumerate(keys)}
 
@@ -383,4 +428,6 @@ class OnlineVAR(Transformer):
             return {}
         keys = self._resolve_keys(x)
         pred = self.predict_one(x, t)
+        if pred is None:
+            return {k: float("nan") for k in keys}
         return {k: float(v[i]) - pred[k] for i, k in enumerate(keys)}

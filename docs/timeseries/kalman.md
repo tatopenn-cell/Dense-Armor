@@ -60,6 +60,10 @@ are `10.80` and `0.078`. Both are inside the noise band. The output of
 `predict_one` is the full state vector, not a scalar: the caller can read
 whichever component they need.
 
+### A step without a measurement
+
+On a missing measurement, and with `skip_one`, the filters do only the prediction: the state follows `F` and its covariance grows by `Q`.
+
 ## 3. Adaptive noise: two variants
 
 The fixed `KalmanFilter` assumes `Q` and `R` are known and constant. In

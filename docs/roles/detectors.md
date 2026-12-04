@@ -73,7 +73,7 @@ A detector that has no `threshold` and no argument is refused with `ValueError`:
 
 ## 4. Protect a model from the bad samples
 
-`Protected(model, detector, fallback)` asks the detector about each sample first. A flagged sample is not learned, and the answer is the fallback, or the last answer made on a sample that was not flagged.
+`Protected(model, detector, fallback)` asks the detector about each sample first. A flagged sample is not learned, and the answer is the fallback, or the last answer made on a sample that was not flagged. A model with `skip_one` gets that call instead, so that its time moves without the sample: the Kalman filters only predict, `OnlineAR` and `OnlineVAR` move their lags.
 
 The detector decides in this order: an `AnomalyGate` flags when its `classify` is true; a drift detector flags when it reports a drift after it has seen the value of `feature`; a detector with `score_one` and a `threshold` attribute flags when the score is above the threshold; a detector with only `score_one` never flags. By default `Protected` only reads the detector, so whoever builds it trains it; if nobody does, the second `learn_one` raises a `RuntimeError`. With `train_detector=True`, `learn_one` also trains the detector on the samples that are not flagged.
 
