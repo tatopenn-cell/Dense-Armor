@@ -9,6 +9,7 @@ import numpy as np
 
 from dense_armor._dtype import get_default_dtype
 from dense_armor.roles import Classifier, ModelWrapper
+from dense_armor.roles._util import not_usable
 
 
 class OnlinePlattScaling(ModelWrapper, Classifier):
@@ -100,6 +101,12 @@ class OnlinePlattScaling(ModelWrapper, Classifier):
         self.clip = clip
         self._theta = np.array([1.0, 0.0])
         self._A = rho * np.eye(2, dtype=get_default_dtype())
+        self.n_missing_ = 0
+
+    @property
+    def n_missing(self) -> int:
+        """Samples skipped because a value was missing or not finite."""
+        return self.n_missing_
 
     @property
     def _wrapped_model(self):
@@ -142,6 +149,9 @@ class OnlinePlattScaling(ModelWrapper, Classifier):
         return {False: 1.0 - p, True: p}
 
     def learn_one(self, x, y, **kwargs):
+        if not_usable(y):
+            self.n_missing_ += 1
+            return self
         inner = self.classifier.predict_proba_one(x, **kwargs)
         if not inner:
             self.classifier.learn_one(x, y, **kwargs)

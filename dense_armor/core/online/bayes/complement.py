@@ -28,6 +28,7 @@ import numpy as np
 
 from dense_armor._dtype import get_default_dtype
 from dense_armor.roles import Classifier
+from dense_armor.roles._util import not_usable
 
 
 class ComplementNB(Classifier):
@@ -103,6 +104,9 @@ class ComplementNB(Classifier):
     def learn_one(self, x: dict, y: Any, t: float | None = None) -> "ComplementNB":
         """Add one sample with label ``y``."""
         self._time_step(t)
+        if not_usable(y):
+            self.n_missing_ += 1
+            return self
         if not isinstance(x, dict) or not x:
             self.n_missing_ += 1
             return self

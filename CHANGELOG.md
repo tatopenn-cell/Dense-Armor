@@ -6,6 +6,8 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/).
 
 ### Fixed
 - `OnlineVAR` no longer diverges to `nan` on data of large scale: the step `alpha / (1 + t)` is lowered to `1 / ||Phi||` when it would be above it. Where it was already below, the results are the same.
+- A sample with `NaN` or infinity no longer poisons a model for good: `OnlineGaussianNB`, `OnlineSoftmaxRegression`, `RecursiveLeastSquares`, `DriftAdaptiveClassifier`, `OnlinePlattScaling` and `ExponentiallyWeightedAverageRegressor` skip it and count it in `n_missing`; the running statistics, the correlations, the shrinkage covariance, `StudentT`, `GARCH11`, `OnlineGaussianMixture` and the quantile sketches treat infinity as they treat `NaN`. `AdaptiveRandomForestClassifier` and `ComplementNB` skip a `NaN` label.
+- `check_estimator` has `check_non_finite_does_not_poison`, for the estimators outside `core.deep`.
 
 ### Changed
 - `skip_one(x, t=None)` on the Kalman filters, `OnlineAR` and `OnlineVAR` lets one step pass without a measurement, and `Protected` calls it on a flagged sample in place of skipping the model. The filters only predict, as they already did on a missing measurement. `OnlineAR` and `OnlineVAR` now move their lags also on a missing or non-finite value: until the gap has left the lags they do not update the coefficients and `predict_one` returns `None`. Before, their lags stayed where they were.

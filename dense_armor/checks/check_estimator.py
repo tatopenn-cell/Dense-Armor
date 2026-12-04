@@ -295,6 +295,76 @@ def _feed(est: Root, n: int = 20) -> bool:
     return True
 
 
+def _finite(v) -> bool:
+    """True if nothing numeric in ``v`` is NaN or infinite."""
+    if v is None or isinstance(v, (str, bool)):
+        return True
+    if isinstance(v, dict):
+        return all(_finite(u) for u in v.values())
+    if isinstance(v, (list, tuple)):
+        return all(_finite(u) for u in v)
+    try:
+        return bool(np.isfinite(np.asarray(v, dtype=float)).all())
+    except (TypeError, ValueError):
+        return True
+
+
+def check_non_finite_does_not_poison(est: Root) -> None:
+    """A sample with NaN or infinity must not leave the model answering NaN or infinity.
+
+    For the online estimators and the statistics; the networks of
+    ``core.deep`` are not checked here, a NaN in the weights of a network
+    needs tests of its own.
+
+    The model learns clean samples, then one with a NaN feature, one with an
+    infinite feature and, if it is supervised, one with a NaN target, then clean
+    samples again. Raising on the bad sample is accepted. A model that does
+    not stay finite on the clean samples alone is reported as not checked.
+    """
+    if type(est).__module__.startswith("dense_armor.core.deep."):
+        not_checked("the networks of core.deep are not checked by this test")
+        return
+    learned = est.clone()
+    if not _feed(learned, 40):
+        not_checked("learn_one could not be fed generic samples")
+        return
+    probe = {k: 1.0 + 0.1 * j for j, k in enumerate(_keys(est))}
+    outputs = [m for m in ("predict_one", "predict_proba_one", "score_one", "transform_one") if callable(getattr(learned, m, None))]
+
+    def answers(model) -> dict:
+        found = {}
+        for name in outputs:
+            try:
+                found[name] = getattr(model, name)(dict(probe))
+            except (NotImplementedError, TypeError, AttributeError, ValueError, KeyError, IndexError):
+                continue
+        return found
+
+    clean = answers(learned)
+    if not clean or not all(_finite(v) for v in clean.values()):
+        not_checked("no finite answer on clean samples")
+        return
+    supervised = isinstance(est, (Classifier, Regressor))
+    first = next(iter(probe))
+    bad = [({**probe, first: float("nan")}, 1), ({**probe, first: float("inf")}, 1)]
+    if supervised:
+        bad.append((dict(probe), float("nan")))
+    for x, y in bad:
+        try:
+            learned.learn_one(x, y) if supervised else learned.learn_one(x)
+        except (TypeError, ValueError, ArithmeticError):
+            continue
+    _feed(learned, 20)
+    control = est.clone()
+    _feed(control, 40)
+    _feed(control, 20)
+    if not all(_finite(v) for v in answers(control).values()):
+        not_checked("the model does not stay finite on these clean samples alone")
+        return
+    poisoned = [name for name, v in answers(learned).items() if not _finite(v)]
+    assert not poisoned, f"a non-finite sample leaves {poisoned} non-finite after clean samples"
+
+
 def _same_state(a, b, depth: int = 0, seen: set | None = None) -> bool:
     """True if two learned values are the same: arrays and containers item by item, other objects by their attributes.
 
@@ -552,6 +622,7 @@ def check_estimator(
         check_docstring,
         check_describe_serializable,
         check_state_dict_roundtrip,
+        check_non_finite_does_not_poison,
         check_learn_one_does_not_modify_x,
         check_clone_drops_learned_state,
         check_predict_before_learning,

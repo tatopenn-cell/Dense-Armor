@@ -99,7 +99,7 @@ class RunningCovariance(Transformer):
             b = float(x[self.y_feature])
         except (KeyError, TypeError, ValueError):
             return None
-        if math.isnan(a) or math.isnan(b):
+        if not (math.isfinite(a) and math.isfinite(b)):
             return None
         return a, b
 
@@ -348,7 +348,7 @@ class RollingCovariance(Transformer):
             b = float(x[self.y_feature])
         except (KeyError, TypeError, ValueError):
             return None
-        if math.isnan(a) or math.isnan(b):
+        if not (math.isfinite(a) and math.isfinite(b)):
             return None
         return a, b
 
@@ -560,7 +560,7 @@ class Autocorrelation(Transformer):
             v = float(x[self.feature])
         except (KeyError, TypeError, ValueError):
             v = math.nan
-        if math.isnan(v):
+        if not math.isfinite(v):
             self.n_missing_ += 1
             return self
         n = self.n_ + 1

@@ -167,7 +167,7 @@ class StudentT(Transformer):
             v = float(x[self._key(x)])
         except (KeyError, TypeError, ValueError):
             return None
-        return None if math.isnan(v) else v
+        return None if not math.isfinite(v) else v
 
     @property
     def sigma_(self) -> float:
