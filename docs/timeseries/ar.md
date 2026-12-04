@@ -102,6 +102,29 @@ print(round(out["residual"], 4))
 -0.0212
 ```
 
+### A step without a value
+
+A sensor can miss a reading. Time still passes, so the lags move and the missing step is marked: until it has left the lags, the coefficients are not updated and `predict_one` returns `None`. A missing or non-finite value does this, and so does `skip_one`, which lets a step pass without using a value. The code that reads the forecast has to handle `None`.
+
+```python
+import numpy as np
+from dense_armor.core.online.timeseries import OnlineAR
+
+ar = OnlineAR(order=2, feature="v")
+for t in range(100):
+    ar.learn_one({"v": float(np.sin(t / 3))})
+ar.skip_one()
+out = []
+for v in (0.1, 0.2, 0.3):
+    out.append(ar.predict_one({}) is None)
+    ar.learn_one({"v": v})
+print(out)
+```
+
+```
+[True, True, False]
+```
+
 ## 4. Several channels at once: OnlineVAR
 
 When several signals move together, a **vector autoregression** predicts

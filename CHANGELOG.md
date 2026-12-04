@@ -4,6 +4,9 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/).
 
 ## [Unreleased]
 
+### Changed
+- `skip_one(x, t=None)` on the Kalman filters, `OnlineAR` and `OnlineVAR` lets one step pass without a measurement, and `Protected` calls it on a flagged sample in place of skipping the model. The filters only predict, as they already did on a missing measurement. `OnlineAR` and `OnlineVAR` now move their lags also on a missing or non-finite value: until the gap has left the lags they do not update the coefficients and `predict_one` returns `None`. Before, their lags stayed where they were.
+
 ### Fixed
 - The classes that read one feature (the running and rolling statistics, the quantiles, the sketches, `StudentT`, `GARCH11`, `OnlineAR`, `CycleResidual`, the scalar anomaly scorers, `HampelFilter` and `streamDS`) raise a `TypeError` on an array or a list of several numbers when `feature` is not set. Since 1.8.0 they used its first value without saying it. An array of one number, `feature="f1"` and dicts work as before.
 - An input of the wrong shape or keys is now an error instead of an empty answer or a silent count: the five correlation classes and `OnlineShrinkageCovariance` on a dict with none of their keys, and the online networks on a dict or an array with none of their `feature_keys`. A reading with a value missing, `None` or not finite is skipped and counted in `n_missing`, as before.

@@ -9,6 +9,11 @@ from dense_armor.roles.estimator import Estimator
 class Protected(Estimator):
     """Score first; on flag, skip learning and return the fallback.
 
+    A model with ``skip_one(x, t=None)`` gets that call on a flagged sample
+    in place of ``learn_one``: time passes and the sample is not used (the
+    Kalman filters only predict, ``OnlineAR`` and ``OnlineVAR`` move their
+    lags). A model without it is skipped.
+
     Args:
         model: the wrapped estimator.
         detector: what decides that a sample is flagged, tried in this
@@ -160,9 +165,12 @@ class Protected(Estimator):
 
     def learn_one(self, x: dict, y: Any = None, t: float | None = None):
         self._require_a_taught_detector(x)
-        if self._flagged(x, update=True):
-            return self
         m: Any = self.model
+        if self._flagged(x, update=True):
+            skip = getattr(m, "skip_one", None)
+            if skip is not None:
+                call_with_t(skip, x, t=t)
+            return self
         if y is None:
             call_with_t(m.learn_one, x, t=t)
         else:
@@ -176,7 +184,8 @@ class Protected(Estimator):
             return self._last_good
         m: Any = self.model
         out = call_with_t(m.predict_one, x, t=t)
-        self._last_good = out
+        if out is not None:
+            self._last_good = out
         return out
 
     def score_one(self, x: dict, t: float | None = None) -> float:
