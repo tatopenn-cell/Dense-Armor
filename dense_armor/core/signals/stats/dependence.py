@@ -35,6 +35,7 @@ from typing import Any
 import numpy as np
 
 from dense_armor.roles import Transformer
+from dense_armor.roles._util import require_some_key
 
 
 def _num_dtype(dtype, value):
@@ -92,6 +93,7 @@ class RunningCovariance(Transformer):
         self.c_ = 0.0
 
     def _values(self, x: dict) -> tuple[float, float] | None:
+        require_some_key(type(self).__name__, x, (self.x_feature, self.y_feature))
         try:
             a = float(x[self.x_feature])
             b = float(x[self.y_feature])
@@ -340,6 +342,7 @@ class RollingCovariance(Transformer):
         self._resolved_window: int | None = None
 
     def _values(self, x: dict) -> tuple[float, float] | None:
+        require_some_key(type(self).__name__, x, (self.x_feature, self.y_feature))
         try:
             a = float(x[self.x_feature])
             b = float(x[self.y_feature])
@@ -552,6 +555,7 @@ class Autocorrelation(Transformer):
     ) -> "Autocorrelation":
         """Update the running mean, variance and lagged co-moment."""
         self._time_step(t)
+        require_some_key(type(self).__name__, x, (self.feature,))
         try:
             v = float(x[self.feature])
         except (KeyError, TypeError, ValueError):

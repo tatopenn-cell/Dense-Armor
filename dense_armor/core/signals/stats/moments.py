@@ -72,6 +72,8 @@ class RunningMoments(Transformer):
         Pébay, P. (2008). Sandia Report SAND2008-6212.
     """
 
+    _one_number = True
+
     def __init__(self, feature: str | None = None, dtype=None) -> None:
         self.feature = feature
         self.dtype = dtype
@@ -539,6 +541,8 @@ class EWStats(Transformer):
     References:
         West, D. H. D. (1979). Communications of the ACM 22(9), 532-535.
     """
+
+    _one_number = True
 
     def __init__(
         self, alpha: float = 0.1, feature: str | None = None, dtype=None

@@ -181,6 +181,8 @@ class RollingMedian(_RollingWindow):
         Tukey, J. W. (1977). Exploratory Data Analysis. Addison-Wesley.
     """
 
+    _one_number = True
+
     @property
     def value(self) -> float:
         return self._quantile(0.5)
@@ -211,6 +213,8 @@ class RollingMAD(_RollingWindow):
     References:
         Hampel, F. R. (1974). JASA 69(346), 383-393.
     """
+
+    _one_number = True
 
     def __init__(
         self,
@@ -267,6 +271,8 @@ class RollingIQR(_RollingWindow):
         Tukey, J. W. (1977). Exploratory Data Analysis. Addison-Wesley.
     """
 
+    _one_number = True
+
     def __init__(
         self,
         window: int = 20,
@@ -307,6 +313,8 @@ class RollingQuantile(_RollingWindow):
         Hyndman, R. J., Fan, Y. (1996). The American Statistician 50(4),
         361-365.
     """
+
+    _one_number = True
 
     def __init__(
         self,

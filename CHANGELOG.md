@@ -4,6 +4,11 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+- The classes that read one feature (the running and rolling statistics, the quantiles, the sketches, `StudentT`, `GARCH11`, `OnlineAR`, `CycleResidual`, the scalar anomaly scorers, `HampelFilter` and `streamDS`) raise a `TypeError` on an array or a list of several numbers when `feature` is not set. Since 1.8.0 they used its first value without saying it. An array of one number, `feature="f1"` and dicts work as before.
+- An input of the wrong shape or keys is now an error instead of an empty answer or a silent count: the five correlation classes and `OnlineShrinkageCovariance` on a dict with none of their keys, and the online networks on a dict or an array with none of their `feature_keys`. A reading with a value missing, `None` or not finite is skipped and counted in `n_missing`, as before.
+- `OnlineShrinkageCovariance` reads an array or a list of `n_features` numbers; before, it answered a matrix of zeros. Another length is a `TypeError`.
+
 ## [1.9.0] - 2026-12-04
 
 This release changes the default partition of the aggregated Mondrian forests, and publishes compiled wheels, so that `pip install dense-armor` gives the compiled core of `ADWIN` and `HalfSpaceTrees` without a compiler.

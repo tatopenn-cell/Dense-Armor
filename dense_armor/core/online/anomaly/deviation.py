@@ -45,6 +45,8 @@ class streamDS(AnomalyDetector):
         True
     """
 
+    _one_number = True
+
     def __init__(self, radius: int = 10, ref_mult: int = 3, feature: str | None = None,
                  eps: float = 1e-9):
         self.radius = radius

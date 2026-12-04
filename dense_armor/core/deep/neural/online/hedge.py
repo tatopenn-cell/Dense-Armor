@@ -28,6 +28,7 @@ import numpy as np
 from dense_armor.core.deep.neural.online.online import _EqWrap, _unwrap
 from dense_armor.core.deep.neural.layers.params import Param
 from dense_armor.roles import Classifier
+from dense_armor.roles._util import require_some_key
 
 
 def _relu(x: jax.Array) -> jax.Array:
@@ -143,6 +144,7 @@ class HedgeNetClassifier(Classifier):
         )
         if keys is None:
             return None
+        require_some_key(type(self).__name__, x, keys)
         vals: list[float] = []
         for k in keys:
             if k not in x:

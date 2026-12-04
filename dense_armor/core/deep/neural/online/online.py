@@ -25,6 +25,7 @@ from dense_armor.core.deep.neural.training.clip import clip_grad_norm
 from dense_armor.core.deep.neural.layers.params import Param
 from dense_armor.core.deep.neural.training.schedules import ConstantLR
 from dense_armor.roles import Classifier, Regressor
+from dense_armor.roles._util import require_some_key
 
 
 def _read_features(
@@ -40,6 +41,7 @@ def _read_features(
     if not isinstance(x, dict):
         return None, feature_keys
     keys = feature_keys if feature_keys is not None else sorted(x.keys())
+    require_some_key("the online network", x, keys)
     vals: list[float] = []
     for k in keys:
         if k not in x:

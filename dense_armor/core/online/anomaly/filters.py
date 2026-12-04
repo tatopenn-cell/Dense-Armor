@@ -107,6 +107,8 @@ class HampelScorer(AnomalyDetector):
     JASA 88(423), 782-792.
     """
 
+    _one_number = True
+
     def __init__(
         self,
         radius: int = 10,
@@ -194,6 +196,8 @@ class TukeyScorer(AnomalyDetector):
     References:
     Tukey, J. W. (1977). Exploratory Data Analysis. Addison-Wesley.
     """
+
+    _one_number = True
 
     def __init__(
         self,
@@ -304,6 +308,8 @@ class ChauvenetScorer(AnomalyDetector):
     Vol. II, Appendix on the Method of Least Squares.
     """
 
+    _one_number = True
+
     score_is_inverted = True
 
     def __init__(
@@ -398,6 +404,8 @@ class SigmaClipScorer(AnomalyDetector):
     intrinsic scatter. ApJ 470, 706.
     """
 
+    _one_number = True
+
     def __init__(
         self,
         radius: int = 10,
@@ -474,6 +482,8 @@ class HampelFilter(Transformer):
         >>> abs(out["v"]) < 5.0
         True
     """
+
+    _one_number = True
 
     def __init__(
         self,
