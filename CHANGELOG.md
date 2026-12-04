@@ -6,6 +6,7 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/).
 
 ### Changed
 - `skip_one(x, t=None)` on the Kalman filters, `OnlineAR` and `OnlineVAR` lets one step pass without a measurement, and `Protected` calls it on a flagged sample in place of skipping the model. The filters only predict, as they already did on a missing measurement. `OnlineAR` and `OnlineVAR` now move their lags also on a missing or non-finite value: until the gap has left the lags they do not update the coefficients and `predict_one` returns `None`. Before, their lags stayed where they were.
+- `LinearRegression` and `LogisticRegression` without `feature_keys` give a weight to every feature as it appears, starting at 0, with the state of the optimizer made longer. Before, the features were those of the first sample and any other key was ignored for ever. With `feature_keys` nothing changes.
 
 ### Fixed
 - The classes that read one feature (the running and rolling statistics, the quantiles, the sketches, `StudentT`, `GARCH11`, `OnlineAR`, `CycleResidual`, the scalar anomaly scorers, `HampelFilter` and `streamDS`) raise a `TypeError` on an array or a list of several numbers when `feature` is not set. Since 1.8.0 they used its first value without saying it. An array of one number, `feature="f1"` and dicts work as before.

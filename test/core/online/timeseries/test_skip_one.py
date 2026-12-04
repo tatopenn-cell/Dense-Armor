@@ -80,3 +80,10 @@ def test_protected_calls_skip_one_and_keeps_the_last_good_forecast():
     assert np.array_equal(m.coef_, coef)
     p.predict_one({"v": 0.2})
     assert p.predict_one({"v": 1e6}) == good
+
+
+@pytest.mark.parametrize("cls", [OnlineAR, OnlineVAR])
+def test_a_skipped_step_before_the_first_sample_does_nothing(cls):
+    m = cls(order=2)
+    m.skip_one()
+    assert m._hist is None
