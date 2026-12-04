@@ -15,7 +15,12 @@ in the Hoeffding bound is 1. The tree splits a leaf when the best merit exceeds
 the larger of the second-best merit and 0 (the merit of not splitting) by more
 than ``epsilon``, or when ``epsilon < tau`` (a tie); so a leaf whose best split
 reduces the variance by no more than noise does is not split. The leaf predicts
-the mean of its target.
+with ``leaf_prediction``: the mean of its target (``"mean"``), a linear model
+of the numeric features trained by stochastic gradient descent on the samples
+of the leaf (``"model"``), or, by default, the one of the two with the smaller
+recent error (``"adaptive"``; the errors are averaged with the decay
+``selector_decay``). The two children of a split start from the model of
+their parent.
 
 **Numeric features.** ``splitter="ebst"`` (default) keeps the distinct values
 with their target sums and evaluates every boundary between them (the E-BST of
@@ -69,6 +74,9 @@ class _RNode:
     __slots__ = (
         "active_",
         "depth",
+        "b_",
+        "e_mean_",
+        "e_model_",
         "errors_",
         "feature_stats_",
         "left_",
@@ -79,6 +87,7 @@ class _RNode:
         "split_threshold_",
         "sum_",
         "sum_sq_",
+        "w_",
     )
 
     def __init__(self, depth: int) -> None:
@@ -87,6 +96,10 @@ class _RNode:
         self.sum_ = 0.0
         self.sum_sq_ = 0.0
         self.errors_ = 0.0
+        self.w_: dict = {}
+        self.b_ = 0.0
+        self.e_mean_ = 0.0
+        self.e_model_ = 0.0
         self.active_ = True
         self.feature_stats_: dict = {}
         self.split_feature_: str | None = None
@@ -121,6 +134,11 @@ class HoeffdingTreeRegressor(Regressor):
         memory_period: samples between two memory checks. Default 1000.
         quantile_radius: slot width of the ``"quantile"`` splitter, or ``None``
             for a third of the standard deviation of the first 30 values.
+        leaf_prediction: ``"adaptive"`` (default), ``"mean"`` or ``"model"``.
+        leaf_lr: step of the gradient descent of the linear model of a leaf.
+            Default 0.01.
+        selector_decay: decay of the errors that ``"adaptive"`` compares, in
+            ``[0, 1)``. Default 0.95.
 
     Raises:
         ValueError: on a bad ``splitter`` or a non-positive parameter.
@@ -141,7 +159,18 @@ class HoeffdingTreeRegressor(Regressor):
         max_active_leaves: int | None = 1000,
         memory_period: int = 1000,
         quantile_radius: float | None = None,
+        leaf_prediction: str = "adaptive",
+        leaf_lr: float = 0.01,
+        selector_decay: float = 0.95,
     ) -> None:
+        if leaf_prediction not in ("mean", "model", "adaptive"):
+            raise ValueError(
+                f"leaf_prediction must be 'mean', 'model' or 'adaptive', got {leaf_prediction!r}"
+            )
+        if leaf_lr <= 0.0:
+            raise ValueError(f"leaf_lr must be > 0, got {leaf_lr}")
+        if not 0.0 <= selector_decay < 1.0:
+            raise ValueError(f"selector_decay must be in [0, 1), got {selector_decay}")
         if grace_period < 1:
             raise ValueError(f"grace_period must be >= 1, got {grace_period}")
         if not 0.0 < delta < 1.0:
@@ -176,6 +205,9 @@ class HoeffdingTreeRegressor(Regressor):
         self.max_active_leaves = max_active_leaves
         self.memory_period = memory_period
         self.quantile_radius = quantile_radius
+        self.leaf_prediction = leaf_prediction
+        self.leaf_lr = float(leaf_lr)
+        self.selector_decay = float(selector_decay)
         self._auto_nominal = nominal_attributes == "auto"
         self._nominal_set = (
             frozenset()
@@ -298,7 +330,51 @@ class HoeffdingTreeRegressor(Regressor):
             return TargetNominalObserver()
         return TargetNumericObserver(self.splitter, self.quantile_radius)
 
+    def _model_predict(self, node: _RNode, x: dict) -> float:
+        out = node.b_
+        w = node.w_
+        for f, v in x.items():
+            if f in w:
+                try:
+                    out += w[f] * float(v)
+                except (TypeError, ValueError):
+                    return math.nan
+        return out
+
+    def _leaf_predict(self, node: _RNode, x: dict) -> float:
+        mode = self.leaf_prediction
+        if mode == "mean" or node.n_ < 2:
+            return node.mean
+        out = self._model_predict(node, x)
+        if not math.isfinite(out):
+            return node.mean
+        if mode == "model" or node.e_model_ < node.e_mean_:
+            return out
+        return node.mean
+
+    def _train_model(self, node: _RNode, x: dict, y: float) -> None:
+        if node.n_ > 0:
+            dec = self.selector_decay
+            node.e_mean_ = dec * node.e_mean_ + abs(y - node.mean)
+            pm = self._model_predict(node, x)
+            node.e_model_ = dec * node.e_model_ + (
+                abs(y - pm) if math.isfinite(pm) else abs(y - node.mean)
+            )
+        err = y - self._model_predict(node, x)
+        if not math.isfinite(err):
+            node.w_ = {}
+            node.b_ = 0.0
+            return
+        step = self.leaf_lr * err
+        w = node.w_
+        for f, v in x.items():
+            if self._kinds_.get(f) == "num":
+                w[f] = w.get(f, 0.0) + step * v
+        node.b_ += step
+
     def _update_leaf(self, node: _RNode, x: dict, y: float) -> None:
+        if self.leaf_prediction != "mean":
+            self._train_model(node, x, y)
         node.errors_ += abs(y - node.mean) if node.n_ > 0 else 0.0
         node.n_ += 1
         node.sum_ += y
@@ -353,6 +429,11 @@ class HoeffdingTreeRegressor(Regressor):
                 node.split_threshold_ = s
             node.left_ = self._new_leaf(node.depth + 1)
             node.right_ = self._new_leaf(node.depth + 1)
+            for child in (node.left_, node.right_):
+                child.w_ = dict(node.w_)
+                child.b_ = node.b_
+                child.e_mean_ = node.e_mean_
+                child.e_model_ = node.e_model_
             node.feature_stats_ = {}
             return True
         return False
@@ -400,17 +481,19 @@ class HoeffdingTreeRegressor(Regressor):
         return self
 
     def predict_one(self, x: dict, t: float | None = None, return_std: bool = False):
-        """The mean of the target at the reached leaf (and its standard deviation)."""
+        """The prediction of the reached leaf (and the standard deviation of its target)."""
         if self.root_ is None:
             return (0.0, 0.0) if return_std else 0.0
-        leaf = self._path(_as_dict(x))[-1]
+        d = _as_dict(x)
+        leaf = self._path(d)[-1]
         mean = leaf.mean
         if not return_std:
-            return mean
+            return self._leaf_predict(leaf, d)
+        pred = self._leaf_predict(leaf, d)
         if leaf.n_ < 2:
-            return mean, 0.0
+            return pred, 0.0
         var = max(0.0, leaf.sum_sq_ / leaf.n_ - mean * mean)
-        return mean, math.sqrt(var)
+        return pred, math.sqrt(var)
 
     def explain_one(self, x: dict, t: float | None = None) -> list:
         """The path from the root to the leaf of ``x``, as a list of dicts."""
