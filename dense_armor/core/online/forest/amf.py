@@ -608,7 +608,11 @@ class AggregatedMondrianForestClassifier(_Forest, Classifier):
             box ``[low, high]`` and a value outside it is clipped.
         classes: the label set, when known. ``None`` grows it with the
             stream.
-        seed: seed of the generator of the partitions.
+        seed: seed of the generator of the partitions. The same seed, the
+            same stream and the same calls give the same predictions.
+            ``predict_one`` draws from the same generator, so predicting
+            more or less often changes the later splits. ``None`` (default)
+            takes a new seed every time.
         feature_keys: names of the features. ``None`` takes the sorted
             keys of the first sample.
         max_nodes: largest number of nodes of one tree. Default 10000.
@@ -743,7 +747,11 @@ class AggregatedMondrianForestRegressor(_Forest, Regressor):
         high: upper end of every feature, or ``None`` (default); given
             together with ``low``. With two numbers the partition cuts the
             box ``[low, high]`` and a value outside it is clipped.
-        seed: seed of the generator of the partitions.
+        seed: seed of the generator of the partitions. The same seed, the
+            same stream and the same calls give the same predictions.
+            ``predict_one`` draws from the same generator, so predicting
+            more or less often changes the later splits. ``None`` (default)
+            takes a new seed every time.
         feature_keys: names of the features. ``None`` takes the sorted
             keys of the first sample.
         max_nodes: largest number of nodes of one tree. Default 10000;

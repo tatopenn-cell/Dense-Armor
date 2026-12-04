@@ -29,7 +29,7 @@ jobs:
       - name: Version of the trial (tag testpypi-<version>)
         if: startsWith(github.ref, 'refs/tags/testpypi-')
         shell: bash
-        run: sed -i.bak -E "s/^version = \".*\"/version = \"${GITHUB_REF_NAME#testpypi-}\"/" pyproject.toml && rm pyproject.toml.bak
+        run: sed -i.bak -E "s/^version = \".*\"/version = \"${GITHUB_REF_NAME#testpypi-}\"/" pyproject.toml && sed -i.bak -E "s/^__version__ = \".*\"/__version__ = \"${GITHUB_REF_NAME#testpypi-}\"/" dense_armor/__init__.py && rm pyproject.toml.bak dense_armor/__init__.py.bak
       - uses: pypa/cibuildwheel@v4.3.5
         env:
           CIBW_BUILD: "cp310-* cp311-* cp312-* cp313-*"
@@ -54,7 +54,9 @@ jobs:
           python-version: "3.12"
       - name: Version of the trial (tag testpypi-<version>)
         if: startsWith(github.ref, 'refs/tags/testpypi-')
-        run: sed -i -E "s/^version = \".*\"/version = \"${GITHUB_REF_NAME#testpypi-}\"/" pyproject.toml
+        run: |
+          sed -i -E "s/^version = \".*\"/version = \"${GITHUB_REF_NAME#testpypi-}\"/" pyproject.toml
+          sed -i -E "s/^__version__ = \".*\"/__version__ = \"${GITHUB_REF_NAME#testpypi-}\"/" dense_armor/__init__.py
       - name: The release tag is the version of the package
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
