@@ -4,11 +4,20 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/).
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-04
+
+This release changes the default partition of the aggregated Mondrian forests, and publishes compiled wheels, so that `pip install dense-armor` gives the compiled core of `ADWIN` and `HalfSpaceTrees` without a compiler.
+
 ### Changed
 - `AggregatedMondrianForestClassifier` and `AggregatedMondrianForestRegressor`: `low` and `high` are `None` by default (they were 0.0 and 1.0), and the trees use the restricted Mondrian partition of Section 4 of the paper (Algorithms 4 to 6): each node keeps the range of its samples, a sample outside it may insert a split, and no value is clipped. Before, values outside `[0, 1]` were clipped to the box. With `low` and `high` given the classes work as before, and the regret bounds of the paper are those of that version. On a stream of three concentric classes in `[-2, 2]` the accuracy on the second half goes from 0.541 to 0.794, and after the features grow from `[-1, 1]` to `[-4, 4]` from 0.638 to 0.892. A restricted tree has about two nodes per distinct sample, so `max_nodes` (10000) is reached after about 5000 samples.
 
+### Added
+- Compiled wheels on PyPI for Linux (x86_64), Windows (x86_64) and macOS (Intel and Apple Silicon), Python 3.10 to 3.13, with the core of `ADWIN` and `HalfSpaceTrees` already built; each one is checked to give the results of the Python code. The other platforms get the pure-Python wheel.
+
 ### Fixed
 - `DenStream` and `OnlineKMeans` used only one feature of a dict with several entries, the one of the first key in alphabetical order, so groups that differed in the other features were merged. Since 1.8.0, which turns an array into such a dict, this also happened with array input. Every feature is used now, in the order of the keys of the first sample; a sample with other features is counted in `n_missing`. If you use these two classes with 1.8.0, fit them again after the update.
+- The compiled build of 1.8.0 failed with Cython 3.3.
+- On Windows the compiled core of `ADWIN` did not run, because the C `long` is 32-bit there; it uses 64-bit integers, which also keeps long windows from overflowing.
 
 ## [1.8.0] - 2026-12-04
 
