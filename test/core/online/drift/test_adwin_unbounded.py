@@ -3,7 +3,14 @@
 import numpy as np
 import pytest
 
+from dense_armor.core.online.drift import adwin as adwin_module
 from dense_armor.core.online.drift.adwin import ADWIN
+
+
+@pytest.fixture(autouse=True)
+def _python_window(monkeypatch):
+    """These tests read the buckets of the Python window; the compiled core is checked by test_adwin_core."""
+    monkeypatch.setattr(adwin_module, "_FAST", False)
 
 
 def _feed(det, values):

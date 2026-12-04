@@ -42,6 +42,25 @@ Every component has a median inside the 1 kHz budget of a robot control
 loop. The four that exceed it at the maximum are listed with the cause in
 `benchmarks/speed_log.md`.
 
+## Compiled core
+
+Two small parts can be compiled, and the library uses them when they are there: the window of `ADWIN` and the descent of the trees of `HalfSpaceTrees`. Without the compiled parts the classes use their Python code and nothing changes. The compiled code makes the same operations in the same order, and the tests compare the flags of `ADWIN` and the scores and the counts of `HalfSpaceTrees` bit for bit.
+
+To compile, with Cython and a C compiler installed, from the repository root:
+
+    pip install cython
+    DENSE_ARMOR_CYTHON=1 pip install --no-build-isolation .
+
+`python benchmarks/compiled_core.py` prints the cost with the install that you have. One run on a 2-core Xeon at 2.20 GHz (60000 updates of `ADWIN`, 1500 samples of `HalfSpaceTrees` after 300 of warm-up):
+
+| component | Python µs | compiled µs |
+|---|---|---|
+| ADWIN `update`, no limit | 27.3 | 0.73 |
+| ADWIN `update`, `max_window=200` | 22.0 | 0.63 |
+| Half-Space Trees, score and learn of one sample | 1041.8 | 274.7 |
+
+The rest of the time of `HalfSpaceTrees` is the normalisation of the sample and the threshold, which stay in Python.
+
 ## How to reproduce
 
 From the repository root:

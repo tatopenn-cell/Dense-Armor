@@ -56,6 +56,13 @@ import math
 
 from dense_armor.roles import DriftDetector
 
+try:
+    from dense_armor.core.online.drift import _adwin_core
+except ImportError:  # pragma: no cover
+    _adwin_core = None
+
+_FAST = bool(_adwin_core is not None and _adwin_core.COMPILED)
+
 
 class _Bucket:
     """A run of consecutive samples stored as one unit.
@@ -164,9 +171,18 @@ class ADWIN(DriftDetector):
         self._min = math.inf
         self._max = -math.inf
         self.n_missing_ = 0
+        self._core = (
+            _adwin_core.FlatADWIN(
+                delta, max_window, min_sub, max_buckets, clock, reset_on_drift
+            )
+            if _FAST
+            else None
+        )
 
     def _reset(self) -> None:
         super()._reset()
+        if self._core is not None:
+            self._core.reset()
         self._buckets = [[]]
         self._ticks = 0
         self._total = 0.0
@@ -282,6 +298,12 @@ class ADWIN(DriftDetector):
         return False
 
     def update(self, x: float, t: float | None = None) -> "ADWIN":
+        core = self._core
+        if core is not None:
+            core.update(x)
+            self._drift_detected = core.drift_detected
+            self.n_missing_ = core.n_missing
+            return self
         self._drift_detected = False
         if not math.isfinite(x):
             self.n_missing_ += 1
