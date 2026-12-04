@@ -25,6 +25,11 @@ def _fast(monkeypatch, **kw):
     return ADWIN(**kw)
 
 
+def _plain(monkeypatch, **kw):
+    monkeypatch.setattr(adwin_module, "_FAST", False)
+    return ADWIN(**kw)
+
+
 def _bits(v):
     return struct.pack("d", float(v))
 
@@ -34,7 +39,7 @@ def _bits(v):
 @pytest.mark.parametrize("reset", [True, False])
 def test_the_flat_core_gives_the_same_flags_and_state(monkeypatch, max_window, clock, reset):
     kw = dict(max_window=max_window, clock=clock, reset_on_drift=reset)
-    ref = ADWIN(**kw)
+    ref = _plain(monkeypatch, **kw)
     fast = _fast(monkeypatch, **kw)
     assert fast._core is not None and ref._core is None
     for x in _stream(1):
