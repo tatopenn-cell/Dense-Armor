@@ -26,33 +26,33 @@ _LEVELS = 64
 @cython.cclass
 class FlatADWIN:
     delta: cython.double
-    max_window: cython.long
-    min_sub: cython.long
-    max_buckets: cython.long
-    clock: cython.long
+    max_window: cython.longlong
+    min_sub: cython.longlong
+    max_buckets: cython.longlong
+    clock: cython.longlong
     reset_on_drift: cython.bint
     _tot: cython.double[:, ::1]
     _m2: cython.double[:, ::1]
     _lo: cython.double[:, ::1]
     _hi: cython.double[:, ::1]
-    _cnt_n: cython.long[:, ::1]
-    _cnt: cython.long[::1]
-    _nlev: cython.long
+    _cnt_n: cython.longlong[:, ::1]
+    _cnt: cython.longlong[::1]
+    _nlev: cython.longlong
     _total: cython.double
-    _n: cython.long
+    _n: cython.longlong
     _min: cython.double
     _max: cython.double
-    _ticks: cython.long
+    _ticks: cython.longlong
     _flag: cython.bint
-    _missing: cython.long
+    _missing: cython.longlong
 
     def __init__(
         self,
         delta: cython.double = 0.002,
         max_window: object = None,
-        min_sub: cython.long = 2,
-        max_buckets: cython.long = 5,
-        clock: cython.long = 1,
+        min_sub: cython.longlong = 2,
+        max_buckets: cython.longlong = 5,
+        clock: cython.longlong = 1,
         reset_on_drift: cython.bint = True,
     ):
         cap = max_buckets + 2
@@ -95,9 +95,13 @@ class FlatADWIN:
             self.clock,
             bool(self.reset_on_drift),
         )
-        arrays = tuple(
-            np.array(a)
-            for a in (self._tot, self._m2, self._lo, self._hi, self._cnt_n, self._cnt)
+        arrays = (
+            np.array(self._tot),
+            np.array(self._m2),
+            np.array(self._lo),
+            np.array(self._hi),
+            np.array(self._cnt_n),
+            np.array(self._cnt),
         )
         scalars = (
             self._nlev,
@@ -157,11 +161,11 @@ class FlatADWIN:
     @cython.wraparound(False)
     @cython.cdivision(True)
     def _add(self, x: cython.double):
-        i: cython.long
-        j: cython.long
-        c: cython.long
-        n1: cython.long
-        n2: cython.long
+        i: cython.longlong
+        j: cython.longlong
+        c: cython.longlong
+        n1: cython.longlong
+        n2: cython.longlong
         gap: cython.double
         c = self._cnt[0]
         self._tot[0, c] = x
@@ -210,9 +214,9 @@ class FlatADWIN:
     @cython.boundscheck(False)
     @cython.wraparound(False)
     def _remove_oldest(self):
-        level: cython.long
-        j: cython.long
-        c: cython.long
+        level: cython.longlong
+        j: cython.longlong
+        c: cython.longlong
         lo: cython.double
         hi: cython.double
         level = self._nlev - 1
@@ -246,11 +250,11 @@ class FlatADWIN:
     @cython.wraparound(False)
     @cython.cdivision(True)
     def _variance(self) -> cython.double:
-        level: cython.long
-        j: cython.long
-        n: cython.long
-        bn: cython.long
-        n_new: cython.long
+        level: cython.longlong
+        j: cython.longlong
+        n: cython.longlong
+        bn: cython.longlong
+        n_new: cython.longlong
         mean: cython.double
         m2: cython.double
         gap: cython.double
@@ -274,12 +278,12 @@ class FlatADWIN:
     @cython.wraparound(False)
     @cython.cdivision(True)
     def _drift(self) -> cython.bint:
-        n: cython.long
-        level: cython.long
-        j: cython.long
-        left_n: cython.long
-        n1: cython.long
-        prev_n: cython.long
+        n: cython.longlong
+        level: cython.longlong
+        j: cython.longlong
+        left_n: cython.longlong
+        n1: cython.longlong
+        prev_n: cython.longlong
         first: cython.bint
         r: cython.double
         ln_n: cython.double
