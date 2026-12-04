@@ -16,7 +16,7 @@ relying on the guards.
 | 2 | blind mode | without a reference it avoids collapses and NaN, it does not reconstruct truly lost data |
 | 3 | generality | zero calibration required, applies to any tensor, at the cost of a pinch of precision where a known calibrated model exists |
 | 4 | slow drift | invisible point by point, needs `reference=historical_baseline` |
-| 5 | C&W L-inf | the weakest measured defense (64%, see [robustness.md](robustness.md)) |
+| 5 | C&W L-inf | the weakest measured defense (64%, see [the filter](protect/engine.md#6-under-adversarial-input)) |
 | 6 | adaptive attacks | attacks built to mimic the coherence of the clean signal are not yet covered by the suite |
 
 ## 2. The two that need a paragraph
@@ -39,7 +39,7 @@ targeted interventions were tried (rate limit on volatility, long-term
 coherence anchor, rigid leash on maximum drift): none moved the number, one
 made it worse. It is not a tuning limit; an external reference is needed,
 not a better local check. The full table is in
-[robustness.md](robustness.md).
+[protect/engine.md](protect/engine.md#6-under-adversarial-input).
 
 ## 3. What is not in the list
 
@@ -59,7 +59,7 @@ The list is about the *guards*. It does not cover:
 The list is distilled from the development diary of the guard engine,
 available in [protect/engine.md](protect/engine.md) and
 [protect/armor/index.md](protect/armor/index.md). The adversarial robustness
-numbers are in [robustness.md](robustness.md). The Kalman comparison is in
+numbers are in [protect/engine.md](protect/engine.md#6-under-adversarial-input). The Kalman comparison is in
 [vs_kalman.md](vs_kalman.md).
 
 ### Choices stated explicitly

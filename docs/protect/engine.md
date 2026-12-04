@@ -84,6 +84,21 @@ print(y.shape)
 
 `Orca.protect_and_forward` calls the filter on the response of a model. The input of the model is read by the graph of [Orca](orca/index.md): the model receives a copy in which a spike has the value that Orca proposes. On top of the filter there is a constant gate: on the input side it takes a weighted mean of the damped value, with weight 0.15, and the clean reference, with weight 0.85; on the output side it checks the response of the model against its own response to the clean reference. Used alone, the filter gives the same soft damping without the difference between input and output: one stream, cleaned.
 
+## 6. Under adversarial input
+
+The filter was attacked with the usual methods against a signal filter, and the code of each attack is in `test/experiments/` (`test_boundA.py` to `test_boundE.py`), which calls `AdaptiveSignalStabilizer` directly. The numbers below are for this filter.
+
+| attack | type | steps | defense |
+|---|---|---|---|
+| PGD / BIM / MI-FGSM | gradient | 1000 | mitigated, final V `0.013-0.078` |
+| affine / elastic | geometric | 50k | contained, `V_inf 0.05-0.14` |
+| Fourier broadband | frequency | 50k FFT | 99.78%+ |
+| Carlini-Wagner (L2) | optimisation | | 78.96% |
+| Carlini-Wagner (L-inf) | optimisation | | 64.39% |
+| DeepFool | optimisation | | 78.79% |
+
+Carlini-Wagner in the L-inf norm gets through the most. It builds a perturbation that is smooth over the whole grid in one step, and a check that compares a point with its immediate neighbours cannot tell it from a smooth structure of the data; that needs an external reference.
+
 ## API reference
 
 ::: dense_armor.utility.engine
@@ -92,4 +107,4 @@ print(y.shape)
 
 ## Details
 
-**See also**: [Orca](orca/index.md), which calls this filter on the response of a model. It is also the filter that the adversarial test suite exercises directly (`test/experiments/test_boundA.py` to `test_boundE.py`), behind the [robustness numbers on the home page](../index.md).
+**See also**: [Orca](orca/index.md), which calls this filter on the response of a model. It is also the filter that the adversarial test suite exercises directly (`test/experiments/test_boundA.py` to `test_boundE.py`).

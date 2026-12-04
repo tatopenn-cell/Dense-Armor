@@ -116,12 +116,12 @@ graph TD
 
 | file | public names | what it is |
 |---|---|---|
-| `_util.py` | `accepts_kwarg`, `call_with_t` | helpers shared by the role classes |
+| `_util.py` | `accepts_kwarg`, `call_with_t`, `as_dict` | helpers shared by the role classes; `as_dict` turns a numeric one-dimensional array, list or tuple into `{"f0": ...}` |
 | `agents.py` | `schema`, `call_json` | schema and dispatch of JSON calls |
 | `anomaly_detector.py` | `AnomalyDetector`, `AnomalyGate` | base anomaly detector (`score_one`: high = anomalous; `score_is_inverted = False` unless a subclass breaks that, see 1.3) and its gate |
 | `classifier.py` | `Classifier` | base class for supervised classifiers |
 | `drift_detector.py` | `DriftDetector` | base class for drift detectors |
-| `estimator.py` | `Estimator` | root estimator with pipeline composition |
+| `estimator.py` | `Estimator` | root estimator with pipeline composition; its stream methods receive arrays through `as_dict`, except in the classes with `_arrays_as_given` |
 | `physics.py` | `UnitSpec`, `unit_spec_of`, `UnitCheckedPipeline`, `JointLimits`, `limits_from_urdf`, `PhysicalLimitsGuard` | unit specification and joint-limit helpers |
 | `protection.py` | `Protected` | wrapper that skips learning on flagged samples |
 | `realtime.py` | `ProfileResult`, `profile`, `RealtimePipeline`, `PureEW` | latency profile and real-time pipeline |
@@ -146,6 +146,8 @@ Every estimator is a `Root` (`get_params`, `set_params`, `clone`, `mutate`, `sta
 | `Transformer` | `learn_one(x, t=None)` | `transform_one(x, t=None)` returns a dict |
 
 `t` is the timestamp of the sample. A caller never passes it to a method that does not declare it: `call_with_t` (in `_util.py`) adds `t` only when the callable accepts it. The pipeline built with `|` (`_Pipeline` in `estimator.py`) forwards `t` to every `transform_one` and `learn_one` of its steps, and to the `predict_one` / `predict_proba_one` of the last one.
+
+Arrays. In `learn_one`, `predict_one`, `predict_proba_one`, `score_one` and `transform_one` of a subclass of `Estimator`, a numeric one-dimensional array, list or tuple arrives as the dict `{"f0": v0, "f1": v1, ...}`; any other value arrives as it is. A class that reads arrays itself sets `_arrays_as_given = True` (`OnlineNetVector` and the video classes `Kinematics`, `MovingObjectTracker`, `DifferenceImage`, `FrameNormalizer`, `FalseColor`, `Overlay`, `FrameWindow`).
 
 ### 1.2 Budget and memory
 
@@ -271,6 +273,9 @@ The sections below follow the subpackages; the path of each one is
 | `efdt.py` | `HoeffdingAnytimeTreeClassifier` | anytime Hoeffding tree |
 | `fimt.py` | `FIMTDDRegressor` | FIMT-DD regression model tree, from Ikonomovska (2012) |
 | `hoeffding.py` | `HoeffdingTreeClassifier` | Hoeffding tree |
+| `hoeffding_regressor.py` | `HoeffdingTreeRegressor` | Hoeffding tree for regression; a leaf answers with the mean or a linear model (`leaf_prediction`) |
+| `splitters.py` | | the split observers of the Hoeffding trees |
+| `_stats.py` | | statistics helpers of the trees |
 | `mondrian.py` | `MondrianForestRegressor`, `MondrianForestClassifier` | Mondrian forest |
 | `sgt.py` | `SGTRegressor`, `SGTClassifier` | streaming gradient tree |
 
@@ -278,6 +283,7 @@ The sections below follow the subpackages; the path of each one is
 
 | file | public names | what it is |
 |---|---|---|
+| `_point.py` | | the vector of a sample, with the same features every time, shared by `DenStream` and `OnlineKMeans` |
 | `denstream.py` | `DenStream` | density-based stream clustering |
 | `kmeans.py` | `OnlineKMeans` | online k-means |
 
@@ -289,6 +295,7 @@ The sections below follow the subpackages; the path of each one is
 | `deviation.py` | `streamDS` | streaming deviation score |
 | `filters.py` | `HampelScorer`, `TukeyScorer`, `ChauvenetScorer`, `SigmaClipScorer`, `HampelFilter` | outlier scorers and filter |
 | `hst.py` | `HalfSpaceTrees` | Half-Space Trees for streaming anomaly detection |
+| `_hst_core.py` | | the descent of the trees of `HalfSpaceTrees`, plain Python that can be compiled with Cython (see Outside the package) |
 | `loda.py` | `LODA` | lightweight online detector of anomalies |
 | `lof.py` | `LocalOutlierFactor` | local outlier factor over a sliding window |
 | `mahalanobis.py` | `OnlineRobustMahalanobis` | robust Mahalanobis distance |
@@ -304,6 +311,7 @@ The sections below follow the subpackages; the path of each one is
 | file | public names | what it is |
 |---|---|---|
 | `adwin.py` | `ADWIN` | ADWIN drift detector |
+| `_adwin_core.py` | | the window of `ADWIN` on flat arrays, plain Python that can be compiled with Cython (see Outside the package) |
 | `bocpd.py` | `BayesianOnlineChangepoint` | Bayesian online changepoint detection (Adams and MacKay 2007) |
 | `cusum.py` | `cusum_detector`, `one_sided_arl`, `two_sided_arl`, `detectability_report` | CUSUM detector and ARL helpers |
 | `detector.py` | `CUSUMDriftDetector` | streaming CUSUM detector |
@@ -426,7 +434,7 @@ The sections below follow the subpackages; the path of each one is
 
 | file | public names | what it is |
 |---|---|---|
-| `amf.py` | `AggregatedMondrianForestClassifier`, `AggregatedMondrianForestRegressor` | aggregated Mondrian forest, classifier and regressor (Mourtada et al.) |
+| `amf.py` | `AggregatedMondrianForestClassifier`, `AggregatedMondrianForestRegressor` | aggregated Mondrian forest, classifier and regressor (Mourtada et al.); restricted partition by default, a fixed box when `low` and `high` are given |
 | `arf.py` | `SubspaceHoeffdingTree`, `AdaptiveRandomForestClassifier` | adaptive random forest and its subspace Hoeffding tree |
 | `oxt.py` | `OnlineExtraTreesRegressor` | online extra trees regressor (Mastelini et al.) |
 
@@ -754,3 +762,5 @@ A table that is already complete is read at once by the classes of `ml/` with `f
 ## Outside the package
 
 `tools/dashboard/` is the web application (the dashboard of the finance system: `app.py`, `chain.py`, `sections.py`, `templates/` and `static/`), in the second tree `tools/` as the dashboard of Dense-Evolution is. It is not a part of `dense_armor`: `pyproject.toml` lists only `dense_armor*` and `pipelines*` as packages, so the wheel on PyPI does not contain it. It imports the finance primitives of `core/finance/` and is not imported by them. It is imported as `dashboard` with `tools` on the path and runs with `python -m dashboard.app --config <file.toml>`.
+
+Compiled core. `setup.py` compiles `_adwin_core.py` and `_hst_core.py` only with `DENSE_ARMOR_CYTHON=1`; without it the package is pure Python and the classes use their Python code. The workflow `.github/workflows/wheels.yml` builds the compiled wheels (checked by `tools/wheel_check.py`), the pure wheel and the sdist; a tag `testpypi-<version>` uploads them to TestPyPI and a tag `v<version>` to PyPI. `benchmarks/compiled_core.py` measures the cost with the install in use.

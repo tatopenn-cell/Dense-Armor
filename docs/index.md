@@ -315,27 +315,6 @@ past.
 - **[MCP server](mcp.md)** — estimators exposed as LLM tools.
 - **[API reference](api/index.md)** — the base classes every estimator builds on.
 
-## Honest results
-
-Adversarial robustness (see `test/experiments/test_boundA.py` to `test_boundE.py` for the actual attack code, not just
-the reported numbers):
-
-| attack | type | defense |
-|---|---|---|
-| PGD / BIM / MI-FGSM | gradient, 1000 steps | mitigated, V_max 0.013–0.078 |
-| Affine / elastic | geometric, 50k iter | contained, V_inf 0.05–0.14 |
-| Fourier broadband | frequency domain, 50k FFT iter | **99.77 %+** |
-| Carlini-Wagner (L2) | optimization | 78.96 % |
-| Carlini-Wagner (L∞) | optimization | **64.39 %** — weakest point found so far |
-| DeepFool | optimization | 78.79 % |
-
-**C&W in L∞ norm is the attack that breaks through the most.** Root cause understood, not
-yet fixed: it builds a spatially-smooth perturbation across the whole grid in one shot,
-and no purely local coherence check (comparing a point to its immediate neighbours) can
-distinguish genuinely-smooth structure from adversarially-smooth structure without an
-external reference. See the
-[known limits](limits.md) page for the full list.
-
 ## Citation
 
 If you use Dense-Armor in a paper, cite the Zenodo release:
