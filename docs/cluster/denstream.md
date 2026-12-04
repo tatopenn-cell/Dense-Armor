@@ -8,6 +8,8 @@ DenStream keeps small "micro-clusters" (a centre and a weight), lets their weigh
 time, and only groups that keep receiving points become real clusters; an isolated point stays
 an outlier.
 
+A sample can be an array, a dict with one entry per feature (every sample with the same features) or a dict with one vector, as below.
+
 ```python
 import numpy as np
 from dense_armor.core.online.cluster.denstream import DenStream

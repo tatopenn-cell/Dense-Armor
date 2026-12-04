@@ -46,7 +46,9 @@ loop. The four that exceed it at the maximum are listed with the cause in
 
 Two small parts can be compiled, and the library uses them when they are there: the window of `ADWIN` and the descent of the trees of `HalfSpaceTrees`. Without the compiled parts the classes use their Python code and nothing changes. The compiled code makes the same operations in the same order, and the tests compare the flags of `ADWIN` and the scores and the counts of `HalfSpaceTrees` bit for bit.
 
-To compile, with Cython and a C compiler installed, from the repository root:
+From version 1.9.0 the wheels on PyPI already hold the compiled parts for Linux (x86_64), Windows (x86_64) and macOS (Intel and Apple Silicon), Python 3.10 to 3.13: `pip install dense-armor` is enough there. The other platforms get the pure-Python wheel.
+
+To compile from the sources, with Cython and a C compiler installed, from the repository root:
 
     pip install cython
     DENSE_ARMOR_CYTHON=1 pip install --no-build-isolation .
