@@ -111,6 +111,19 @@ class FlatADWIN:
         )
         return (FlatADWIN, args, (arrays, scalars))
 
+    def __eq__(self, other):
+        if not isinstance(other, FlatADWIN):
+            return NotImplemented
+        a = self.__reduce__()
+        b = other.__reduce__()
+        return (
+            a[1] == b[1]
+            and a[2][1] == b[2][1]
+            and all(np.array_equal(u, v) for u, v in zip(a[2][0], b[2][0]))
+        )
+
+    __hash__ = None
+
     def __setstate__(self, state):
         arrays, scalars = state
         for view, saved in zip(

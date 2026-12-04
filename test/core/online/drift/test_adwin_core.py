@@ -83,3 +83,16 @@ def test_reset_empties_the_flat_core(monkeypatch):
 def test_the_flat_core_alone_rejects_a_non_number():
     with pytest.raises(TypeError):
         FlatADWIN().update("a")
+
+
+def test_two_flat_cores_with_the_same_state_are_equal():
+    a = FlatADWIN()
+    b = FlatADWIN()
+    for x in _stream(4)[:300]:
+        a.update(x)
+        b.update(x)
+    assert a == b
+    assert a == pickle.loads(pickle.dumps(a))
+    b.update(7.0)
+    assert a != b
+    assert a != 3
