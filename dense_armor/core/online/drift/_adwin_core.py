@@ -113,12 +113,10 @@ class FlatADWIN:
 
     def __setstate__(self, state):
         arrays, scalars = state
-        self._tot[...] = arrays[0]
-        self._m2[...] = arrays[1]
-        self._lo[...] = arrays[2]
-        self._hi[...] = arrays[3]
-        self._cnt_n[...] = arrays[4]
-        self._cnt[...] = arrays[5]
+        for view, saved in zip(
+            (self._tot, self._m2, self._lo, self._hi, self._cnt_n, self._cnt), arrays
+        ):
+            np.asarray(view)[...] = saved
         (
             self._nlev,
             self._total,
