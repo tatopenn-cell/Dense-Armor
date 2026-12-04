@@ -59,24 +59,8 @@ from typing import Any
 
 import numpy as np
 
-from dense_armor._dtype import as_default_array
+from dense_armor.core.online.cluster._point import PointInput
 from dense_armor.roles import Transformer
-
-
-def _vec(x: Any) -> np.ndarray | None:
-    if hasattr(x, "to_dict"):
-        x = x.to_dict()
-    if isinstance(x, dict):
-        if not x:
-            return None
-        x = x[min(x)]
-    try:
-        v = as_default_array(x).ravel()
-    except (TypeError, ValueError):
-        return None
-    if v.size == 0 or not np.all(np.isfinite(v)):
-        return None
-    return v
 
 
 class _MC:
@@ -91,7 +75,7 @@ class _MC:
         self.n = 1
 
 
-class DenStream(Transformer):
+class DenStream(PointInput, Transformer):
     """Density-based stream clustering with a damped window.
 
     Potential and outlier micro-clusters fade with time; new points
@@ -140,6 +124,8 @@ class DenStream(Transformer):
         self.omc_: list[_MC] = []
         self.n_seen_ = 0
         self.n_missing_ = 0
+        self._keys: list | None = None
+        self._dim: int | None = None
 
     def _unit_test_skips(self) -> set:
         return set()
@@ -188,10 +174,11 @@ class DenStream(Transformer):
     ) -> "DenStream":
         """Process one sample: fade, join, promote, prune."""
         self._time_step(t)
-        v = _vec(x)
+        v = self._point(x)
         if v is None:
             self.n_missing_ += 1
             return self
+        self._remember(x, v)
         tt = float(t) if t is not None else float(self.n_seen_)
         self.n_seen_ += 1
         p, dp = self._nearest(self.pmc_, v)
@@ -211,7 +198,7 @@ class DenStream(Transformer):
 
     def transform_one(self, x: Any, t: float | None = None) -> dict:
         """Return the nearest pMC index within ``eps``, or ``-1``."""
-        v = _vec(x)
+        v = self._point(x)
         if v is None or not self.pmc_:
             return {"cluster": -1, "distance": float("inf")}
         best_i = -1

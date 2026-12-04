@@ -68,28 +68,11 @@ from typing import Any
 
 import numpy as np
 
-from dense_armor._dtype import as_default_array
+from dense_armor.core.online.cluster._point import PointInput
 from dense_armor.roles import Transformer
 
 
-def _vec(x: Any) -> np.ndarray | None:
-    """Return a finite 1D array from a dict, a Signal, or an array."""
-    if hasattr(x, "to_dict"):
-        x = x.to_dict()
-    if isinstance(x, dict):
-        if not x:
-            return None
-        x = x[min(x)]
-    try:
-        v = as_default_array(x).ravel()
-    except (TypeError, ValueError):
-        return None
-    if v.size == 0 or not np.all(np.isfinite(v)):
-        return None
-    return v
-
-
-class OnlineKMeans(Transformer):
+class OnlineKMeans(PointInput, Transformer):
     """Sequential k-means, one sample at a time.
 
     Each point is assigned to the nearest centre and that centre moves
@@ -141,6 +124,8 @@ class OnlineKMeans(Transformer):
         self.counts_: np.ndarray | None = None
         self.n_seen_ = 0
         self.n_missing_ = 0
+        self._keys: list | None = None
+        self._dim: int | None = None
 
     def _unit_test_skips(self) -> set:
         return set()
@@ -196,21 +181,16 @@ class OnlineKMeans(Transformer):
     ) -> "OnlineKMeans":
         """Assign ``x`` to the nearest centre and move that centre."""
         self._time_step(t)
-        v = _vec(x)
+        v = self._point(x)
         if v is None:
             self.n_missing_ += 1
             return self
-        if self.centers_ is None and self._buf and v.shape[0] != self._buf[0].shape[0]:
-            self.n_missing_ += 1
-            return self
+        self._remember(x, v)
         if not self._warm_up(v):
             self.n_seen_ += 1
             return self
         centers = self.centers_
         assert centers is not None
-        if v.shape[0] != centers.shape[1]:
-            self.n_missing_ += 1
-            return self
         d2 = ((centers - v) ** 2).sum(axis=1)
         j = int(np.argmin(d2))
         a = self._alpha(j)
@@ -222,22 +202,18 @@ class OnlineKMeans(Transformer):
 
     def predict_one(self, x: Any, t: float | None = None) -> int:
         """Return the index of the nearest centre (or 0 if not fitted)."""
-        v = _vec(x)
+        v = self._point(x)
         if v is None or self.centers_ is None:
             return 0
         centers = self.centers_
-        if v.shape[0] != centers.shape[1]:
-            return 0
         d2 = ((centers - v) ** 2).sum(axis=1)
         return int(np.argmin(d2))
 
     def transform_one(self, x: Any, t: float | None = None) -> dict:
         """Return ``{"cluster": i, "distances": [...]}``."""
-        v = _vec(x)
+        v = self._point(x)
         if v is None or self.centers_ is None:
             return {"cluster": 0, "distances": []}
         centers = self.centers_
-        if v.shape[0] != centers.shape[1]:
-            return {"cluster": 0, "distances": []}
         d = np.sqrt(((centers - v) ** 2).sum(axis=1))
         return {"cluster": int(np.argmin(d)), "distances": d.tolist()}
