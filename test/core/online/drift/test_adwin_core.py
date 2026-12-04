@@ -96,3 +96,18 @@ def test_two_flat_cores_with_the_same_state_are_equal():
     b.update(7.0)
     assert a != b
     assert a != 3
+
+
+def test_a_window_longer_than_the_32_bit_products_gives_the_same_state(monkeypatch):
+    values = np.random.default_rng(5).normal(0.0, 1.0, 150_000)
+    ref = _plain(monkeypatch, clock=1000)
+    fast = _fast(monkeypatch, clock=1000)
+    for x in values:
+        ref.update(float(x))
+        fast.update(float(x))
+        assert ref.drift_detected == fast.drift_detected
+    state = fast._core.state()
+    assert state[0] == ref._n
+    assert state[0] > 100_000
+    assert _bits(state[1]) == _bits(ref._total)
+    assert _bits(state[2]) == _bits(ref._variance())
