@@ -20,11 +20,11 @@ print([round(f.predict_unaggregated_one({"score": s}), 2) for s in scores])
 ```
 
 ```
-[0.68, 0.66, 0.51, 0.45, 0.4, 0.35]
-[0.08, 0.36, 0.31, 0.2, 0.18, 0.07]
+[0.67, 0.65, 0.52, 0.5, 0.37, 0.36]
+[0.74, 0.74, 0.99, 0.2, 0.16, 0.18]
 ```
 
-The true indices are 0.8 for the first three scores and 0.3 for the last three. The answer of the forest is smooth: it is high for low scores and low for high ones, and it spreads the step over the neighbourhood of 0.4 instead of cutting it. The leaf alone follows the noise of the few applicants it has seen and is far from the true values.
+The true indices are 0.8 for the first three scores and 0.3 for the last three. The answer of the forest is smooth: it is high for low scores and low for high ones, and it spreads the step over the neighbourhood of 0.4 instead of cutting it. The leaf alone repeats the one score it holds, noise included: it answers 0.99 at 0.39, where the index is 0.8, and 0.16 at 0.6, where it is 0.3.
 
 ## How it works
 
@@ -45,10 +45,16 @@ print(round(f.predict_one({"x": 0.9}), 2), round(f.predict_one({"x": 0.1}), 2))
 ```
 
 ```
-0.99 -0.96
+0.94 -0.94
 ```
 
-The target is -1 on the left half and +1 on the right half; the forest answers 0.99 and -0.96 at `x = 0.9` and `x = 0.1`.
+The target is -1 on the left half and +1 on the right half; the forest answers 0.94 and -0.94 at `x = 0.9` and `x = 0.1`.
+
+### Where the trees cut
+
+By default each node of a tree keeps the range of the samples that went through it. A sample outside that range may insert a new split there, with a chance that grows with the distance from the range, and the ranges widen with the stream. No interval is assumed for the features: they can be standardised, negative, or grow in scale while the stream runs, and no value is clipped. This is the restricted partition of Section 4 of the paper.
+
+With `low` and `high` given, the trees cut the fixed box `[low, high]` on every feature, whatever the data, and a value outside the box is clipped to it. This is the version of Section 2, the one the bounds below are proved for.
 
 ### What the weighting does
 
@@ -60,7 +66,7 @@ The leaf follows every wiggle of the noise. The aggregated line is smooth and fo
 
 ### What the paper guarantees
 
-The paper bounds how much worse the aggregate can be than any single pruning. For the quadratic loss and targets in `[-B, B]`, with `step = 1 / (8 B^2)`, the loss of the forest exceeds that of any pruning `T` by at most `4 B^2 (|T| + 1) log n`; for classification with the logarithmic loss and `step = 1`, by at most `|T| log 2 + (|T| + 1)(K - 1)/4 * log(4n)`. Against the smallest pruning, the root alone, the bound is just `log 2 / step`.
+The paper bounds how much worse the aggregate can be than any single pruning. The bounds are those of the fixed box, with `low` and `high` given; for the default partition the paper states none. For the quadratic loss and targets in `[-B, B]`, with `step = 1 / (8 B^2)`, the loss of the forest exceeds that of any pruning `T` by at most `4 B^2 (|T| + 1) log n`; for classification with the logarithmic loss and `step = 1`, by at most `|T| log 2 + (|T| + 1)(K - 1)/4 * log(4n)`. Against the smallest pruning, the root alone, the bound is just `log 2 / step`.
 
 ![Loss of the forest minus loss of the root alone, on two kinds of targets](../assets/forest/regret.png)
 
@@ -73,7 +79,7 @@ On the left the targets are independent of `x`, so the root is the best answer, 
 | `n_trees` | number of trees | 10 | 10 |
 | `step` | learning rate `eta` of the exponential weights | 1.0 | 0.125 |
 | `dirichlet` | symmetric Dirichlet parameter of the forecaster of a node (classifier only) | 0.5 | |
-| `low`, `high` | the two ends of every feature | 0.0, 1.0 | 0.0, 1.0 |
+| `low`, `high` | `None`: each node keeps the range of its samples; two numbers: the fixed box that the trees cut | `None` | `None` |
 | `classes` | the label set, when known (classifier only); `None` grows it with the stream | `None` | |
 | `seed` | seed of the partitions | `None` | `None` |
 | `feature_keys` | names of the features; `None` takes the sorted keys of the first sample | `None` | `None` |

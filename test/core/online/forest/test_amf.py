@@ -257,7 +257,7 @@ def test_regressor_skips_a_non_numeric_target():
 
 
 def test_inputs_outside_the_box_are_clipped():
-    f = AggregatedMondrianForestRegressor(n_trees=1, seed=0)
+    f = AggregatedMondrianForestRegressor(n_trees=1, low=0.0, high=1.0, seed=0)
     f.learn_one({"a": 7.0}, 1.0)
     f.learn_one({"a": 1.0}, 1.0)
     assert f.n_seen_ == 2 and f.trees_[0].n_nodes == 1

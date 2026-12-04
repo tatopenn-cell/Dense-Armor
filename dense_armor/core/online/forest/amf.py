@@ -37,14 +37,23 @@ from the loss of every node, so a cell that has predicted badly is
 discounted, at a cost of two weights per node and no lifetime
 parameter.
 
-What is implemented, and what is not. This is the version of Section 2
-of the paper, on an unrestricted Mondrian partition of a box (Algorithm
-2, page 9): the first sample in a cell is kept, and a second sample
-splits the cell until the two are separated. The version of Section 4
-(restricted partition, splits above existing nodes, Algorithms 4 to 6,
-pages 17-19), which the paper uses in its experiments and for which it
-states no guarantee, is not implemented. The regret bounds below are
-those of the implemented version.
+The two partitions. With ``low`` and ``high`` left to ``None`` (default)
+the trees use the restricted Mondrian partition of Section 4 (Algorithms
+4 to 6, pages 17-19), the one of the experiments of the paper: a node
+keeps its birth time and the range of the samples it has seen, a sample
+outside the range may insert a split below the node, and no box is
+assumed. The paper states no guarantee for it. With two numbers the trees
+use the version of Section 2, on an unrestricted Mondrian partition of
+the box (Algorithm 2, page 9): the first sample in a cell is kept, and a
+second sample splits the cell until the two are separated. The regret
+bounds below are those of this version.
+
+Two differences from the text in the restricted version. A leaf is not
+split by a sample inside its range, where line 4 of Algorithm 5 read
+literally would draw a coordinate with all probabilities zero. In the
+prediction (Algorithm 6) the total weights of the nodes above the drawn
+split are recomputed for the tree with that split, so that the two
+coefficients of every average sum to one.
 
 Regret, as the paper states it (page 13). With ``step = 1`` and the
 logarithmic loss, for every finite subtree ``T`` of the partition and
@@ -82,8 +91,9 @@ Choices the paper does not fix, stated as my choice:
 - The label set grows with the stream: ``K`` is the number of labels
   seen so far, the current one included, unless ``classes`` fixes it
   as in the paper.
-- The input box is ``[low, high]`` on every feature; a value outside is
-  clipped to the box, since the paper takes inputs in ``[0, 1]^d``.
+- With ``low`` and ``high`` given, the input box is ``[low, high]`` on every
+  feature; a value outside is clipped to the box, since Section 2 takes
+  inputs in ``[0, 1]^d``.
 - Prediction draws the splits that would separate the query from the
   sample of its cell and discards them (page 10), so ``predict_one``
   is random; it never changes the trees.
@@ -329,13 +339,174 @@ class _AmfTree:
         return out
 
 
+class _RNode:
+    """One node of a restricted tree: birth time, range of the data it has seen, weights."""
+
+    __slots__ = ("hi", "j", "left", "lo", "lw", "lwb", "right", "s", "stat", "tau")
+
+    def __init__(self, stat: Any, tau: float = 0.0) -> None:
+        self.j = 0
+        self.s = 0.0
+        self.tau = tau
+        self.lo: np.ndarray | None = None
+        self.hi: np.ndarray | None = None
+        self.left: _RNode | None = None
+        self.right: _RNode | None = None
+        self.lw = 0.0
+        self.lwb = 0.0
+        self.stat = stat
+
+
+class _AmfRestrictedTree:
+    """One tree on the restricted Mondrian partition (Section 4, Algorithms 4 to 6)."""
+
+    def __init__(
+        self,
+        d: int,
+        step: float,
+        forecaster: Any,
+        rng: np.random.Generator,
+        max_nodes: int | None = None,
+    ) -> None:
+        self.max_nodes = max_nodes
+        self.d = d
+        self.step = step
+        self.fc = forecaster
+        self.rng = rng
+        self.root = _RNode(forecaster.empty())
+        self.n_nodes = 1
+
+    def _can_grow(self) -> bool:
+        return self.max_nodes is None or self.n_nodes + 2 <= self.max_nodes
+
+    def _extension(self, node: _RNode, x: np.ndarray) -> np.ndarray:
+        """``(x - hi)+ + (lo - x)+`` of every coordinate (line 2 of Algorithm 5)."""
+        return np.maximum(x - node.hi, 0.0) + np.maximum(node.lo - x, 0.0)
+
+    def _splits(self, node: _RNode, total: float) -> float | None:
+        """The time of a split below ``node``, or ``None`` (lines 3 and 4 of Algorithm 5).
+
+        ``total`` is the sum of the extensions. A point inside the range
+        never splits, also at a leaf.
+        """
+        if not total > 0.0 or not self._can_grow():
+            return None
+        time = node.tau + float(self.rng.exponential(1.0 / total))
+        if node.left is not None and not time < node.left.tau:
+            return None
+        return time
+
+    def _split(self, node: _RNode, x: np.ndarray, ext: np.ndarray, time: float) -> None:
+        """Insert two nodes below ``node``: a leaf for ``x`` and the former
+        content of ``node`` (lines 5 to 12 of Algorithm 5)."""
+        p = ext.astype(np.float64)
+        j = int(self.rng.choice(self.d, p=p / p.sum()))
+        below = bool(x[j] < node.lo[j])
+        if below:
+            s = float(self.rng.uniform(float(x[j]), float(node.lo[j])))
+        else:
+            s = float(self.rng.uniform(float(node.hi[j]), float(x[j])))
+        old = _RNode(self.fc.copy(node.stat), time)
+        old.j, old.s = node.j, node.s
+        old.left, old.right = node.left, node.right
+        old.lo, old.hi = node.lo.copy(), node.hi.copy()
+        old.lw, old.lwb = node.lw, node.lwb
+        leaf = _RNode(self.fc.empty(), time)
+        leaf.lo, leaf.hi = x.copy(), x.copy()
+        node.j, node.s = j, s
+        node.left, node.right = (leaf, old) if below else (old, leaf)
+        self.n_nodes += 2
+
+    def add_point(self, x: np.ndarray) -> None:
+        """Update the ranges and the partition with ``x`` (Algorithm 5)."""
+        node = self.root
+        if node.lo is None:
+            node.lo, node.hi = x.copy(), x.copy()
+            return
+        while True:
+            ext = self._extension(node, x)
+            time = self._splits(node, float(ext.sum()))
+            if time is not None:
+                self._split(node, x, ext, time)
+            np.minimum(node.lo, x, out=node.lo)
+            np.maximum(node.hi, x, out=node.hi)
+            if time is not None or node.left is None:
+                return
+            node = node.left if x[node.j] <= node.s else node.right
+
+    def _descend(self, x: np.ndarray) -> list:
+        path = [self.root]
+        node = self.root
+        while node.left is not None and node.right is not None:
+            node = node.left if x[node.j] <= node.s else node.right
+            path.append(node)
+        return path
+
+    def update_weights(self, x: np.ndarray, y: Any) -> None:
+        """Update the weights and forecasters from the leaf of ``x`` to the
+        root (lines 7 to 14 of Algorithm 4)."""
+        for node in reversed(self._descend(x)):
+            node.lw -= self.step * self.fc.loss(node.stat, y)
+            if node.left is None:
+                node.lwb = node.lw
+            else:
+                node.lwb = (
+                    float(np.logaddexp(node.lw, node.left.lwb + node.right.lwb)) - _LOG2
+                )
+            self.fc.update(node.stat, y)
+
+    def leaf_prediction(self, x: np.ndarray) -> Any:
+        """Forecaster of the leaf that contains ``x``: the unaggregated prediction."""
+        return self.fc.predict(self._descend(x)[-1].stat)
+
+    def predict(self, x: np.ndarray) -> Any:
+        """Aggregated prediction at ``x`` (Algorithm 6).
+
+        The split that ``x`` would create is drawn and not stored. The
+        total weight of the nodes above it is recomputed for the tree with
+        that split, as Algorithm 4 would, so that the two coefficients of
+        every average sum to one.
+        """
+        if self.root.lo is None:
+            return self.fc.predict(self.root.stat)
+        path: list = []
+        node = self.root
+        new_leaf = False
+        while True:
+            if self._splits(node, float(self._extension(node, x).sum())) is not None:
+                new_leaf = True
+                break
+            if node.left is None:
+                break
+            path.append(node)
+            node = node.left if x[node.j] <= node.s else node.right
+        out = self.fc.predict(node.stat)
+        total = node.lwb
+        if new_leaf:
+            kept = node.lwb
+            total = float(np.logaddexp(node.lw, kept)) - _LOG2
+            c1 = 0.5 * math.exp(node.lw - total)
+            c2 = 0.5 * math.exp(kept - total)
+            out = self.fc.mix(c1, out, c2, self.fc.predict(self.fc.empty()))
+        child = node
+        for parent in reversed(path):
+            other = parent.right if child is parent.left else parent.left
+            below = other.lwb + total
+            total = float(np.logaddexp(parent.lw, below)) - _LOG2
+            c1 = 0.5 * math.exp(parent.lw - total)
+            c2 = 0.5 * math.exp(below - total)
+            out = self.fc.mix(c1, self.fc.predict(parent.stat), c2, out)
+            child = parent
+        return out
+
+
 class _Forest:
     """Shared machinery of the two forests: keys, box, trees, counters."""
 
     n_trees: int
     step: float
-    low: float
-    high: float
+    low: float | None
+    high: float | None
     seed: int | None
     feature_keys: list | None
     max_nodes: int | None
@@ -363,14 +534,17 @@ class _Forest:
             return None
         if not np.isfinite(v).all():
             return None
+        if self.low is None:
+            return v
         return np.clip(v, self.low, self.high)
 
     def _make_trees(self, d: int, forecaster: Any) -> None:
+        box = () if self.low is None else (self.low, self.high)
+        tree = _AmfRestrictedTree if self.low is None else _AmfTree
         self.trees_ = [
-            _AmfTree(
+            tree(
                 d,
-                self.low,
-                self.high,
+                *box,
                 self.step,
                 forecaster,
                 np.random.default_rng(int(self._rng.integers(2**31 - 1))),
@@ -380,7 +554,12 @@ class _Forest:
         ]
 
     def _check(
-        self, n_trees: int, step: float, low: float, high: float, max_nodes: int | None
+        self,
+        n_trees: int,
+        step: float,
+        low: float | None,
+        high: float | None,
+        max_nodes: int | None,
     ) -> None:
         if max_nodes is not None and max_nodes < 1:
             raise ValueError(f"max_nodes must be >= 1, got {max_nodes}")
@@ -388,7 +567,11 @@ class _Forest:
             raise ValueError(f"n_trees must be >= 1, got {n_trees}")
         if step <= 0.0:
             raise ValueError(f"step must be > 0, got {step}")
-        if not low < high:
+        if (low is None) != (high is None):
+            raise ValueError(
+                f"low and high are given together or not at all, got low={low}, high={high}"
+            )
+        if low is not None and not low < high:
             raise ValueError(f"low must be < high, got low={low}, high={high}")
 
 
@@ -417,8 +600,12 @@ class AggregatedMondrianForestClassifier(_Forest, Classifier):
             1.0, the value of Corollary 1 for the logarithmic loss.
         dirichlet: symmetric Dirichlet parameter of the forecaster of a
             node. Default 0.5, the Krichevsky-Trofimov forecaster.
-        low: lower end of every feature. Default 0.0.
-        high: upper end of every feature. Default 1.0.
+        low: lower end of every feature, or ``None`` (default). With
+            ``None`` the partition is the restricted one: every node keeps
+            the range of the samples it has seen and no value is clipped.
+        high: upper end of every feature, or ``None`` (default); given
+            together with ``low``. With two numbers the partition cuts the
+            box ``[low, high]`` and a value outside it is clipped.
         classes: the label set, when known. ``None`` grows it with the
             stream.
         seed: seed of the generator of the partitions.
@@ -459,8 +646,8 @@ class AggregatedMondrianForestClassifier(_Forest, Classifier):
         n_trees: int = 10,
         step: float = 1.0,
         dirichlet: float = 0.5,
-        low: float = 0.0,
-        high: float = 1.0,
+        low: float | None = None,
+        high: float | None = None,
         classes: list | None = None,
         seed: int | None = None,
         feature_keys: list | None = None,
@@ -550,8 +737,12 @@ class AggregatedMondrianForestRegressor(_Forest, Regressor):
         step: learning rate ``eta``. Default 0.125, which is
             ``1 / (8 B^2)`` of Corollary 2 for targets in ``[-1, 1]``;
             for targets in ``[-B, B]`` pass ``1 / (8 B^2)``.
-        low: lower end of every feature. Default 0.0.
-        high: upper end of every feature. Default 1.0.
+        low: lower end of every feature, or ``None`` (default). With
+            ``None`` the partition is the restricted one: every node keeps
+            the range of the samples it has seen and no value is clipped.
+        high: upper end of every feature, or ``None`` (default); given
+            together with ``low``. With two numbers the partition cuts the
+            box ``[low, high]`` and a value outside it is clipped.
         seed: seed of the generator of the partitions.
         feature_keys: names of the features. ``None`` takes the sorted
             keys of the first sample.
@@ -586,8 +777,8 @@ class AggregatedMondrianForestRegressor(_Forest, Regressor):
         self,
         n_trees: int = 10,
         step: float = 0.125,
-        low: float = 0.0,
-        high: float = 1.0,
+        low: float | None = None,
+        high: float | None = None,
         seed: int | None = None,
         feature_keys: list | None = None,
         max_nodes: int | None = 10000,
