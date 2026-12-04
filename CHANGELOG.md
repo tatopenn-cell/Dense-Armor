@@ -7,10 +7,12 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/).
 ### Fixed
 - `FrameFeatures`, `PatchFeatures` and `BagOfVisualWords` read a dict with the key `frame` or `array`, as the other vision classes do. Before, `{"array": frame}` was counted as a missing frame, so `FrameAnomaly` fed with such dicts never saw them.
 - `FrameFeatures`, `PatchFeatures`, `BagOfVisualWords` and `PatchMemory` raise on a wrong input (`TypeError` for the wrong type, `ValueError` for the wrong keys or shape) instead of counting it. A missing or non-finite reading is still skipped and counted in `n_missing`.
-
-### Fixed
+- `OnlineVAR` no longer diverges to `nan` on data of large scale: the step `alpha / (1 + t)` is lowered to `1 / ||Phi||` when it would be above it. Where it was already below, the results are the same.
 - A sample with `NaN` or infinity no longer poisons a model for good: `OnlineGaussianNB`, `OnlineSoftmaxRegression`, `RecursiveLeastSquares`, `DriftAdaptiveClassifier`, `OnlinePlattScaling` and `ExponentiallyWeightedAverageRegressor` skip it and count it in `n_missing`; the running statistics, the correlations, the shrinkage covariance, `StudentT`, `GARCH11`, `OnlineGaussianMixture` and the quantile sketches treat infinity as they treat `NaN`. `AdaptiveRandomForestClassifier` and `ComplementNB` skip a `NaN` label.
 - `check_estimator` has `check_non_finite_does_not_poison`, for the estimators outside `core.deep`.
+
+### Changed
+- `RNN`, `GRU` and `LSTM` run their time loop with `jax.lax.scan` under `jax.jit`, so the compiled program does not grow with the sequence: with `Trainer(compile=True)` an `LSTM` at sequence length 32 trains two epochs in 0.5 s where it took 18.6 s, most of it compilation. Outside `jit` the loop and the results are the same bit for bit. Under `jit` the weights of an `LSTM` after training differ from the earlier ones by rounding (relative 1.8e-6 in float32, 3.1e-14 in float64).
 
 ### Changed
 - `skip_one(x, t=None)` on the Kalman filters, `OnlineAR` and `OnlineVAR` lets one step pass without a measurement, and `Protected` calls it on a flagged sample in place of skipping the model. The filters only predict, as they already did on a missing measurement. `OnlineAR` and `OnlineVAR` now move their lags also on a missing or non-finite value: until the gap has left the lags they do not update the coefficients and `predict_one` returns `None`. Before, their lags stayed where they were.

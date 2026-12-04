@@ -24,6 +24,10 @@ Differences from Procedure 2 that are kept on purpose:
   with ``beta`` a lower bound of ``lambda_min(Phi[t])`` and gives a
   logarithmic bound. The default schedule here is neither, so no regret
   bound is claimed for it.
+- The step is also never above ``1 / ||Phi||``, the largest sum of the
+  absolute values of a row, which bounds the largest eigenvalue: a
+  gradient step on this quadratic is then stable for any scale of the
+  data. This bound is a choice of this implementation, not of the paper.
 
 References:
     Zaman, B., Lopez Ramos, L. M., Romero, D., Beferull-Lozano, B.
@@ -243,14 +247,13 @@ class OnlineVAR(Transformer):
     Memory is constant in the stream length and quadratic in
     ``N * order`` (the matrix ``Phi``).
 
-    Stability: the step is a gradient step on a quadratic whose
-    curvature is ``Phi``, so it needs ``alpha * lambda_max(Phi) / (1 + t)
-    < 2`` where ``lambda_max(Phi) / t`` is about the variance of the
-    stacked samples. With ``lam = 1`` and independent channels of
-    standard deviation 1.5 the default ``alpha = 1.0`` diverges (values
-    of order 1e265 after 2000 samples), while ``alpha = 0.1`` stays
-    bounded up to a standard deviation of 3. Scale the channels to
-    unit variance or lower ``alpha`` in proportion to the variance.
+    Stability: the step is ``alpha / (1 + t)``, lowered to ``1 / ||Phi||``
+    (the largest sum of the absolute values of a row of ``Phi``) when it
+    would be above it, so the recursion does not diverge whatever the scale
+    of the channels. Where ``alpha / (1 + t)`` is already below that value
+    the result is the same as with the step alone. On data of large scale
+    the lowered step learns slowly; channels of about unit variance are
+    still the right input.
 
     Args:
         order: number of past vectors used in the prediction.
@@ -364,6 +367,9 @@ class OnlineVAR(Transformer):
         self._r = self.lam * self._r + np.outer(v, g)
         grad = self._a @ self._phi.T - self._r
         step = self.alpha / (1.0 + self._t)
+        curvature = float(np.abs(self._phi).sum(axis=1).max())
+        if curvature * step > 1.0:
+            step = 1.0 / curvature
         a_f = self._a - step * grad
         if self.group_lambda > 0.0:
             n_ch = v.size
