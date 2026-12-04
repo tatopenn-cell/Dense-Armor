@@ -138,11 +138,17 @@ _STREAM_METHODS = ("learn_one", "predict_one", "predict_proba_one", "score_one",
 
 
 def _array_in(fn):
-    """``fn(self, x, ...)`` with an array, list or tuple ``x`` turned into a dict."""
+    """``fn(self, x, ...)`` with an array, list or tuple ``x`` turned into a dict.
+
+    A class with ``_arrays_as_given = True`` reads arrays itself and gets ``x``
+    as it is.
+    """
 
     @functools.wraps(fn)
     def wrapper(self, x=None, *args, **kwargs):
-        return fn(self, as_dict(x), *args, **kwargs)
+        if not self._arrays_as_given:
+            x = as_dict(x)
+        return fn(self, x, *args, **kwargs)
 
     wrapper._array_in = True
     return wrapper
@@ -150,6 +156,8 @@ def _array_in(fn):
 
 class Estimator(Root, metaclass=_PipelineAwareMeta):
     """Root class for every Dense-Armor estimator."""
+
+    _arrays_as_given = False
 
     _supervised: bool = True
 

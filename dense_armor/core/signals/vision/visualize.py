@@ -104,6 +104,8 @@ class FalseColor(Transformer):
         True
     """
 
+    _arrays_as_given = True
+
     memory_class = "O(HW)"
 
     def __init__(self, colormap: str = "gray", log_scale: bool = False,
@@ -168,6 +170,8 @@ class Overlay(Transformer):
         >>> out["rgb"].shape
         (32, 32, 3)
     """
+
+    _arrays_as_given = True
 
     memory_class = "O(HW)"
 

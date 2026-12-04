@@ -70,6 +70,8 @@ class FrameNormalizer(Transformer):
         True
     """
 
+    _arrays_as_given = True
+
     memory_class = "O(HW)"
 
     def __init__(

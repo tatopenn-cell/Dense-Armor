@@ -255,6 +255,8 @@ class DifferenceImage(Transformer):
         1.0
     """
 
+    _arrays_as_given = True
+
     memory_class = "O(HW)"
 
     def __init__(self, alpha: float = 0.01, outlier_sigma: float = 3.0) -> None:
