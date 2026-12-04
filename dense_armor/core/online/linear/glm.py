@@ -33,6 +33,7 @@ import jax.numpy as jnp
 import numpy as np
 
 from dense_armor._dtype import as_default_array, get_default_dtype
+from dense_armor.core.online.optim._grow import grow_state
 from dense_armor.roles import Classifier, Regressor
 
 
@@ -59,6 +60,27 @@ def _nan_in_input(xv, y) -> bool:
     return not bool(np.isfinite(yv))
 
 
+def _add_new_features(model: Any, x: Any) -> bool:
+    """Give a weight of 0 to every feature of ``x`` that ``model`` has not seen.
+
+    Only without ``feature_keys``, and only for finite values: a new
+    feature with a value that cannot be used waits for the next sample.
+    True if a weight was added.
+    """
+    if model.feature_keys is not None or model._w is None or model._keys is None:
+        return False
+    d = model._as_dict(x)
+    known = set(model._keys)
+    new = [k for k in d if k not in known and np.isfinite(_as_float(d[k]))]
+    if not new:
+        return False
+    old = model._w.size
+    model._keys = model._keys + sorted(new)
+    model._w = np.concatenate([model._w, np.zeros(len(new), dtype=model._w.dtype)])
+    grow_state(model.optimizer, old, old + len(new))
+    return True
+
+
 class LinearRegression(Regressor):
     """Online linear regression with squared loss.
 
@@ -74,8 +96,10 @@ class LinearRegression(Regressor):
         l2: L2 regularization strength, 0.0 for none.
         intercept: if True, prepend a constant 1 to the features and
             learn a bias together with the weights.
-        feature_keys: explicit list of feature keys. None sorts the
-            keys of the first dict seen.
+        feature_keys: explicit list of feature keys, fixed. None takes the
+            features as they appear: the sorted keys of the first dict, and
+            then every new key with a finite value gets a weight that starts
+            at 0. A key missing from a sample counts as 0.
 
     Examples:
         >>> from dense_armor.core.online.optim import SGD
@@ -183,6 +207,8 @@ class LinearRegression(Regressor):
         if _nan_in_input(xv, y):
             self.n_missing_ += 1
             return self
+        if _add_new_features(self, x):
+            xv = self._row(x)
         self._ensure_weights(xv.size)
         assert self._w is not None
         pred = float(self._w @ xv)
@@ -279,8 +305,10 @@ class LogisticRegression(Classifier):
         optimizer: any optimizer from dense_armor.core.online.optim.
         l2: L2 regularization strength, 0.0 for none.
         intercept: if True, prepend a constant 1 to the features.
-        feature_keys: explicit list of feature keys. None sorts the
-            keys of the first dict seen.
+        feature_keys: explicit list of feature keys, fixed. None takes the
+            features as they appear: the sorted keys of the first dict, and
+            then every new key with a finite value gets a weight that starts
+            at 0. A key missing from a sample counts as 0.
 
     Examples:
         >>> from dense_armor.core.online.optim import SGD
@@ -392,6 +420,8 @@ class LogisticRegression(Classifier):
         if _nan_in_input(xv, y):
             self.n_missing_ += 1
             return self
+        if _add_new_features(self, x):
+            xv = self._row(x)
         self._ensure_weights(xv.size)
         assert self._w is not None
         z = float(self._w @ xv)
