@@ -4508,7 +4508,7 @@ Public methods:
 
 *Module:* `dense_armor.core.signals.vision.robustness`
 *Bases:* Transformer
-*Guide:* [robustness.md](../robustness.md)
+*Guide:* [ml/vision.md](../ml/vision.md)
 
 Bring a frame into ``[0, 1]`` and flag the difficult cases.
 
