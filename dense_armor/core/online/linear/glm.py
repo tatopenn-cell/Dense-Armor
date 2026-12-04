@@ -44,9 +44,13 @@ def _as_float(v) -> float:
         return float("nan")
 
 
+_F32 = np.dtype(np.float32)
+_F32_EDGE = 3.4028235677973366e38
+
+
 def _nan_in_input(xv, y) -> bool:
     """True if any feature in xv or the target y is NaN or infinite."""
-    if not np.all(np.isfinite(xv)):
+    if not np.isfinite(xv).all():
         return True
     try:
         yv = float(y)
@@ -139,10 +143,19 @@ class LinearRegression(Regressor):
 
     def _row(self, x) -> np.ndarray:
         x = self._as_dict(x)
-        keys = self._resolve_keys(x)
-        xv = as_default_array([_as_float(x.get(k, 0.0)) for k in keys])
+        keys = self._keys if self._keys is not None else self._resolve_keys(x)
+        vals = [_as_float(x.get(k, 0.0)) for k in keys]
+        if get_default_dtype() == _F32 and all(
+            -_F32_EDGE < v < _F32_EDGE or v != v for v in vals
+        ):
+            xv = np.array(vals, dtype=_F32)
+        else:
+            xv = as_default_array(vals)
         if self.intercept:
-            return np.concatenate([[1.0], xv])
+            row = np.empty(xv.size + 1, dtype=np.float64)
+            row[0] = 1.0
+            row[1:] = xv
+            return row
         return xv
 
     def _ensure_weights(self, n: int) -> None:
@@ -337,10 +350,19 @@ class LogisticRegression(Classifier):
 
     def _row(self, x) -> np.ndarray:
         x = self._as_dict(x)
-        keys = self._resolve_keys(x)
-        xv = as_default_array([_as_float(x.get(k, 0.0)) for k in keys])
+        keys = self._keys if self._keys is not None else self._resolve_keys(x)
+        vals = [_as_float(x.get(k, 0.0)) for k in keys]
+        if get_default_dtype() == _F32 and all(
+            -_F32_EDGE < v < _F32_EDGE or v != v for v in vals
+        ):
+            xv = np.array(vals, dtype=_F32)
+        else:
+            xv = as_default_array(vals)
         if self.intercept:
-            return np.concatenate([[1.0], xv])
+            row = np.empty(xv.size + 1, dtype=np.float64)
+            row[0] = 1.0
+            row[1:] = xv
+            return row
         return xv
 
     def _ensure_weights(self, n: int) -> None:

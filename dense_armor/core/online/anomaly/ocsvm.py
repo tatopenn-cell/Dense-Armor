@@ -308,14 +308,11 @@ class OneClassSGD(AnomalyDetector):
         if not np.isfinite(v).all():
             self.n_missing_ += 1
             return self
-        try:
-            x_unit = self._to_unit(x)
-        except (KeyError, TypeError, ValueError):
-            self.n_missing_ += 1
-            return self
-        self._update_threshold(self._raw_score(x))
+        assert self._mean is not None and self._std is not None
+        x_unit = (v - self._mean) / self._std
         z = self._rff(x_unit)
         assert self._w is not None
+        self._update_threshold(float(self._rho - float(self._w @ z)))
         self._n += 1
         eta = self.step / self._n
         proj = float(self._w @ z)
