@@ -16,6 +16,7 @@ This release changes the default partition of the aggregated Mondrian forests, a
 
 ### Fixed
 - `DenStream` and `OnlineKMeans` used only one feature of a dict with several entries, the one of the first key in alphabetical order, so groups that differed in the other features were merged. Since 1.8.0, which turns an array into such a dict, this also happened with array input. Every feature is used now, in the order of the keys of the first sample; a sample with other features is counted in `n_missing`. If you use these two classes with 1.8.0, fit them again after the update.
+- `OnlineNetVector` and the video classes `Kinematics`, `MovingObjectTracker`, `DifferenceImage`, `FrameNormalizer`, `FalseColor`, `Overlay` and `FrameWindow` read an array as it is again. Since 1.8.0 a one-dimensional array reached them as a dict: with `feature_keys`, `OnlineNetVector` predicted 0.0, and the video classes raised or answered zeros.
 - The compiled build of 1.8.0 failed with Cython 3.3.
 - On Windows the compiled core of `ADWIN` did not run, because the C `long` is 32-bit there; it uses 64-bit integers, which also keeps long windows from overflowing.
 

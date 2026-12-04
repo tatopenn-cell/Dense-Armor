@@ -63,6 +63,8 @@ class OnlineNetVector(Regressor):
         1
     """
 
+    _arrays_as_given = True
+
     budget_s = 0.06
     memory_class = "O(1)"
 

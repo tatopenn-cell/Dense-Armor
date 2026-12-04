@@ -321,6 +321,8 @@ class Kinematics(Transformer):
         1.414
     """
 
+    _arrays_as_given = True
+
     memory_class = "O(cycle_window + N)"
 
     def __init__(self, triples=None, pairs=None, cycle_window: int = 30) -> None:

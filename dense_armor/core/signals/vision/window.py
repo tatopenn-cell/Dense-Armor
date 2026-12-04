@@ -80,6 +80,8 @@ class FrameWindow(Transformer):
         True
     """
 
+    _arrays_as_given = True
+
     memory_class = "O(n)"
 
     def __init__(
