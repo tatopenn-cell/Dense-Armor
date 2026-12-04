@@ -77,11 +77,13 @@ class Protected(Estimator):
         self._detector_taught = False
         self._learn_calls = 0
 
-    def _require_a_taught_detector(self) -> None:
+    def _require_a_taught_detector(self, x: dict) -> None:
         """From the second ``learn_one``, refuse a detector that nobody trains.
 
         The first call is let through: a detector trained by hand after the
-        model learns its first sample between the two.
+        model learns its first sample between the two. A detector that
+        learning ``x`` does not change is a fixed rule and has nothing to be
+        taught.
         """
         if self.train_detector or self._detector_taught:
             return
@@ -103,7 +105,16 @@ class Protected(Estimator):
                 if "missing" not in k and k not in ("_t_last", "_dts", "threshold", "_threshold_fixed")
             }
 
-        if _same_state(learned(clone()), learned(detector)):
+        new = learned(clone())
+        if _same_state(new, learned(detector)):
+            probe: Any = clone()
+            try:
+                probe.learn_one(x)
+            except NotImplementedError:
+                probe = clone()
+            if _same_state(new, learned(probe)):
+                self._detector_taught = True
+                return
             raise RuntimeError(
                 f"{type(detector).__name__} has learned nothing, so Protected would "
                 "never flag: pass train_detector=True or train the detector yourself"
@@ -148,7 +159,7 @@ class Protected(Estimator):
         return float(x[key])
 
     def learn_one(self, x: dict, y: Any = None, t: float | None = None):
-        self._require_a_taught_detector()
+        self._require_a_taught_detector(x)
         if self._flagged(x, update=True):
             return self
         m: Any = self.model

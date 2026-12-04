@@ -44,3 +44,18 @@ def test_a_detector_trained_before_is_accepted():
     p = _make(detector)
     for _ in range(3):
         p.learn_one({"one": 1.0, "r": 1.0}, 1.0)
+
+
+def test_a_fixed_rule_with_nothing_to_learn_is_accepted():
+    from dense_armor.roles import AnomalyDetector
+
+    class Limit(AnomalyDetector):
+        def learn_one(self, x, t=None):
+            return self
+
+        def score_one(self, x, t=None):
+            return abs(float(x["one"]))
+
+    p = _make(Limit())
+    for _ in range(5):
+        p.learn_one({"one": 1.0}, 1.0)
