@@ -323,8 +323,7 @@ class AdaptiveRandomForestClassifier(Classifier):
         return _Member(self._new_tree(), self._new_drift(), self._new_warning())
 
     def _train(self, tree: Any, d: dict, y: Any) -> None:
-        for _ in range(int(self._rng.poisson(self.lambda_))):
-            tree.learn_one(d, y)
+        tree._learn_copies(d, y, int(self._rng.poisson(self.lambda_)))
 
     def _promote(self, m: _Member) -> None:
         m.tree = m.background if m.background is not None else self._new_tree()

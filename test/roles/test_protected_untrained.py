@@ -59,3 +59,30 @@ def test_a_fixed_rule_with_nothing_to_learn_is_accepted():
     p = _make(Limit())
     for _ in range(5):
         p.learn_one({"one": 1.0}, 1.0)
+
+
+class _Score:
+    def __init__(self):
+        self.threshold = 3.0
+
+    def score_one(self, x, t=None):
+        return 0.0
+
+
+def test_a_detector_that_cannot_learn_is_accepted():
+    p = Protected(RecursiveLeastSquares(feature_keys=["one"]), _Score())
+    for _ in range(3):
+        p.learn_one({"one": 1.0}, 1.0)
+
+
+def test_a_detector_whose_learn_one_is_not_implemented_is_accepted():
+    from dense_armor.roles import AnomalyDetector
+
+    class Rule(AnomalyDetector):
+        def score_one(self, x, t=None):
+            return 0.0
+
+    p = _make(Rule())
+    p._require_a_taught_detector({"one": 1.0})
+    p._require_a_taught_detector({"one": 1.0})
+    assert p._detector_taught
