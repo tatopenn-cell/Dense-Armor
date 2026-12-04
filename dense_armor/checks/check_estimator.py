@@ -363,6 +363,10 @@ def check_non_finite_does_not_poison(est: Root) -> None:
         return
     poisoned = [name for name, v in answers(learned).items() if not _finite(v)]
     assert not poisoned, f"a non-finite sample leaves {poisoned} non-finite after clean samples"
+    proba = answers(learned).get("predict_proba_one")
+    if isinstance(est, Classifier) and isinstance(proba, dict):
+        odd = [k for k in proba if isinstance(k, (float, np.floating)) and not np.isfinite(k)]
+        assert not odd, f"a NaN label has become a class: {odd}"
 
 
 def _same_state(a, b, depth: int = 0, seen: set | None = None) -> bool:
