@@ -58,7 +58,7 @@ jobs:
       - name: The release tag is the version of the package
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
-          version=$(sed -n -E 's/^version = "(.*)"//p' pyproject.toml)
+          version=$(sed -n -E 's/^version = "(.*)"/\1/p' pyproject.toml)
           test "v$version" = "$GITHUB_REF_NAME" || { echo "::error::tag $GITHUB_REF_NAME, version $version"; exit 1; }
       - run: pip install build twine
       - run: python -m build
