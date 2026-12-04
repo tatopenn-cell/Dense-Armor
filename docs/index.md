@@ -135,26 +135,33 @@ for t, (x, y) in enumerate(stream):
 
 Each call to `learn_one` updates the model with the new sample. No epochs, no batches.
 
-## The first protected model, in five lines
+## The first protected model
+
+A joint torque sits around 2 N·m with a little noise. From sample 400 to 419 a fault adds 50 N·m. The model learns the normal torque; the detector reads the measured torque, `r`, and keeps the faulty samples away from the model.
 
 ```python
+import numpy as np
 from dense_armor.roles import AnomalyGate, Protected
-from dense_armor.core.online.anomaly.hst import HalfSpaceTrees
+from dense_armor.core.online.anomaly.filters import HampelScorer
 from dense_armor.core.online.learn.online_dynamics import RecursiveLeastSquares
 
-detector = AnomalyGate(HalfSpaceTrees(n_trees=25, depth=8, window=200))
 model = Protected(
-    model=RecursiveLeastSquares(lam=1.0, feature_keys=["one"]),
-    detector=detector,
-    fallback=0.0,
+    model=RecursiveLeastSquares(feature_keys=["one"]),
+    detector=AnomalyGate(HampelScorer(radius=25, n_sigmas=5.0, feature="r")),
+    train_detector=True,
 )
-for t, (x, y) in enumerate(stream):
-    model.learn_one({"one": 1.0}, tau[t])
+rng = np.random.default_rng(0)
+for t in range(600):
+    torque = 2.0 + 0.1 * rng.standard_normal() + (50.0 if 400 <= t < 420 else 0.0)
+    model.learn_one({"one": 1.0, "r": torque}, torque)
+print(round(float(model.model.predict_one({"one": 1.0})), 3))
 ```
 
-Same call as before, but when the detector flags the sample as anomalous, `learn_one` on
-the inner model is skipped and the prediction falls back to the last clean value. A
-payload fault no longer poisons the model's state.
+```
+1.998
+```
+
+The prediction is still the healthy torque. When the detector flags a sample, `learn_one` of the inner model is skipped, so the fault does not enter its state. `train_detector=True` makes the detector learn from the samples that are not flagged; without it the detector must be trained by the caller, and a detector that nobody trains is a `RuntimeError`.
 
 ## What is in here
 

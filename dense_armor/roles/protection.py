@@ -46,6 +46,9 @@ class Protected(Estimator):
     Raises:
         KeyError: on a sample without the ``feature`` key, when a drift
             detector is used.
+        RuntimeError: from the second ``learn_one``, with ``train_detector``
+            False, if the detector has a ``learn_one`` and is still as new:
+            nothing trains it, so it would never flag.
     """
 
     _supervised = False
@@ -71,6 +74,41 @@ class Protected(Estimator):
         self.feature = feature
         self.train_detector = train_detector
         self._last_good = fallback
+        self._detector_taught = False
+        self._learn_calls = 0
+
+    def _require_a_taught_detector(self) -> None:
+        """From the second ``learn_one``, refuse a detector that nobody trains.
+
+        The first call is let through: a detector trained by hand after the
+        model learns its first sample between the two.
+        """
+        if self.train_detector or self._detector_taught:
+            return
+        detector: Any = getattr(self.detector, "detector", self.detector)
+        clone = getattr(detector, "clone", None)
+        if not hasattr(detector, "learn_one") or not callable(clone):
+            self._detector_taught = True
+            return
+        self._learn_calls += 1
+        if self._learn_calls < 2:
+            return
+
+        from dense_armor.checks.check_estimator import _same_state
+
+        def learned(est: Any) -> dict:
+            return {
+                k: v
+                for k, v in vars(est).items()
+                if "missing" not in k and k not in ("_t_last", "_dts", "threshold", "_threshold_fixed")
+            }
+
+        if _same_state(learned(clone()), learned(detector)):
+            raise RuntimeError(
+                f"{type(detector).__name__} has learned nothing, so Protected would "
+                "never flag: pass train_detector=True or train the detector yourself"
+            )
+        self._detector_taught = True
 
     @property
     def budget_s(self) -> float | None:
@@ -110,6 +148,7 @@ class Protected(Estimator):
         return float(x[key])
 
     def learn_one(self, x: dict, y: Any = None, t: float | None = None):
+        self._require_a_taught_detector()
         if self._flagged(x, update=True):
             return self
         m: Any = self.model

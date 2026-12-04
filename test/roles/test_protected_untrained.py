@@ -1,0 +1,46 @@
+"""Protected refuses a detector that nobody trains instead of protecting nothing."""
+
+import numpy as np
+import pytest
+
+from dense_armor.core.online.anomaly.filters import HampelScorer
+from dense_armor.core.online.anomaly.hst import HalfSpaceTrees
+from dense_armor.core.online.anomaly.mahalanobis import OnlineRobustMahalanobis
+from dense_armor.core.online.anomaly.ocsvm import OneClassSGD
+from dense_armor.core.online.learn.online_dynamics import RecursiveLeastSquares
+from dense_armor.roles import AnomalyGate, Protected
+
+
+def _make(detector, **kw):
+    return Protected(RecursiveLeastSquares(feature_keys=["one"]), AnomalyGate(detector, threshold=3.0), **kw)
+
+
+@pytest.mark.parametrize(
+    "detector", [lambda: HampelScorer(radius=10, feature="r"), HalfSpaceTrees, OneClassSGD, OnlineRobustMahalanobis]
+)
+def test_the_second_sample_with_a_detector_nobody_trains_is_an_error(detector):
+    p = _make(detector())
+    p.learn_one({"one": 1.0, "r": 1.0}, 1.0)
+    with pytest.raises(RuntimeError, match="has learned nothing"):
+        p.learn_one({"one": 1.0, "r": 1.1}, 1.1)
+
+
+def test_train_detector_and_training_by_hand_are_accepted():
+    r = np.random.default_rng(0)
+    inside = _make(HampelScorer(radius=10, feature="r"), train_detector=True)
+    by_hand = _make(HampelScorer(radius=10, feature="r"))
+    for _ in range(30):
+        v = float(r.normal())
+        x = {"one": 1.0, "r": v}
+        inside.learn_one(x, v)
+        by_hand.learn_one(x, v)
+        by_hand.detector.learn_one(x)
+
+
+def test_a_detector_trained_before_is_accepted():
+    detector = HampelScorer(radius=10, feature="r")
+    for v in (1.0, 1.1, 0.9, 1.0, 1.05):
+        detector.learn_one({"r": v})
+    p = _make(detector)
+    for _ in range(3):
+        p.learn_one({"one": 1.0, "r": 1.0}, 1.0)
