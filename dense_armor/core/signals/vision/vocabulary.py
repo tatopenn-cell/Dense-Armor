@@ -167,7 +167,10 @@ class BagOfVisualWords(Transformer):
             self.n_missing_ += 1
             return {"hist": [0.0] * self.n_words}
         descs = self._descriptors(img)
-        if descs.shape[0] == 0 or self.kmeans_.centers_ is None:
+        if descs.shape[0] == 0:
+            self.n_missing_ += 1
+            return {"hist": [0.0] * self.n_words}
+        if self.kmeans_.centers_ is None:
             return {"hist": [0.0] * self.n_words}
         hist = np.zeros(self.n_words, dtype=get_default_dtype())
         for d in descs:
