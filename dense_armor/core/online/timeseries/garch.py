@@ -152,7 +152,7 @@ class GARCH11(Transformer):
             v = float(x[self._key(x)])
         except (KeyError, TypeError, ValueError):
             return None
-        return None if math.isnan(v) else v
+        return None if not math.isfinite(v) else v
 
     def learn_one(self, x: dict, y: Any = None, t: float | None = None) -> "GARCH11":
         """Update the conditional variance with one sample from ``x``."""

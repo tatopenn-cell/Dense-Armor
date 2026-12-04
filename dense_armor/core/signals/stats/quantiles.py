@@ -103,7 +103,7 @@ class DDSketch(Transformer):
             v = float(x[self._key(x)])
         except (KeyError, TypeError, ValueError):
             return None
-        return None if math.isnan(v) else v
+        return None if not math.isfinite(v) else v
 
     def _index(self, x: float) -> int:
         return math.ceil(math.log(x) / self.log_gamma_)
@@ -326,7 +326,7 @@ class TDigest(Transformer):
             v = float(x[self._key(x)])
         except (KeyError, TypeError, ValueError):
             return None
-        return None if math.isnan(v) else v
+        return None if not math.isfinite(v) else v
 
     def _effective_buffer(self) -> int:
         if self.buffer_size is not None:

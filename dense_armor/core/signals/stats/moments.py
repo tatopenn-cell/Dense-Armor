@@ -94,7 +94,7 @@ class RunningMoments(Transformer):
             v = float(x[self._key(x)])
         except (KeyError, TypeError, ValueError):
             return None
-        return None if math.isnan(v) else v
+        return None if not math.isfinite(v) else v
 
     def learn_one(
         self, x: dict, y: Any = None, t: float | None = None
@@ -563,7 +563,7 @@ class EWStats(Transformer):
             v = float(x[self._key(x)])
         except (KeyError, TypeError, ValueError):
             return None
-        return None if math.isnan(v) else v
+        return None if not math.isfinite(v) else v
 
     def learn_one(self, x: dict, y: Any = None, t: float | None = None) -> "EWStats":
         """Update the exponentially weighted mean and variance."""

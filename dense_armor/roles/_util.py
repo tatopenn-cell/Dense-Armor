@@ -103,3 +103,20 @@ def require_some_key(owner: str, x, keys) -> None:
     """
     if isinstance(x, dict) and x and keys and not any(k in x for k in keys):
         raise ValueError(f"{owner} reads the keys {list(keys)} and got {list(x)[:5]}")
+
+
+def not_usable(value) -> bool:
+    """True for ``None`` and for a number that is not finite.
+
+    A dict or an array is checked value by value; a value that is not a number,
+    such as a category, is usable.
+    """
+    if value is None:
+        return True
+    if isinstance(value, dict):
+        return any(not_usable(v) for v in value.values())
+    if isinstance(value, np.ndarray):
+        return value.dtype.kind == "f" and not bool(np.isfinite(value).all())
+    if isinstance(value, (float, np.floating)):
+        return not bool(np.isfinite(value))
+    return False

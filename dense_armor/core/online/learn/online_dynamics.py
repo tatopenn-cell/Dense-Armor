@@ -36,6 +36,7 @@ from dense_armor.core.online.anomaly.filters import HampelScorer
 from dense_armor.core.online.drift.detector import CUSUMDriftDetector
 from dense_armor.dynamics.urdf_dynamics import RigidBodyModel
 from dense_armor.roles import Regressor
+from dense_armor.roles._util import not_usable
 
 
 class RecursiveLeastSquares(Regressor):
@@ -98,6 +99,12 @@ class RecursiveLeastSquares(Regressor):
         self._keys: list | None = None
         self._w: np.ndarray | None = None
         self._P: np.ndarray | None = None
+        self.n_missing_ = 0
+
+    @property
+    def n_missing(self) -> int:
+        """Samples skipped because a value was missing or not finite."""
+        return self.n_missing_
 
     def _resolve_keys(self, x) -> list:
         if self._keys is not None:
@@ -118,6 +125,9 @@ class RecursiveLeastSquares(Regressor):
         self._P = self.delta * np.eye(d, dtype=get_default_dtype())
 
     def learn_one(self, x, y):
+        if not_usable(x) or not_usable(y):
+            self.n_missing_ += 1
+            return self
         xv = self._to_vec(x)
         if self._w is None:
             self._init(xv.size)
