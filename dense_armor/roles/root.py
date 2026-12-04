@@ -101,6 +101,14 @@ class Root:
     def _init_signature(self) -> inspect.Signature:
         return inspect.signature(type(self).__init__)
 
+    def _param_value(self, name: str) -> Any:
+        """The value of the constructor parameter ``name``, as ``clone`` must pass it.
+
+        The attribute of the same name; a class that changes that attribute
+        while it learns overrides this.
+        """
+        return getattr(self, name)
+
     def _get_params(self) -> dict[str, Any]:
         """Walk ``__init__`` and read each kwarg from the matching attribute.
 
@@ -123,7 +131,7 @@ class Root:
                 continue
             if not hasattr(self, name):
                 continue
-            val = getattr(self, name)
+            val = self._param_value(name)
             if isinstance(val, Root):
                 out[name] = (type(val), val._get_params())
             else:
@@ -153,7 +161,7 @@ class Root:
             ):
                 continue
             if hasattr(self, name):
-                out[name] = getattr(self, name)
+                out[name] = self._param_value(name)
         return out
 
     def set_params(self, **params: Any) -> 'Root':
@@ -189,7 +197,7 @@ class Root:
                 inspect.Parameter.VAR_POSITIONAL,
             ):
                 continue
-            cur = getattr(self, name, None)
+            cur = self._param_value(name) if hasattr(self, name) else None
             if name in new_params:
                 ov = new_params.pop(name)
                 if isinstance(cur, Root) and isinstance(ov, dict):

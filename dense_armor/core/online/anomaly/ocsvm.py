@@ -203,6 +203,12 @@ class OneClassSGD(AnomalyDetector):
         self._init_buf: list[np.ndarray] = []
         self._score_hist: deque = deque(maxlen=threshold_window)
 
+    def _param_value(self, name: str):
+        """``threshold`` is the one given: the attribute holds the adaptive one."""
+        if name == "threshold":
+            return self._threshold_fixed
+        return super()._param_value(name)
+
     def _unit_test_skips(self) -> set:
         return set()
 
