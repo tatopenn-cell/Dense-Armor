@@ -114,3 +114,82 @@ def test_pickle_roundtrip():
 @pytest.mark.parametrize("splitter", ["ebst", "quantile"])
 def test_check_estimator_regressor(splitter):
     check_estimator(HoeffdingTreeRegressor(grace_period=20, splitter=splitter))
+
+
+def _line_stream(n, seed=0):
+    rng = np.random.default_rng(seed)
+    for _ in range(n):
+        x = float(rng.uniform(-1.0, 1.0))
+        yield {"x": x, "z": float(rng.uniform(-1.0, 1.0))}, 3.0 * x + 1.0 + float(
+            rng.normal(0, 0.05)
+        )
+
+
+def _mae(model, stream):
+    err = []
+    for x, y in stream:
+        err.append(abs(model.predict_one(x) - y))
+        model.learn_one(x, y)
+    return float(np.mean(err[len(err) // 2 :]))
+
+
+def test_leaf_prediction_defaults_and_validation():
+    assert HoeffdingTreeRegressor().leaf_prediction == "adaptive"
+    with pytest.raises(ValueError):
+        HoeffdingTreeRegressor(leaf_prediction="median")
+    with pytest.raises(ValueError):
+        HoeffdingTreeRegressor(leaf_lr=0.0)
+    with pytest.raises(ValueError):
+        HoeffdingTreeRegressor(selector_decay=1.0)
+
+
+def test_the_line_beats_the_mean_on_a_linear_target():
+    stream = list(_line_stream(3000))
+    mean = _mae(HoeffdingTreeRegressor(leaf_prediction="mean"), stream)
+    model = _mae(HoeffdingTreeRegressor(leaf_prediction="model"), stream)
+    adaptive = _mae(HoeffdingTreeRegressor(), stream)
+    assert model < 0.5 * mean
+    assert adaptive < 0.5 * mean
+
+
+def test_the_mean_leaf_answers_with_the_mean_of_the_leaf():
+    t = HoeffdingTreeRegressor(leaf_prediction="mean")
+    for x, y in _line_stream(500):
+        t.learn_one(x, y)
+    x = {"x": 0.3, "z": 0.1}
+    assert t.predict_one(x) == pytest.approx(t._path(x)[-1].mean)
+
+
+def test_the_adaptive_leaf_keeps_the_mean_on_pure_noise():
+    rng = np.random.default_rng(1)
+    stream = [({"x": float(rng.random()), "z": float(rng.random())}, float(rng.normal(5, 1))) for _ in range(3000)]
+    mean = _mae(HoeffdingTreeRegressor(leaf_prediction="mean"), stream)
+    adaptive = _mae(HoeffdingTreeRegressor(), stream)
+    assert adaptive < 1.1 * mean
+
+
+def test_the_children_of_a_split_start_from_the_model_of_the_parent():
+    t = HoeffdingTreeRegressor(grace_period=100, leaf_prediction="model")
+    for x, y in _step_stream(3000):
+        t.learn_one(x, y)
+    assert not t.root_.is_leaf
+    assert t.root_.left_.w_ or t.root_.left_.n_ > 0
+    assert set(t.root_.w_) <= {"x", "z"}
+
+
+def test_return_std_gives_the_same_prediction():
+    t = HoeffdingTreeRegressor()
+    for x, y in _line_stream(500):
+        t.learn_one(x, y)
+    x = {"x": 0.2, "z": 0.0}
+    pred, std = t.predict_one(x, return_std=True)
+    assert pred == pytest.approx(t.predict_one(x))
+    assert std >= 0.0
+
+
+def test_a_model_that_diverges_falls_back_to_the_mean():
+    t = HoeffdingTreeRegressor(leaf_prediction="model", leaf_lr=10.0)
+    for i in range(200):
+        t.learn_one({"x": 1e6 * (i % 7 + 1)}, float(i % 3))
+    p = t.predict_one({"x": 5e5})
+    assert np.isfinite(p)

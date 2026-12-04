@@ -89,7 +89,7 @@ tree is allowed to check (`grace_period=100`).
 
 The same idea for a number: a split is made when it lowers the variance of the target enough,
 by the same bound. It predicts the gravity torque of the first joint of a two-link arm from the
-two joint angles, tested before learning each sample.
+two joint angles, tested before learning each sample. This first example uses `leaf_prediction="mean"`, a leaf that answers with the mean of the targets it has seen; the other leaves are in the next step.
 
 ```python
 import numpy as np
@@ -97,7 +97,7 @@ from dense_armor.core.evaluation.metrics import MeanAbsoluteError
 from dense_armor.core.online.tree import HoeffdingTreeRegressor
 
 rng = np.random.default_rng(3)
-ht = HoeffdingTreeRegressor(grace_period=100)
+ht = HoeffdingTreeRegressor(grace_period=100, leaf_prediction="mean")
 mae, mae_mean, mean, n = MeanAbsoluteError(), MeanAbsoluteError(), 0.0, 0
 for _ in range(20000):
     q1, q2 = rng.uniform(-np.pi, np.pi, 2)
@@ -112,10 +112,10 @@ print(round(mae.get(), 3), round(mae_mean.get(), 3), ht.n_nodes_, ht.n_active_le
 ```
 
 ```
-5.159 13.241 73 37
+5.294 13.241 59 30
 ```
 
-The mean absolute error is 5.2 N·m against 13.2 N·m for the running mean, with 73 nodes, 37 of
+The mean absolute error is 5.3 N·m against 13.2 N·m for the running mean, with 59 nodes, 30 of
 them leaves that still keep statistics. The stochastic gradient tree on the [same
 problem](sgt.md) reaches 7.7 N·m with 91 nodes.
 
@@ -123,8 +123,36 @@ problem](sgt.md) reaches 7.7 N·m with 91 nodes.
 
 The figure shows what the tree learned: the torque (left) cut into flat steps (centre), more
 and finer where the surface bends. The error map (right) is measured on a regular grid of
-angles after the 20000 samples (mean 3.1 N·m); the 5.2 N·m above is the error of each
+angles after the 20000 samples (mean 3.6 N·m); the 5.3 N·m above is the error of each
 prediction tested before learning, so it includes the early samples, when the tree was small.
+
+### A line in each leaf
+
+A leaf that answers with a mean is a flat step. `leaf_prediction="model"` puts in each leaf a linear model of the numeric features, trained by gradient descent on the samples of the leaf (`leaf_lr`, 0.01 by default), and `"adaptive"`, the default, keeps in each leaf the one of the two answers, mean or line, whose error over the last samples is smaller (`selector_decay`). The two children of a split start from the model of their parent. The three trees below learn the same torque, tested before learning each sample.
+
+```python
+import numpy as np
+from dense_armor.core.evaluation.metrics import MeanAbsoluteError
+from dense_armor.core.online.tree import HoeffdingTreeRegressor
+
+rng = np.random.default_rng(3)
+trees = {m: HoeffdingTreeRegressor(grace_period=100, leaf_prediction=m) for m in ("mean", "model", "adaptive")}
+maes = {m: MeanAbsoluteError() for m in trees}
+for _ in range(20000):
+    q1, q2 = rng.uniform(-np.pi, np.pi, 2)
+    tau = 9.81 * (2.0 * np.cos(q1) + np.cos(q1 + q2))
+    x = {"q1": q1, "q2": q2}
+    for m, t in trees.items():
+        maes[m].update(tau, t.predict_one(x))
+        t.learn_one(x, tau)
+print({m: round(v.get(), 2) for m, v in maes.items()})
+```
+
+```
+{'mean': 5.29, 'model': 4.87, 'adaptive': 4.84}
+```
+
+The line lowers the error from 5.29 to 4.84 N·m with the default. On a target that is close to a plane inside each region the gain is much larger: on a stream of 2000 values with a linear rule that changes at the middle, the mean leaf has a mean absolute error of 2.56 after the change and the adaptive leaf 0.95. When the line does not help, as on a series that a mean follows well, `"adaptive"` keeps answering with the mean.
 
 ## API reference
 

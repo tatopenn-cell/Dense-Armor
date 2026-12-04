@@ -371,7 +371,7 @@ if __name__ == "__main__":
     hoeffding_story()
     surface_3d(
         "hoeffding_regressor_surface.png",
-        HoeffdingTreeRegressor(grace_period=100),
+        HoeffdingTreeRegressor(grace_period=100, leaf_prediction="mean"),
         "A HOEFFDING REGRESSION TREE LEARNS A TORQUE",
         "gravity torque of the first joint of a two-link arm: the tree cuts the angles into steps that follow the surface",
     )
