@@ -60,8 +60,9 @@ from typing import Any
 import numpy as np
 
 from dense_armor._dtype import as_default_array, get_default_dtype
-from dense_armor.core.signals.vision.features import _as_array, _to_gray
+from dense_armor.core.signals.vision.features import _as_array, _require_frame, _to_gray
 from dense_armor.roles import AnomalyDetector, Transformer
+from dense_armor.roles._util import require_some_key
 
 
 def _gradients(img: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -108,6 +109,7 @@ class PatchFeatures(Transformer):
 
     budget_s = 0.15
     memory_class = "O(1)"
+    _arrays_as_given = True
 
     def __init__(
         self,
@@ -224,7 +226,8 @@ class PatchFeatures(Transformer):
         """Describe one frame as a set of local patch descriptors.
 
         Args:
-            x: a Frame, a dict with a ``frame`` key, or a 2D array.
+            x: a Frame, a dict with a ``frame`` or ``array`` key, or a 2D
+                array.
             t: unused, kept for the interface.
 
         Returns:
@@ -234,7 +237,13 @@ class PatchFeatures(Transformer):
             the grid coordinates ``(row, col)`` of each patch. If the
             frame is missing or too small for one patch, both values are
             ``None`` and ``n_missing`` is incremented.
+
+        Raises:
+            TypeError: if ``x`` is not an array.
+            ValueError: if ``x`` is a dict with neither ``frame`` nor
+                ``array``, or an array that is not 2-D or 3-D.
         """
+        _require_frame(type(self).__name__, x)
         img = _as_array(x)
         if img is None or img.ndim not in (2, 3):
             self.n_missing_ += 1
@@ -290,6 +299,7 @@ class PatchMemory(AnomalyDetector):
 
     budget_s = 0.5
     memory_class = "O(window)"
+    _arrays_as_given = True
 
     _MODES = ("reservoir", "coreset")
 
@@ -339,18 +349,26 @@ class PatchMemory(AnomalyDetector):
         return self._finalized
 
     def _unpack(self, x: Any) -> tuple[np.ndarray | None, np.ndarray | None]:
+        if x is None:
+            return None, None
         if isinstance(x, dict):
+            require_some_key(type(self).__name__, x, ("descriptors",))
             desc = x.get("descriptors")
             pos = x.get("positions")
         elif isinstance(x, tuple) and len(x) == 2:
             desc, pos = x
         else:
-            return None, None
+            raise TypeError(
+                f"{type(self).__name__} reads a dict with 'descriptors' or a pair "
+                f"(descriptors, positions) and got {type(x).__name__}"
+            )
         if desc is None:
             return None, None
         desc = as_default_array(desc)
-        if desc.ndim != 2 or desc.size == 0:
+        if desc.size == 0:
             return None, None
+        if desc.ndim != 2:
+            raise ValueError(f"{type(self).__name__} reads 2-D descriptors and got shape {desc.shape}")
         if not np.isfinite(desc).all():
             return None, None
         if pos is None:

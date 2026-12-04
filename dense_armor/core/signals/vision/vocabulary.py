@@ -33,6 +33,7 @@ import numpy as np
 
 from dense_armor._dtype import get_default_dtype
 from dense_armor.core.online.cluster.kmeans import OnlineKMeans
+from dense_armor.core.signals.vision.features import _require_frame
 from dense_armor.roles import Transformer
 
 
@@ -40,8 +41,9 @@ def _as_array(x: Any) -> np.ndarray | None:
     if hasattr(x, "array"):
         return np.asarray(x.array, dtype=np.float32)
     if isinstance(x, dict):
-        if "frame" in x:
-            return np.asarray(x["frame"], dtype=np.float32)
+        for key in ("frame", "array"):
+            if x.get(key) is not None:
+                return np.asarray(x[key], dtype=np.float32)
         return None
     try:
         return np.asarray(x, dtype=np.float32)
@@ -82,6 +84,7 @@ class BagOfVisualWords(Transformer):
 
     budget_s = 5e-3
     memory_class = "O(window)"
+    _arrays_as_given = True
 
     def __init__(
         self,
@@ -143,6 +146,7 @@ class BagOfVisualWords(Transformer):
     ) -> "BagOfVisualWords":
         """Update the vocabulary with the patches of one frame."""
         self._time_step(t)
+        _require_frame(type(self).__name__, x)
         img = _as_array(x)
         if img is None:
             self.n_missing_ += 1
@@ -157,6 +161,7 @@ class BagOfVisualWords(Transformer):
 
     def transform_one(self, x: Any, t: float | None = None) -> dict:
         """Return ``{"hist": [...]}``, the normalised word histogram."""
+        _require_frame(type(self).__name__, x)
         img = _as_array(x)
         if img is None:
             self.n_missing_ += 1

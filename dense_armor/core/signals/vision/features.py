@@ -42,13 +42,41 @@ def _as_array(x: Any) -> np.ndarray | None:
     if hasattr(x, "array"):
         return np.asarray(x.array, dtype=np.float32)
     if isinstance(x, dict):
-        if "frame" in x:
-            return np.asarray(x["frame"], dtype=np.float32)
+        for key in ("frame", "array"):
+            if x.get(key) is not None:
+                return np.asarray(x[key], dtype=np.float32)
         return None
     try:
         return np.asarray(x, dtype=np.float32)
     except (TypeError, ValueError):
         return None
+
+
+def _require_frame(owner: str, x: Any) -> None:
+    """Raise if ``x`` is not a frame, not even a missing one.
+
+    ``None``, an empty array, an empty dict, ``{"frame": None}`` and a frame
+    with values that are not finite are missing readings, which the caller
+    counts. A dict with neither a ``frame`` nor an ``array`` key and an array
+    that is not 2-D or 3-D are a ``ValueError``; something that is not an
+    array is a ``TypeError``.
+    """
+    if x is None:
+        return
+    if hasattr(x, "array"):
+        x = x.array
+    elif isinstance(x, dict):
+        if x and "frame" not in x and "array" not in x:
+            raise ValueError(f"{owner} reads the key 'frame' or 'array' and got {list(x)[:5]}")
+        x = x.get("frame") if x.get("frame") is not None else x.get("array")
+    if x is None:
+        return
+    try:
+        arr = np.asarray(x, dtype=np.float32)
+    except (TypeError, ValueError) as e:
+        raise TypeError(f"{owner} reads a frame and got {type(x).__name__}") from e
+    if arr.size and arr.ndim not in (2, 3):
+        raise ValueError(f"{owner} reads a 2-D or 3-D frame and got shape {arr.shape}")
 
 
 def _to_gray(img: np.ndarray) -> np.ndarray:
@@ -164,6 +192,7 @@ class FrameFeatures(Transformer):
 
     budget_s = 0.02
     memory_class = "O(1)"
+    _arrays_as_given = True
 
     def __init__(
         self,
@@ -386,6 +415,7 @@ class FrameFeatures(Transformer):
     ) -> "FrameFeatures":
         """Store the current frame so the next one can compute flow."""
         self._time_step(t)
+        _require_frame(type(self).__name__, x)
         img = _as_array(x)
         if not self._valid(img):
             self.n_missing_ += 1
@@ -398,13 +428,19 @@ class FrameFeatures(Transformer):
         """Return the feature dict of one frame.
 
         Args:
-            x: a Frame, a dict with a ``frame`` key, or a 2D array
-                (or 3D with ``gray=False``).
+            x: a Frame, a dict with a ``frame`` or ``array`` key, or a 2D
+                array (or 3D with ``gray=False``).
             t: unused, kept for the interface.
 
         Returns:
             A flat dict of float features.
+
+        Raises:
+            TypeError: if ``x`` is not an array.
+            ValueError: if ``x`` is a dict with neither ``frame`` nor
+                ``array``, or an array that is not 2-D or 3-D.
         """
+        _require_frame(type(self).__name__, x)
         img = _as_array(x)
         if not self._valid(img):
             self.n_missing_ += 1

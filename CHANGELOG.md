@@ -5,6 +5,10 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/).
 ## [Unreleased]
 
 ### Fixed
+- `FrameFeatures`, `PatchFeatures` and `BagOfVisualWords` read a dict with the key `frame` or `array`, as the other vision classes do. Before, `{"array": frame}` was counted as a missing frame, so `FrameAnomaly` fed with such dicts never saw them.
+- `FrameFeatures`, `PatchFeatures`, `BagOfVisualWords` and `PatchMemory` raise on a wrong input (`TypeError` for the wrong type, `ValueError` for the wrong keys or shape) instead of counting it. A missing or non-finite reading is still skipped and counted in `n_missing`.
+
+### Fixed
 - A sample with `NaN` or infinity no longer poisons a model for good: `OnlineGaussianNB`, `OnlineSoftmaxRegression`, `RecursiveLeastSquares`, `DriftAdaptiveClassifier`, `OnlinePlattScaling` and `ExponentiallyWeightedAverageRegressor` skip it and count it in `n_missing`; the running statistics, the correlations, the shrinkage covariance, `StudentT`, `GARCH11`, `OnlineGaussianMixture` and the quantile sketches treat infinity as they treat `NaN`. `AdaptiveRandomForestClassifier` and `ComplementNB` skip a `NaN` label.
 - `check_estimator` has `check_non_finite_does_not_poison`, for the estimators outside `core.deep`.
 

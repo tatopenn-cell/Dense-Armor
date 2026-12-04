@@ -8,9 +8,14 @@ from dense_armor.core.signals.vision.patches import PatchFeatures, PatchMemory
 
 def test_patch_features_invalid_frames():
     pf = PatchFeatures(patch=4, stride=2)
-    for x in (object(), np.zeros((2, 2, 2, 2), dtype=np.float32)):
+    for x in (None, {"frame": None}, np.zeros((0, 0), dtype=np.float32)):
         assert pf.transform_one(x) == {"descriptors": None, "positions": None}
-    assert pf.n_missing == 2
+    assert pf.n_missing == 3
+    with pytest.raises(TypeError):
+        pf.transform_one(object())
+    for x in (np.zeros((2, 2, 2, 2), dtype=np.float32), np.zeros(4), {"a": 1.0}):
+        with pytest.raises(ValueError):
+            pf.transform_one(x)
 
 
 def test_patch_memory_rejects_bad_size():
@@ -22,14 +27,18 @@ def test_patch_memory_unpack_variants():
     mem = PatchMemory(max_size=10)
     d = np.ones((3, 2))
     for x in (
-        "bad",
+        None,
         {"descriptors": None},
-        {"descriptors": np.ones(3)},
         {"descriptors": np.zeros((0, 2))},
         {"descriptors": np.full((2, 2), np.nan)},
     ):
         mem.learn_one(x)
-    assert mem.n_missing == 5
+    assert mem.n_missing == 4
+    with pytest.raises(TypeError):
+        mem.learn_one("bad")
+    for x in ({"descriptors": np.ones(3)}, {"a": 1.0}):
+        with pytest.raises(ValueError):
+            mem.learn_one(x)
     mem.learn_one((d, np.zeros((1, 2))))
     assert mem.bank_size == 3
     scores, pos = mem.patch_scores((d, None))
