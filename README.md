@@ -169,6 +169,8 @@ On Windows the same without the icon is `tools\dashboard\start-dashboard.bat`. O
 
 ## Install
 
+From version 1.9.0, on Linux (x86_64), Windows (x86_64) and macOS, with Python 3.10 to 3.13, `pip install` brings the window of `ADWIN` and the trees of `HalfSpaceTrees` already compiled; elsewhere the same classes run in Python, with the same results ([speed](https://tatopenn-cell.github.io/Dense-Armor/speed/#compiled-core)).
+
 ```bash
 pip install dense-armor                 # core: numpy, jax, scipy, psutil
 pip install "dense-armor[dynamics]"     # + robot controllers (OSQP) and .xacro files

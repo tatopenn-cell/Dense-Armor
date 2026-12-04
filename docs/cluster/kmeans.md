@@ -6,6 +6,8 @@
 
 Each new point joins the nearest centre, and that centre moves a little towards it.
 
+A point can be an array, a dict with one entry per feature (every point with the same features) or a dict with one vector, as below.
+
 ```python
 from dense_armor.core.online.cluster.kmeans import OnlineKMeans
 
