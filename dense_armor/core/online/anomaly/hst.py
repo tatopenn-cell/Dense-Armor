@@ -76,6 +76,13 @@ import numpy as np
 from dense_armor._dtype import as_default_array, get_default_dtype
 from dense_armor.roles import AnomalyDetector
 
+try:
+    from dense_armor.core.online.anomaly import _hst_core
+except ImportError:  # pragma: no cover
+    _hst_core = None
+
+_FAST = bool(_hst_core is not None and _hst_core.COMPILED)
+
 
 class HalfSpaceTrees(AnomalyDetector):
     """Half-Space Trees for streaming anomaly detection.
@@ -337,6 +344,14 @@ class HalfSpaceTrees(AnomalyDetector):
                 node = 2 * node + 2
             k += 1
 
+    def _fast_ok(self, x_norm: np.ndarray) -> bool:
+        """True if the compiled descent can run on these arrays (same dtype, contiguous)."""
+        return bool(
+            _FAST
+            and x_norm.dtype == self._midpoints.dtype
+            and x_norm.flags.c_contiguous
+        )
+
     def _raw_score(self, x: dict) -> float:
         if not self._ref_ready:
             return 0.0
@@ -344,7 +359,17 @@ class HalfSpaceTrees(AnomalyDetector):
             x_norm = self._to_norm(x)
         except (KeyError, TypeError, ValueError):
             return 0.0
-        total = sum(self._terminal_mass(tr, x_norm) for tr in range(self.n_trees))
+        if self._fast_ok(x_norm):
+            total = _hst_core.terminal_sum(
+                self._r,
+                self._feature,
+                self._midpoints,
+                x_norm,
+                self.depth,
+                self.size_limit_frac * self.window,
+            )
+        else:
+            total = sum(self._terminal_mass(tr, x_norm) for tr in range(self.n_trees))
         scale = float(self.n_trees * self.window)
         return scale / (scale + total)
 
@@ -412,8 +437,11 @@ class HalfSpaceTrees(AnomalyDetector):
         if self._ref_ready:
             self._update_threshold(self._raw_score(x))
         mass = self._l if self._ref_ready else self._r
-        for tr in range(self.n_trees):
-            mass[tr, self._path_one(tr, x_norm)] += 1
+        if self._fast_ok(x_norm):
+            _hst_core.add_paths(mass, self._feature, self._midpoints, x_norm, self.depth)
+        else:
+            for tr in range(self.n_trees):
+                mass[tr, self._path_one(tr, x_norm)] += 1
         self._count += 1
         if self._count == self.window:
             if self._ref_ready:
