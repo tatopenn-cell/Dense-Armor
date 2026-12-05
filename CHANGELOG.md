@@ -4,6 +4,9 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+- `PerCoordinateFTRL`: FTRL-Proximal with a rate for every coordinate, Algorithm 1 of McMahan and others (2013), with L1 and L2. It takes the sparse path of `LogisticRegression` and of the factorization machines. `FTRLProximal` does not change. With a factorization machine use `l1=0` and the `l2` of the optimizer: from `l1=0.05` all the factors stay at 0 on a small case.
+
 ### Changed
 - `LogisticRegression` (with `feature_keys`), `FMClassifier` and `FMRegressor` update and read only the features of the sample, when `l2=0` and the optimizer is `AdaGrad`, `FTRLProximal` or `SGD` without momentum: the results are the same up to rounding. With `LogisticRegression` and `FTRLProximal` on 10 active features of 16384, `learn_one` took 41 us where it took 4.2 ms (p50, local CPU). This is the default; where it is not possible the dense path is taken with no error, and `is_sparse` says which one runs. `sparse=False` keeps the dense path.
 

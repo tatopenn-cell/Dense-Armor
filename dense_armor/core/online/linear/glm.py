@@ -317,8 +317,8 @@ class LogisticRegression(Classifier):
             at 0. A key missing from a sample counts as 0.
         sparse: if True, the default, a sample costs in proportion to the
             features it has, with the same results up to rounding. This is
-            possible with ``l2=0`` and ``AdaGrad``, ``FTRLProximal`` or ``SGD``
-            without momentum, and
+            possible with ``l2=0`` and ``AdaGrad``, ``FTRLProximal``,
+            ``PerCoordinateFTRL`` or ``SGD`` without momentum, and
             needs ``feature_keys``; in any other case the dense path is taken.
             ``False`` keeps the dense path. ``is_sparse`` says which one runs.
 

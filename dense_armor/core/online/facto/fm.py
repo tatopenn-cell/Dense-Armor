@@ -300,8 +300,8 @@ class FMRegressor(_FMBase, Regressor):
         init_scale: standard deviation of the initialiser.
         sparse: if True, the default, a sample costs in proportion to the
             features it has, with the same results up to rounding. This is
-            possible with ``l2=0`` and ``AdaGrad``, ``FTRLProximal`` or ``SGD``
-            without momentum; in any other case the dense path is taken.
+            possible with ``l2=0`` and ``AdaGrad``, ``FTRLProximal``,
+            ``PerCoordinateFTRL`` or ``SGD`` without momentum; in any other case the dense path is taken.
             ``False`` keeps the dense path. ``is_sparse`` says which one runs.
 
     Raises:
@@ -360,8 +360,8 @@ class FMClassifier(_FMBase, Classifier):
         init_scale: standard deviation of the initialiser.
         sparse: if True, the default, a sample costs in proportion to the
             features it has, with the same results up to rounding. This is
-            possible with ``l2=0`` and ``AdaGrad``, ``FTRLProximal`` or ``SGD``
-            without momentum; in any other case the dense path is taken.
+            possible with ``l2=0`` and ``AdaGrad``, ``FTRLProximal``,
+            ``PerCoordinateFTRL`` or ``SGD`` without momentum; in any other case the dense path is taken.
             ``False`` keeps the dense path. ``is_sparse`` says which one runs.
 
     Raises:
