@@ -6,6 +6,7 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/).
 
 ### Added
 - `orthogonal` among the initialisations of `core.deep`, and `recurrent_init` on `RNN`, `GRU` and `LSTM`, with `forget_bias` on `LSTM`. The defaults do not change.
+- Bridge to NautilusTrader, `dense_armor.bridges.nautilus`, with the extra `nautilus` (Python 3.12 or newer): `to_features` for quote ticks, trade ticks and bars, and `RiskGate`, which puts `PreTradeChecker` in front of order submission, releases the notional on fills, cancels, rejections, denials and expiries, and writes the decisions to `DecisionLog` in batches. Times come from `ts_event` only.
 
 ## [2.0.0] - 2026-12-05
 
