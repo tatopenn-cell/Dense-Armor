@@ -127,7 +127,7 @@ same data.
 
 **Online learning** — the core. Models that learn one sample at a time.
 
-- **[Optimizers](../optim/index.md)** — SGD, AdaGrad, Adam, FTRLProximal,
+- **[Optimizers](../optim/index.md)** — SGD, AdaGrad, Adam, FTRLProximal, PerCoordinateFTRL,
   OnlineNewtonStep, each in object and pure JAX form.
 - **[Linear models](../linear/index.md)** — LinearRegression, LogisticRegression,
   BayesianLinearRegression.

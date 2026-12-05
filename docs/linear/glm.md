@@ -99,6 +99,30 @@ not settled yet. With more samples (400) and a longer memory
 `beta1=0.99`, `Adam` converges to `-2.273`. The choice of optimizer is
 what changes the trajectory; the model is the same three lines of code.
 
+## A sample costs in proportion to its features
+
+A model with many possible features, of which each sample has a few, does not need to touch them all. By default these models read and update only the features of the sample.
+
+```python
+from dense_armor.core.online.linear.glm import LogisticRegression
+from dense_armor.core.online.optim import AdaGrad, Adam
+
+keys = [f"h{i}" for i in range(16384)]
+fast = LogisticRegression(AdaGrad(), feature_keys=keys)
+fast.learn_one({"h3": 1.0, "h900": 1.0}, 1)
+print(fast.is_sparse, round(fast.predict_proba_one({"h3": 1.0})[1], 4))
+print(LogisticRegression(Adam(), feature_keys=keys).is_sparse)
+```
+
+```
+True 0.5498
+False
+```
+
+The results are the same as touching every weight, up to rounding. `is_sparse` says which path runs. It is the sparse one when the model has `l2=0`, the optimizer is `AdaGrad`, `FTRLProximal`, `PerCoordinateFTRL` or `SGD` without momentum and, for the linear models, `feature_keys` is given. In any other case the dense path is taken, with no error: `Adam` moves every weight at every step. `sparse=False` keeps the dense path.
+
+With 10 features out of 16,384, one `learn_one` of `LinearRegression` took 39 microseconds on the sparse path and 4,275 on the dense one (p50, local CPU).
+
 ## Details
 
 ### References

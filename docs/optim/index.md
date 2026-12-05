@@ -112,6 +112,9 @@ step to the gradient history of each coordinate.
   Table 1, also uses a cumulative L1 penalty `t * lambda`; this
   implementation keeps `l1` constant, which changes the schedule of the
   L1 penalty.
+- **[`PerCoordinateFTRL(alpha, beta, l1, l2)`](percoordinate.md)** is FTRL-Proximal
+  with a learning rate for every coordinate, Algorithm 1 of McMahan and others
+  (2013): a rare feature learns fast when it shows up.
 - **`OnlineNewtonStep(gamma, eps, D)`** keeps a running approximation of the
   Hessian. It uses the inverse of that approximation as a preconditioner. The
   update follows Figure 3 (page 10 of the manuscript) of Hazan, Agarwal and

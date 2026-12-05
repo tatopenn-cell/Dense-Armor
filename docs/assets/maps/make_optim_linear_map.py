@@ -17,6 +17,7 @@ MAPS = {
             ("AdaGrad", "a step per weight", "optim/adagrad.md", ORANGE, ["AdaGrad"]),
             ("Adam", "momentum and scale", "optim/adam.md", PINK, ["Adam"]),
             ("FTRLProximal", "sparse weights", "optim/ftrl.md", CYAN, ["FTRLProximal"]),
+            ("PerCoordinateFTRL", "a rate per weight", "optim/percoordinate.md", CYAN, ["PerCoordinateFTRL"]),
             (
                 "OnlineNewtonStep",
                 "a step that uses curvature",

@@ -167,6 +167,12 @@ print({name: round(h / 1500, 3) for name, h in hits.items()})
 
 The linear model is again near one half and the factorization machine learns the pair.
 
+## 6. A sample costs in proportion to its features
+
+By default `FMClassifier` and `FMRegressor`, like the field-weighted and the higher-order machines, read and update only the parameters of the features of the sample, with the same results up to rounding. This happens with `l2=0` in the model and `AdaGrad`, `FTRLProximal`, `PerCoordinateFTRL` or `SGD` without momentum; in any other case the dense path is taken, with no error. `is_sparse` says which one runs, and `sparse=False` keeps the dense one. The field-aware machine has always updated only the features of the sample.
+
+With 10 features out of 16,384, one `learn_one` of the higher-order machine of degree 3 took 546 microseconds on the sparse path and 2,162 on the dense one, and the field-weighted machine 445 against 1,740 (p50, local CPU). With few possible features there is little or nothing to gain.
+
 ## API reference
 
 ::: dense_armor.core.online.facto.fm.FMRegressor
