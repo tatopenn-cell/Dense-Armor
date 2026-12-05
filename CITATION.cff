@@ -14,9 +14,9 @@ authors:
 repository-code: "https://github.com/tatopenn-cell/Dense-Armor"
 url: "https://tatopenn-cell.github.io/Dense-Armor/"
 license: AGPL-3.0-or-later
-version: "1.9.0"
-date-released: "2026-11-25"
-doi: "10.5281/zenodo.24352804"
+version: "2.0.0"
+date-released: "2026-12-05"
+doi: "10.5281/zenodo.22163460"
 keywords:
   - online-learning
   - streaming

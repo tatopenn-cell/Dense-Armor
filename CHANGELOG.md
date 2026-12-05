@@ -4,47 +4,47 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/).
 
 ## [Unreleased]
 
-### Changed
-- `LinearRegression` (with `feature_keys`), the field-weighted and the higher-order factorization machines take the same sparse path as `LogisticRegression` and `FMClassifier`, with the same results up to rounding; `sparse=False` keeps the dense one. The field-aware factorization machine already updated only the features of the sample.
+## [2.0.0] - 2026-12-05
+
+A major version, because code that ran with 1.9.0 can now stop with an error, where it answered something wrong in silence.
+
+### Upgrading from 1.9.0
+- **A wrong input is an error.** The classes that read one number refuse an array of several numbers without `feature`; a dict or array with none of the keys read, a wrong number of joints or of outputs, and a wrong frame raise `TypeError` or `ValueError`. A missing or non-finite reading is still skipped and counted.
+- **`Protected` raises** when its detector is never trained.
+- **Sparse path by default** in the linear models and in the factorization machines: the results are the same up to rounding. `sparse=False` keeps the dense path.
+- **Results that change:** `LinearRegression` and `LogisticRegression` without `feature_keys` learn new features as they appear; `OnlineAR` and `OnlineVAR` move their lags also on a missing value; `OnlineVAR` bounds its step; a `NaN` label is no longer a class; `RNN`, `GRU` and `LSTM` differ by rounding under `jit`.
+- **Removed:** the web dashboard, which was not in the package, and `flask` and `playwright` among the optional packages.
 
 ### Added
 - `PerCoordinateFTRL`: FTRL-Proximal with a rate for every coordinate, Algorithm 1 of McMahan and others (2013), with L1 and L2. It takes the sparse path of `LogisticRegression` and of the factorization machines. `FTRLProximal` does not change. With a factorization machine use `l1=0` and the `l2` of the optimizer: from `l1=0.05` all the factors stay at 0 on a small case.
-
-### Changed
-- `LogisticRegression` (with `feature_keys`), `FMClassifier` and `FMRegressor` update and read only the features of the sample, when `l2=0` and the optimizer is `AdaGrad`, `FTRLProximal` or `SGD` without momentum: the results are the same up to rounding. With `LogisticRegression` and `FTRLProximal` on 10 active features of 16384, `learn_one` took 41 us where it took 4.2 ms (p50, local CPU). This is the default; where it is not possible the dense path is taken with no error, and `is_sparse` says which one runs. `sparse=False` keeps the dense path.
-
-### Removed
-- The web dashboard of the finance system (`tools/dashboard/`), its installer, tests, documentation pages and `flask` among the optional packages. It is kept in the branch `archive/dashboard`. It was not part of the package on PyPI. Its emergency button did not stop the runs started from the dashboard itself. `core/finance` does not change.
-
-### Added
 - `OnlineNetRegressor` and `OnlineNetClassifier` take `compile=True`: the step of one sample is one `jax.jit` function. On an 8-input network on CPU a sample took 0.19-0.26 ms where it took 1.2-4.7 ms; the weights after 300 samples differ by rounding (at most 2.6e-5, float32).
 
-### Fixed
-- `OnlineNetClassifier` with `SoftmaxCrossEntropy` and two classes learns, with one output per class; before, it failed with a `TypeError` inside JAX. A model with the wrong number of outputs for its loss raises a `ValueError` that says how many are needed.
+### Changed
+- `LinearRegression` (with `feature_keys`), the field-weighted and the higher-order factorization machines take the same sparse path as `LogisticRegression` and `FMClassifier`, with the same results up to rounding; `sparse=False` keeps the dense one. The field-aware factorization machine already updated only the features of the sample.
+- `LogisticRegression` (with `feature_keys`), `FMClassifier` and `FMRegressor` update and read only the features of the sample, when `l2=0` and the optimizer is `AdaGrad`, `FTRLProximal` or `SGD` without momentum: the results are the same up to rounding. With `LogisticRegression` and `FTRLProximal` on 10 active features of 16384, `learn_one` took 41 us where it took 4.2 ms (p50, local CPU). This is the default; where it is not possible the dense path is taken with no error, and `is_sparse` says which one runs. `sparse=False` keeps the dense path.
+- `RNN`, `GRU` and `LSTM` run their time loop with `jax.lax.scan` under `jax.jit`, so the compiled program does not grow with the sequence: with `Trainer(compile=True)` an `LSTM` at sequence length 32 trains two epochs in 0.5 s where it took 18.6 s, most of it compilation. Outside `jit` the loop and the results are the same bit for bit. Under `jit` the weights of an `LSTM` after training differ from the earlier ones by rounding (relative 1.8e-6 in float32, 3.1e-14 in float64).
+- `skip_one(x, t=None)` on the Kalman filters, `OnlineAR` and `OnlineVAR` lets one step pass without a measurement, and `Protected` calls it on a flagged sample in place of skipping the model. The filters only predict, as they already did on a missing measurement. `OnlineAR` and `OnlineVAR` now move their lags also on a missing or non-finite value: until the gap has left the lags they do not update the coefficients and `predict_one` returns `None`. Before, their lags stayed where they were.
+- `LinearRegression` and `LogisticRegression` without `feature_keys` give a weight to every feature as it appears, starting at 0, with the state of the optimizer made longer. Before, the features were those of the first sample and any other key was ignored for ever. With `feature_keys` nothing changes.
+- `AdaptiveRandomForestClassifier` checks a sample once per tree: the same trees, in less time.
 
 ### Fixed
+- `Protected` refuses a detector that nobody trains: from the second `learn_one`, a `RuntimeError` in place of never flagging. Pass `train_detector=True` or train the detector.
+- `clone()` keeps the adaptive threshold of `HalfSpaceTrees` and `OneClassSGD`.
+- `OnlineNetClassifier` with `SoftmaxCrossEntropy` and two classes learns, with one output per class; before, it failed with a `TypeError` inside JAX. A model with the wrong number of outputs for its loss raises a `ValueError` that says how many are needed.
 - `ResidualDynamicsLearner` and `DriftAwareResidualDynamicsLearner` raise a `ValueError` when `q`, `qd`, `qdd` or `tau_measured` is not one number per joint. Before, a `tau_measured` of one number was used for every joint without saying it.
 - `PayloadEstimator` raises a `ValueError` on a dict or an array with none of the channels it reads; before, it counted it as a missing reading.
-
-### Fixed
 - `FrameFeatures`, `PatchFeatures` and `BagOfVisualWords` read a dict with the key `frame` or `array`, as the other vision classes do. Before, `{"array": frame}` was counted as a missing frame, so `FrameAnomaly` fed with such dicts never saw them.
 - `FrameFeatures`, `PatchFeatures`, `BagOfVisualWords` and `PatchMemory` raise on a wrong input (`TypeError` for the wrong type, `ValueError` for the wrong keys or shape) instead of counting it. A missing or non-finite reading is still skipped and counted in `n_missing`.
 - A `NaN` or infinite label no longer becomes a class in any classifier: the base class skips the sample and counts it.
 - `OnlineVAR` no longer diverges to `nan` on data of large scale: the step `alpha / (1 + t)` is lowered to `1 / ||Phi||` when it would be above it. Where it was already below, the results are the same.
 - A sample with `NaN` or infinity no longer poisons a model for good: `OnlineGaussianNB`, `OnlineSoftmaxRegression`, `RecursiveLeastSquares`, `DriftAdaptiveClassifier`, `OnlinePlattScaling` and `ExponentiallyWeightedAverageRegressor` skip it and count it in `n_missing`; the running statistics, the correlations, the shrinkage covariance, `StudentT`, `GARCH11`, `OnlineGaussianMixture` and the quantile sketches treat infinity as they treat `NaN`. `AdaptiveRandomForestClassifier` and `ComplementNB` skip a `NaN` label.
 - `check_estimator` has `check_non_finite_does_not_poison`, for the estimators outside `core.deep`.
-
-### Changed
-- `RNN`, `GRU` and `LSTM` run their time loop with `jax.lax.scan` under `jax.jit`, so the compiled program does not grow with the sequence: with `Trainer(compile=True)` an `LSTM` at sequence length 32 trains two epochs in 0.5 s where it took 18.6 s, most of it compilation. Outside `jit` the loop and the results are the same bit for bit. Under `jit` the weights of an `LSTM` after training differ from the earlier ones by rounding (relative 1.8e-6 in float32, 3.1e-14 in float64).
-
-### Changed
-- `skip_one(x, t=None)` on the Kalman filters, `OnlineAR` and `OnlineVAR` lets one step pass without a measurement, and `Protected` calls it on a flagged sample in place of skipping the model. The filters only predict, as they already did on a missing measurement. `OnlineAR` and `OnlineVAR` now move their lags also on a missing or non-finite value: until the gap has left the lags they do not update the coefficients and `predict_one` returns `None`. Before, their lags stayed where they were.
-- `LinearRegression` and `LogisticRegression` without `feature_keys` give a weight to every feature as it appears, starting at 0, with the state of the optimizer made longer. Before, the features were those of the first sample and any other key was ignored for ever. With `feature_keys` nothing changes.
-
-### Fixed
 - The classes that read one feature (the running and rolling statistics, the quantiles, the sketches, `StudentT`, `GARCH11`, `OnlineAR`, `CycleResidual`, the scalar anomaly scorers, `HampelFilter` and `streamDS`) raise a `TypeError` on an array or a list of several numbers when `feature` is not set. Since 1.8.0 they used its first value without saying it. An array of one number, `feature="f1"` and dicts work as before.
 - An input of the wrong shape or keys is now an error instead of an empty answer or a silent count: the five correlation classes and `OnlineShrinkageCovariance` on a dict with none of their keys, and the online networks on a dict or an array with none of their `feature_keys`. A reading with a value missing, `None` or not finite is skipped and counted in `n_missing`, as before.
 - `OnlineShrinkageCovariance` reads an array or a list of `n_features` numbers; before, it answered a matrix of zeros. Another length is a `TypeError`.
+
+### Removed
+- The web dashboard of the finance system (`tools/dashboard/`), its installer, tests, documentation pages and `flask` among the optional packages. It is kept in the branch `archive/dashboard`. It was not part of the package on PyPI. Its emergency button did not stop the runs started from the dashboard itself. `core/finance` does not change.
 
 ## [1.9.0] - 2026-12-04
 
