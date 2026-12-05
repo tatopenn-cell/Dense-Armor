@@ -1054,15 +1054,6 @@
    }
   ],
   [
-   "optim",
-   "PerCoordinateFTRL",
-   0.25,
-   {
-    "source": "catalog domain of the class",
-    "license": "Dense-Armor"
-   }
-  ],
-  [
    "vision",
    "FalseColor",
    0.25,
@@ -2377,6 +2368,15 @@
    }
   ],
   [
+   "optim",
+   "PerCoordinateFTRL",
+   0.25,
+   {
+    "source": "catalog domain of the class",
+    "license": "Dense-Armor"
+   }
+  ],
+  [
    "ml",
    "PerOutputClassifier",
    0.25,
@@ -2685,6 +2685,15 @@
   [
    "finance",
    "RingBuffer",
+   0.25,
+   {
+    "source": "catalog domain of the class",
+    "license": "Dense-Armor"
+   }
+  ],
+  [
+   "bridges",
+   "RiskGate",
    0.25,
    {
     "source": "catalog domain of the class",

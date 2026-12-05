@@ -77,3 +77,22 @@ jobs:
           files: coverage.xml
           token: ${{ secrets.CODECOV_TOKEN }}
           fail_ci_if_error: false
+
+  nautilus:
+    name: nautilus bridge (Python 3.12)
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install package with the nautilus extra
+        run: pip install -e ".[dev,audio,data,nautilus]"
+
+      - name: Run the bridge tests
+        run: |
+          python -c "import nautilus_trader; print(nautilus_trader.__version__)"
+          pytest test/bridges/test_nautilus.py -q -s

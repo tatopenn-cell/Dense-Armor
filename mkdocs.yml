@@ -523,6 +523,7 @@ nav:
       - TensorFlow: bridges/tensorflow.md
       - river: bridges/river.md
       - MQTT: bridges/mqtt.md
+      - NautilusTrader: bridges/nautilus.md
       - LLM agents: bridges/llm.md
   - Library:
       - Getting Started: getting-started.md

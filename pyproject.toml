@@ -23,6 +23,7 @@ dependencies = ["numpy", "jax", "psutil", "scipy"]
 [project.optional-dependencies]
 tensorflow = ["tensorflow-cpu>=2.16"]
 torch = ["torch>=2.0"]
+nautilus = ["nautilus_trader>=1.231; python_version >= '3.12'"]
 sklearn = ["scikit-learn>=1.6"]
 finance-stream = ["pyzmq>=25", "confluent-kafka>=2"]
 audio = ["scipy", "sounddevice"]
@@ -85,7 +86,7 @@ select = ["E4", "E7", "E9", "F", "I", "UP"]
 "test/usable/samples/*" = ["F401"]
 
 [[tool.mypy.overrides]]
-module = ["sounddevice", "pyulog", "pyulog.*", "pymavlink", "pymavlink.*", "paho.*", "yaml", "psutil", "scipy", "scipy.*", "zmq", "confluent_kafka", "quickfix"]
+module = ["sounddevice", "pyulog", "pyulog.*", "pymavlink", "pymavlink.*", "paho.*", "yaml", "psutil", "scipy", "scipy.*", "zmq", "confluent_kafka", "quickfix", "nautilus_trader", "nautilus_trader.*"]
 ignore_missing_imports = true
 
 
