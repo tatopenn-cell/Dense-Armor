@@ -189,3 +189,15 @@ def test_predict_one_key_order_independent():
     p1 = w.predict_one({"a": 0.5, "b": -0.5})
     p2 = w.predict_one({"b": -0.5, "a": 0.5})
     assert p1 == p2
+
+
+def test_from_sklearn_online_regressor_learns_row_by_row():
+    from sklearn.linear_model import SGDRegressor
+
+    wrapped = from_sklearn(SGDRegressor(random_state=0))
+    direct = SGDRegressor(random_state=0)
+    for i in range(50):
+        a = float(np.sin(i))
+        wrapped.learn_one({"a": a}, 2.0 * a)
+        direct.partial_fit(np.array([[a]]), np.array([2.0 * a]))
+    assert wrapped.predict_one({"a": 0.5}) == direct.predict(np.array([[0.5]]))[0]

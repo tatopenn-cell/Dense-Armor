@@ -4,6 +4,9 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+- `from_sklearn` on a scikit-learn regressor with `partial_fit`, such as `SGDRegressor`: the first sample raised `TypeError`, because `classes` was passed to it. Now only an estimator whose `partial_fit` takes `classes` gets them.
+
 ### Added
 - `orthogonal` among the initialisations of `core.deep`, and `recurrent_init` on `RNN`, `GRU` and `LSTM`, with `forget_bias` on `LSTM`. The defaults do not change.
 
