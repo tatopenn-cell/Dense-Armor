@@ -123,8 +123,6 @@ nav:
               - Decision log: finance/decision_log.md
               - Audit table: finance/audit_db.md
               - Status: finance/status.md
-              - Dashboard: finance/dashboard.md
-              - Red button: finance/emergency.md
               - Demo: finance/demo.md
               - Timing: finance/timing.md
               - Ring buffer: finance/ring.md

@@ -42,8 +42,8 @@ iot = ["ucimlrepo", "matplotlib"]
 biomedical = ["scipy", "pooch", "matplotlib", "wfdb"]
 ros = ["rosbags>=0.9.18"]
 llm = []  # the LLM bridge needs no extra package
-finance-ops = ["flask", "sqlalchemy", "alembic", "psycopg2-binary", "playwright", "quickfix"]
-dev = ["pytest", "paho-mqtt>=2", "pytest-cov", "coverage>=7.10", "osqp", "xacro", "filterpy", "matplotlib", "river>=0.26; python_version >= '3.11'", "scikit-learn", "flask", "networkx", "pygsp>=0.6", "pandas", "dowhy"]
+finance-ops = ["sqlalchemy", "alembic", "psycopg2-binary", "quickfix"]
+dev = ["pytest", "paho-mqtt>=2", "pytest-cov", "coverage>=7.10", "osqp", "xacro", "filterpy", "matplotlib", "river>=0.26; python_version >= '3.11'", "scikit-learn", "networkx", "pygsp>=0.6", "pandas", "dowhy"]
 docs = [
     "mkdocs>=1.6.0",
     "ruff>=0.6",

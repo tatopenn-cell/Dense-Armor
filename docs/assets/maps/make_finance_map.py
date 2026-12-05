@@ -64,8 +64,6 @@ SECTIONS = [
             ("Decision log", "decision_log.md"),
             ("Audit table", "audit_db.md"),
             ("Status", "status.md"),
-            ("Dashboard", "dashboard.md"),
-            ("Red button", "emergency.md"),
             ("Demo", "demo.md"),
             ("Timing", "timing.md"),
             ("Ring buffer", "ring.md"),

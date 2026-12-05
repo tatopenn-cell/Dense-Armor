@@ -81,7 +81,7 @@ for t, x in enumerate(r):
 - **[Regime](../finance/regime.md)**, **[drift versus noise](../finance/drift_vs_noise.md)** and **[stress](../finance/stress.md)** — a change in returns, told apart from noise.
 - **[Risk](../finance/risk.md)**, **[portfolio](../finance/portfolio.md)**, **[order book](../finance/order_book.md)**, **[execution](../finance/execution.md)** and **[schedules](../finance/schedule.md)** — streaming value-at-risk, weights, order flow, TWAP and VWAP.
 - **[Surveillance](../finance/surveillance.md)**, **[fraud](../finance/fraud.md)**, **[intrusion](../finance/intrusion.md)** and **[credit scoring](../finance/credit_scoring.md)** — pipelines on a stream.
-- **[All the finance pages](../finance/index.md)**, the **[dashboard](../finance/dashboard.md)** and the **[emergency stop](../finance/emergency.md)**.
+- **[All the finance pages](../finance/index.md)**.
 
 **Deep learning** — networks built from layers, with a gradient that can be checked.
 

@@ -4,6 +4,9 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/).
 
 ## [Unreleased]
 
+### Removed
+- The web dashboard of the finance system (`tools/dashboard/`), its installer, tests, documentation pages and `flask` among the optional packages. It is kept in the branch `archive/dashboard`. It was not part of the package on PyPI. Its emergency button did not stop the runs started from the dashboard itself. `core/finance` does not change.
+
 ### Added
 - `OnlineNetRegressor` and `OnlineNetClassifier` take `compile=True`: the step of one sample is one `jax.jit` function. On an 8-input network on CPU a sample took 0.19-0.26 ms where it took 1.2-4.7 ms; the weights after 300 samples differ by rounding (at most 2.6e-5, float32).
 
