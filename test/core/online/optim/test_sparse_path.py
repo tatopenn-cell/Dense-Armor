@@ -116,3 +116,13 @@ def test_the_sparse_path_is_the_default():
     assert LogisticRegression(SGD(lr=0.1), feature_keys=KEYS).is_sparse
     assert FMClassifier(FTRLProximal()).is_sparse
     assert FMRegressor(AdaGrad()).is_sparse
+
+
+@pytest.mark.parametrize("sparse", [True, False])
+def test_pickle_adds_no_attribute(sparse):
+    for model in (
+        LogisticRegression(SGD(lr=0.1), feature_keys=KEYS, sparse=sparse),
+        FMClassifier(SGD(lr=0.1), sparse=sparse),
+    ):
+        model.learn_one({"h1": 1.0}, 1)
+        assert set(vars(pickle.loads(pickle.dumps(model)))) == set(vars(model))

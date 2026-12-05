@@ -73,7 +73,7 @@ class _FMBase:
             state = dict(state, _theta_store=state.pop("_theta"), _stale=False)
             state.setdefault("sparse", False)
             state.setdefault("_sparse", False)
-        self.__dict__.update(state)
+        super().__setstate__(state)
 
     def _active_parameters(self, x: Any) -> tuple:
         """The active features and the coordinates of their parameters."""

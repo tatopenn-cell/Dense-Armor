@@ -393,7 +393,7 @@ class LogisticRegression(Classifier):
             state.setdefault("sparse", False)
             state.setdefault("_sparse", False)
             state.setdefault("_index", None)
-        self.__dict__.update(state)
+        super().__setstate__(state)
 
     def _sparse_row(self, x) -> tuple[np.ndarray, np.ndarray]:
         """The coordinates and values of the row that are not 0 by absence."""
