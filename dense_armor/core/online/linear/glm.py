@@ -34,6 +34,12 @@ import numpy as np
 
 from dense_armor._dtype import as_default_array, get_default_dtype
 from dense_armor.core.online.optim._grow import grow_state
+from dense_armor.core.online.optim._sparse import (
+    current,
+    materialise,
+    sparse_step,
+    use_sparse,
+)
 from dense_armor.roles import Classifier, Regressor
 
 
@@ -309,6 +315,12 @@ class LogisticRegression(Classifier):
             features as they appear: the sorted keys of the first dict, and
             then every new key with a finite value gets a weight that starts
             at 0. A key missing from a sample counts as 0.
+        sparse: if True, the default, a sample costs in proportion to the
+            features it has, with the same results up to rounding. This is
+            possible with ``l2=0`` and ``AdaGrad``, ``FTRLProximal`` or ``SGD``
+            without momentum, and
+            needs ``feature_keys``; in any other case the dense path is taken.
+            ``False`` keeps the dense path. ``is_sparse`` says which one runs.
 
     Examples:
         >>> from dense_armor.core.online.optim import SGD
@@ -342,14 +354,85 @@ class LogisticRegression(Classifier):
         l2: float = 0.0,
         intercept: bool = True,
         feature_keys: Sequence[str] | None = None,
+        sparse: bool = True,
     ) -> None:
+        self._sparse = use_sparse(
+            sparse, optimizer, float(l2), keys_ok=feature_keys is not None
+        )
         self.optimizer = optimizer
         self.l2 = float(l2)
         self.intercept = bool(intercept)
         self.feature_keys = feature_keys
+        self.sparse = sparse
         self._keys: list | None = None
-        self._w: np.ndarray | None = None
+        self._index: dict | None = None
+        self._w = None
         self.n_missing_: int = 0
+
+    @property
+    def _w(self) -> np.ndarray | None:
+        """The weights; in sparse mode they are brought up to date when read."""
+        if self._stale:
+            self._w_store = materialise(self.optimizer, self._w_store)
+            self._stale = False
+        return self._w_store
+
+    @_w.setter
+    def _w(self, value: np.ndarray | None) -> None:
+        self._w_store = value
+        self._stale = False
+
+    @property
+    def is_sparse(self) -> bool:
+        """True when the sparse path is the one in use."""
+        return self._sparse
+
+    def __setstate__(self, state: dict) -> None:
+        if "_w" in state:
+            state = dict(state, _w_store=state.pop("_w"), _stale=False)
+            state.setdefault("sparse", False)
+            state.setdefault("_sparse", False)
+            state.setdefault("_index", None)
+        self.__dict__.update(state)
+
+    def _sparse_row(self, x) -> tuple[np.ndarray, np.ndarray]:
+        """The coordinates and values of the row that are not 0 by absence."""
+        x = self._as_dict(x)
+        if self._index is None:
+            keys = self._resolve_keys(x)
+            self._index = {key: i for i, key in enumerate(keys)}
+        shift = 1 if self.intercept else 0
+        found = sorted(
+            (self._index[k], _as_float(v)) for k, v in x.items() if k in self._index
+        )
+        vals = [v for _, v in found]
+        if get_default_dtype() == _F32 and all(
+            -_F32_EDGE < v < _F32_EDGE or v != v for v in vals
+        ):
+            xv = np.array(vals, dtype=_F32)
+        else:
+            xv = as_default_array(vals)
+        idx = np.array([i + shift for i, _ in found], dtype=np.intp)
+        if self.intercept:
+            idx = np.concatenate([np.zeros(1, dtype=np.intp), idx])
+            xv = np.concatenate([np.ones(1, dtype=np.float64), xv.astype(np.float64)])
+        return idx, xv
+
+    def _learn_sparse(self, x, y) -> None:
+        idx, xv = self._sparse_row(x)
+        if _nan_in_input(xv, y):
+            self.n_missing_ += 1
+            return
+        assert self._keys is not None
+        if self._w_store is None:
+            self._ensure_weights(len(self._keys) + int(self.intercept))
+        w = current(self.optimizer, self._w_store, idx)
+        z = float(w @ xv)
+        p = 1.0 / (1.0 + np.exp(-z))
+        yv = 1.0 if float(y) != 0.0 else 0.0
+        grad = (p - yv) * xv
+        self._w_store = sparse_step(self.optimizer, self._w_store, idx, grad)
+        self._stale = True
 
     @property
     def n_missing(self) -> int:
@@ -416,6 +499,9 @@ class LogisticRegression(Classifier):
         if x is None:
             self.n_missing_ += 1
             return self
+        if self._sparse:
+            self._learn_sparse(x, y)
+            return self
         xv = self._row(x)
         if _nan_in_input(xv, y):
             self.n_missing_ += 1
@@ -439,9 +525,13 @@ class LogisticRegression(Classifier):
         Before any learn_one call the distribution is empty: the model
         has no weights yet and refuses to guess.
         """
-        if self._w is None:
+        if self._w_store is None:
             return {}
-        z = float(self._w @ self._row(x))
+        if self._sparse:
+            idx, xv = self._sparse_row(x)
+            z = float(current(self.optimizer, self._w_store, idx) @ xv)
+        else:
+            z = float(self._w @ self._row(x))
         p = 1.0 / (1.0 + np.exp(-z))
         return {0: 1.0 - p, 1: p}
 
