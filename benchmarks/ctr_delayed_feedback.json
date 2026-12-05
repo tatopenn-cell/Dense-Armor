@@ -1,0 +1,147 @@
+{
+ "config": {
+  "clicks": 200000,
+  "dim": 16384,
+  "k": 4,
+  "window_s": 86400,
+  "seed": 0,
+  "scored_after": 20000,
+  "smoke": false
+ },
+ "data": {
+  "conversion_rate": 0.136225,
+  "share_within_window": 0.3439530189025509,
+  "days": 30.915983796296295
+ },
+ "running_rate_with_immediate_labels": {
+  "log_loss": 0.39765408242426353,
+  "roc_auc": 0.49989888241533653,
+  "mean_prediction": 0.13722976771559017
+ },
+ "models": {
+  "logistic_ftrl": {
+   "rate": 1.0,
+   "tuning_log_loss": {
+    "0.1": 0.3790014278463136,
+    "1.0": 0.32066971146772244,
+    "10.0": 0.4193030775922939
+   },
+   "a": {
+    "known": 0.3439530189025509,
+    "causal_last": 0.442578625302405
+   },
+   "cost": {
+    "predict_ms": {
+     "p50": 0.03363799999078765,
+     "p99": 0.08033426001702561
+    },
+    "learn_ms": {
+     "p50": 0.04914800001643016,
+     "p99": 0.12297396001486052
+    },
+    "model_bytes": 262160,
+    "peak_waiting_events": {
+     "oracle": 0,
+     "naive": 7323,
+     "wait": 7654,
+     "correction": 13179
+    }
+   },
+   "replay_s": 80.42187176499999,
+   "strategies": {
+    "oracle": {
+     "log_loss": 0.3040768940923044,
+     "roc_auc": 0.8174236518300002,
+     "mean_prediction": 0.13709084378166833
+    },
+    "naive": {
+     "log_loss": 0.38767066359376356,
+     "roc_auc": 0.7765710830810288,
+     "mean_prediction": 0.048644016552287145
+    },
+    "wait": {
+     "log_loss": 0.38777517183722876,
+     "roc_auc": 0.77788260321938,
+     "mean_prediction": 0.04842708899218515
+    },
+    "correction": {
+     "log_loss": 0.32360244187082415,
+     "roc_auc": 0.7977181869003112,
+     "mean_prediction": 0.0982812922109168
+    },
+    "calibrated_causal": {
+     "log_loss": 0.3233379290433815,
+     "roc_auc": 0.797134741291874,
+     "mean_prediction": 0.10990367207021562
+    },
+    "calibrated_known": {
+     "log_loss": 0.33429143219281143,
+     "roc_auc": 0.797713286789242,
+     "mean_prediction": 0.11639593407180823
+    }
+   }
+  },
+  "fm_adagrad": {
+   "rate": 0.05,
+   "tuning_log_loss": {
+    "0.01": 0.3718022358145486,
+    "0.05": 0.314693960439678,
+    "0.2": 0.3578014961401763
+   },
+   "a": {
+    "known": 0.3439530189025509,
+    "causal_last": 0.442578625302405
+   },
+   "cost": {
+    "predict_ms": {
+     "p50": 0.08946399998421839,
+     "p99": 0.1967418499680215
+    },
+    "learn_ms": {
+     "p50": 0.203196000029493,
+     "p99": 0.39403044002483517
+    },
+    "model_bytes": 655368,
+    "peak_waiting_events": {
+     "oracle": 0,
+     "naive": 7323,
+     "wait": 7654,
+     "correction": 13179
+    }
+   },
+   "replay_s": 255.21464333,
+   "strategies": {
+    "oracle": {
+     "log_loss": 0.29439694825971563,
+     "roc_auc": 0.8364506840898738,
+     "mean_prediction": 0.13575861297412853
+    },
+    "naive": {
+     "log_loss": 0.3929256232191466,
+     "roc_auc": 0.8036376879896612,
+     "mean_prediction": 0.0464065062339036
+    },
+    "wait": {
+     "log_loss": 0.3912222158917714,
+     "roc_auc": 0.8081318770201485,
+     "mean_prediction": 0.046225620015730357
+    },
+    "correction": {
+     "log_loss": 0.3182599411368502,
+     "roc_auc": 0.8159996020960624,
+     "mean_prediction": 0.09498097241217553
+    },
+    "calibrated_causal": {
+     "log_loss": 0.32325356796020926,
+     "roc_auc": 0.8155051989861942,
+     "mean_prediction": 0.10770989514014938
+    },
+    "calibrated_known": {
+     "log_loss": 0.3394649468637837,
+     "roc_auc": 0.8159873489291732,
+     "mean_prediction": 0.11440910623527964
+    }
+   }
+  }
+ }
+}
