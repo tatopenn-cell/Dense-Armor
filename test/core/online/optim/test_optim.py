@@ -71,7 +71,9 @@ def test_object_matches_pure(cls, kw, n, tol):
         g = rng.normal(size=3)
         w_obj = opt.step(w_obj, g)
         state, w_pure = opt.update(state, w_pure, jnp.asarray(g))
-    assert float(np.max(np.abs(w_obj - np.asarray(w_pure)))) < 1e-6
+    # the pure form is float32 unless JAX has 64 bits enabled
+    tolerance = 1e-6 if w_pure.dtype == jnp.float64 else 1e-5
+    assert float(np.max(np.abs(w_obj - np.asarray(w_pure)))) < tolerance
 
 
 @pytest.mark.parametrize(

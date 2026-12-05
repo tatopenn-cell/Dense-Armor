@@ -199,7 +199,12 @@ def build_catalog(repo: Path) -> list[dict]:
     rows = []
     for p, n in classes:
         name = n.name
-        if name.startswith("_") or name in ABSTRACT or name.endswith(SKIP_SUFFIX) or is_exception(n):
+        if (
+            name.startswith("_")
+            or name in ABSTRACT
+            or name.endswith(SKIP_SUFFIX)
+            or is_exception(n)
+        ):
             continue
         rel = p.relative_to(repo).parts
         sub = rel[rel.index("core") + 1 : -1] if "core" in rel else rel[1:-1]
