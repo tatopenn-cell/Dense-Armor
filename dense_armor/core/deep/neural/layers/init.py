@@ -1,4 +1,4 @@
-"""He and Xavier initialisations for rectifier networks.
+"""He, Xavier and orthogonal initialisations.
 
 References:
     He, K., Zhang, X., Ren, S., Sun, J. (2015). Delving Deep into
@@ -58,6 +58,41 @@ def xavier_normal(key: Any, shape: tuple[int, ...]) -> jax.Array:
     n = fan_in(shape)
     std = math.sqrt(1.0 / n)
     return std * jax.random.normal(key, shape)
+
+
+def orthogonal(key: Any, shape: tuple[int, int], gain: float = 1.0) -> jax.Array:
+    """A random matrix with orthonormal columns or rows, times ``gain``.
+
+    With ``rows >= columns`` the columns are orthonormal, ``Q^T Q = I``, otherwise
+    the rows, ``Q Q^T = I``. It is the ``Q`` of the QR decomposition of a Gaussian
+    matrix, with the signs of the columns set so that the diagonal of ``R`` is
+    positive; without that the matrix would not be drawn uniformly among the
+    orthogonal ones (Mezzadri 2007). Saxe and others (2014) study orthogonal
+    initial weights in deep linear networks: a product of orthogonal matrices
+    keeps the norm of a vector, so a signal neither vanishes nor grows with depth.
+
+    Args:
+        key: a ``jax.random`` key. No default.
+        shape: ``(rows, columns)``.
+        gain: factor applied to the matrix.
+
+    Raises:
+        ValueError: if ``shape`` does not have two dimensions.
+
+    References:
+        Saxe, A. M., McClelland, J. L., Ganguli, S. (2014). Exact solutions to the
+            nonlinear dynamics of learning in deep linear neural networks.
+            arXiv:1312.6120.
+        Mezzadri, F. (2007). How to generate random matrices from the classical
+            compact groups. arXiv:math-ph/0609050.
+    """
+    if len(shape) != 2:
+        raise ValueError(f"shape must have two dimensions, got {shape}")
+    rows, columns = int(shape[0]), int(shape[1])
+    gauss = jax.random.normal(key, (max(rows, columns), min(rows, columns)))
+    q, r = jnp.linalg.qr(gauss)
+    q = q * jnp.where(jnp.diagonal(r) < 0, -1.0, 1.0)
+    return gain * (q if rows >= columns else q.T)
 
 
 def zeros_bias(n: int) -> jax.Array:
