@@ -1,27 +1,32 @@
-"""Speed harness: 5 components x 20 seeds x 2000 samples, 200 warm-up."""
+"""Speed harness: every number of docs/speed.md comes from one run of this script.
+
+Estimators on a drifting stream (20 seeds, 2000 samples, 200 discarded), the models with a
+sparse path on 10 active features of 16384, and the robot-side functions. From the repository
+root, with the library installed or in the tree:
+
+    python benchmarks/speed.py
+
+    python benchmarks/speed.py --smoke
+"""
 
 import json
 import math
 import os
 import platform
-import subprocess
 import sys
 import time
 import traceback
 
-SMOKE = os.environ.get("SPEED_SMOKE") == "1"
+SMOKE = os.environ.get("SPEED_SMOKE") == "1" or "--smoke" in sys.argv
 N = 300 if SMOKE else 2000
 SEEDS = 1 if SMOKE else 20
 WARM = 50 if SMOKE else 200
-OUT = os.environ.get("SPEED_OUT", "/content/speed.json")
-ROOT = os.environ.get("SPEED_ROOT", "/content/Dense-Armor")
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.environ.get("SPEED_OUT", os.path.join(HERE, "speed.json"))
+ROOT = os.environ.get("SPEED_ROOT", os.path.dirname(HERE))
 
 
-def sh(c):
-    subprocess.run(c, shell=True, check=True)
-
-
-sys.path.insert(0, ROOT)
+sys.path.append(ROOT)
 
 import numpy as np
 
@@ -50,7 +55,13 @@ def models(seed):
         "hoeffding_tree": (OurHT(), "clf"),
         "adaptive_random_forest": (OurARF(n_models=10, seed=seed), "clf"),
         "half_space_trees": (
-            OurHST(n_trees=25, depth=15, window=50, feature_ranges=[(0.0, 1.0)] * D, seed=seed),
+            OurHST(
+                n_trees=25,
+                depth=15,
+                window=50,
+                feature_ranges=[(0.0, 1.0)] * D,
+                seed=seed,
+            ),
             "anom",
         ),
     }
@@ -134,21 +145,32 @@ def cpu():
 
 
 res = {
-    "machine": {"cpu": cpu(), "cores": os.cpu_count(),
-                "python": sys.version.split()[0], "platform": platform.platform()},
-    "n_samples": N, "seeds": SEEDS, "warmup_discarded": WARM,
-    "versions": {}, "runs": {}, "errors": {},
+    "machine": {
+        "cpu": cpu(),
+        "cores": os.cpu_count(),
+        "python": sys.version.split()[0],
+        "platform": platform.platform(),
+    },
+    "n_samples": N,
+    "seeds": SEEDS,
+    "warmup_discarded": WARM,
+    "versions": {},
+    "runs": {},
+    "errors": {},
 }
 try:
     import jax
+
     res["versions"]["jax"] = jax.__version__
 except Exception:
     pass
 res["versions"]["numpy"] = np.__version__
 
+
 def _save():
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     json.dump(res, open(OUT, "w"), indent=1)
+
 
 # resume: se il JSON esiste, riusa i run
 done_seeds = set()
@@ -176,13 +198,133 @@ for seed in range(SEEDS):
         except Exception:
             res["errors"][f"{name}|seed{seed}"] = traceback.format_exc()[-400:]
     rng = np.random.default_rng(seed)
-    errs = [float(v) for v in np.concatenate([rng.random(N // 2) < 0.1, rng.random(N - N // 2) < 0.5])]
+    errs = [
+        float(v)
+        for v in np.concatenate(
+            [rng.random(N // 2) < 0.1, rng.random(N - N // 2) < 0.5]
+        )
+    ]
     try:
         res["runs"].setdefault("adwin", []).append(adwin_run(OurADWIN(), errs))
     except Exception:
         res["errors"][f"adwin|seed{seed}"] = traceback.format_exc()[-400:]
     _save()
     print("seed", seed, "done", flush=True)
+
+
+def timed(call, n, warm):
+    ns = []
+    for i in range(n + warm):
+        t0 = time.perf_counter_ns()
+        call(i)
+        ns.append(time.perf_counter_ns() - t0)
+    a = np.array(ns[warm:], float) / 1e3
+    return {
+        "median_us": float(np.median(a)),
+        "p99_us": float(np.percentile(a, 99)),
+        "p999_us": float(np.percentile(a, 99.9)),
+        "max_us": float(a.max()),
+    }
+
+
+def sparse_models():
+    """One predict plus one learn, 10 active features of 16384."""
+    from dense_armor.core.online.facto import (
+        FMClassifier,
+        FwFMClassifier,
+        HOFMClassifier,
+    )
+    from dense_armor.core.online.linear.glm import LinearRegression, LogisticRegression
+    from dense_armor.core.online.optim import AdaGrad
+
+    d, n, warm = 16384, 100 if SMOKE else 3000, 20 if SMOKE else 200
+    keys = [f"h{i}" for i in range(d)]
+    fields = {k: f"f{i % 10}" for i, k in enumerate(keys)}
+    rng = np.random.default_rng(0)
+    xs = [
+        {keys[j]: 1.0 for j in rng.choice(d, 10, replace=False)}
+        for _ in range(n + warm)
+    ]
+    models = {
+        "LinearRegression": LinearRegression(AdaGrad(), feature_keys=keys),
+        "LogisticRegression": LogisticRegression(AdaGrad(), feature_keys=keys),
+        "FMClassifier (k=4)": FMClassifier(AdaGrad(), k=4, feature_keys=keys),
+        "FwFMClassifier (k=4, 10 fields)": FwFMClassifier(
+            AdaGrad(), fields, k=4, feature_keys=keys
+        ),
+        "HOFMClassifier (degree 3, k=2)": HOFMClassifier(
+            AdaGrad(), m=3, k=2, feature_keys=keys
+        ),
+    }
+    out = {}
+    for name, model in models.items():
+
+        def call(i, model=model):
+            model.predict_one(xs[i])
+            model.learn_one(xs[i], i % 2)
+
+        out[name] = timed(call, n, warm)
+        out[name]["sparse"] = bool(model.is_sparse)
+    return out
+
+
+def robot():
+    """The robot-side functions, on fixed shapes."""
+    import jax
+    import jax.numpy as jnp
+
+    from dense_armor.core.robot.control.cbf_filter import cbf_safety_filter
+    from dense_armor.core.robot.control.kinematic_controller import (
+        kinematic_tracking_controller,
+    )
+    from dense_armor.core.robot.control.rate_limiter import rate_limited_follower
+    from dense_armor.dynamics.urdf_dynamics import RigidBodyModel
+
+    n, warm = (200, 20) if SMOKE else (100_000, 1000)
+    rng = np.random.default_rng(0)
+    command = rng.normal(size=9)
+    q, q_ref, qd = (rng.normal(size=9) for _ in range(3))
+    model = RigidBodyModel(os.path.join(ROOT, "test", "fixtures", "urdf", "panda.urdf"))
+    mass, gravity = jax.jit(model.mass_matrix), jax.jit(model.gravity_forces)
+    pose = jnp.zeros(model.n)
+    n_model = (100, 10) if SMOKE else (10_000, 100)
+    return {
+        "rate_limited_follower (9 values)": timed(
+            lambda i: rate_limited_follower(command, 1.0, 1.0), n, warm
+        ),
+        "cbf_safety_filter": timed(
+            lambda i: cbf_safety_filter(0.0, 1.0, 2.0, 0.5), n, warm
+        ),
+        "kinematic_tracking_controller (9 joints)": timed(
+            lambda i: np.asarray(kinematic_tracking_controller(q, q_ref, qd, 2.0)),
+            *((200, 20) if SMOKE else (10_000, 100)),
+        ),
+        "RigidBodyModel.mass_matrix (panda, jit)": timed(
+            lambda i: np.asarray(mass(pose)), *n_model
+        ),
+        "RigidBodyModel.gravity_forces (panda, jit)": timed(
+            lambda i: np.asarray(gravity(pose)), *n_model
+        ),
+    }
+
+
+for section, function in (("sparse_models", sparse_models), ("robot", robot)):
+    try:
+        res[section] = function()
+    except Exception:
+        res["errors"][section] = traceback.format_exc()[-600:]
+    _save()
+    print(section, "done", flush=True)
+
+try:
+    from importlib.metadata import version
+
+    res["versions"]["dense_armor"] = version("dense-armor")
+except Exception:
+    pass
+from dense_armor.core.online.drift import adwin as _adwin_module
+
+res["versions"]["compiled_core"] = bool(_adwin_module._FAST)
 
 summary = {}
 for key, rows in res["runs"].items():
@@ -192,4 +334,20 @@ res["summary_median_over_seeds"] = summary
 
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 json.dump(res, open(OUT, "w"), indent=1)
-print(json.dumps({"summary": summary, "errors": list(res["errors"])}, indent=1)[:3500])
+print(
+    json.dumps(
+        {
+            k: res.get(k)
+            for k in (
+                "machine",
+                "versions",
+                "summary_median_over_seeds",
+                "sparse_models",
+                "robot",
+                "errors",
+            )
+        },
+        indent=1,
+    )
+)
+sys.exit(1 if res["errors"] else 0)

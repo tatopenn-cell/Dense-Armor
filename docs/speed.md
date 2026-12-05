@@ -1,46 +1,67 @@
 # Speed
 
-The per-sample cost of the main estimators and of the robot-side
-components. Every number on this page comes from a single run of
-`benchmarks/speed.py`; the script writes the JSON, the JSON is read
-here. Full log and machine in `benchmarks/speed_log.md`.
+The per-sample cost of the main estimators, of the models with a sparse path and of the robot-side
+functions, with Dense-Armor 2.0.0 installed from PyPI, compiled core included. Every number
+on this page, except the section on the compiled core, comes from one run of `benchmarks/speed.py`,
+which writes `benchmarks/speed.json`.
+
+The times of a machine are not those of another. This run is on a laptop; the earlier version of this
+page was measured on a 2-core server, so the two cannot be compared line by line.
 
 ## Machine
 
 | field | value |
 |---|---|
-| cpu | Intel(R) Xeon(R) CPU @ 2.20GHz |
-| cores | 2 |
-| python | 3.13.16 |
-| platform | Linux-6.6.122+-x86_64-with-glibc2.39 |
-| numpy | 2.2.6 |
-| jax | 0.11.1 |
+| cpu | Intel64 Family 6 Model 142 Stepping 10, GenuineIntel |
+| cores | 8 |
+| python | 3.12.10 |
+| platform | Windows-11-10.0.26300-SP0 |
+| numpy | 2.5.5 |
+| jax | 0.12.1 |
 | seeds | 20 |
 | samples per seed | 2000 (first 200 discarded) |
 
 ## Estimators
 
+One predict (or score) and one learn of a sample with 4 features, on a stream with a sudden change.
+Each cell is the median over the seeds.
+
 | component | median µs | p99 µs | p99.9 µs | max µs |
 |---|---|---|---|---|
-| Hoeffding tree | 9.1 | 18.1 | 52.2 | 60.8 |
-| Gaussian naive Bayes | 44.2 | 85.8 | 127.3 | 203.3 |
-| Adaptive random forest (10 models) | 754.1 | 1374.0 | 1683.7 | 2032.3 |
-| Half-Space Trees (25 trees) | 1285.2 | 2412.3 | 3234.9 | 4061.5 |
-| ADWIN (`update`) | 9.5 | 16.2 | 30.3 | 59.7 |
+| Hoeffding tree | 14.6 | 26.2 | 61.4 | 67.8 |
+| Gaussian naive Bayes | 67.8 | 85.4 | 160.9 | 186.3 |
+| Half-Space Trees (25 trees) | 193.6 | 445.6 | 536.7 | 655.0 |
+| Adaptive random forest (10 models) | 451.9 | 806.4 | 1,107.8 | 1,325.3 |
+| ADWIN (`update`) | 0.9 | 1.1 | 1.3 | 11.0 |
+
+## Sparse models
+
+One `predict_one` and one `learn_one` with `AdaGrad`, 10 features present out of 16,384.
+
+| component | median µs | p99 µs | p99.9 µs | max µs |
+|---|---|---|---|---|
+| LinearRegression | 58.9 | 81.4 | 126.7 | 169.1 |
+| LogisticRegression | 65.6 | 88.4 | 122.0 | 159.5 |
+| FMClassifier (k=4) | 255.7 | 328.0 | 652.8 | 696.8 |
+| FwFMClassifier (k=4, 10 fields) | 557.6 | 1,496.0 | 3,019.1 | 7,480.1 |
+| HOFMClassifier (degree 3, k=2) | 639.1 | 831.3 | 1,386.8 | 2,266.3 |
 
 ## Robot side
 
-| component | median µs | p99 µs | p99.9 µs | max µs | share of 1 kHz at the max |
-|---|---|---|---|---|---|
-| rate_limited_follower | 36.5 | 76.7 | 2116.9 | 9167.5 | 917% |
-| cbf_safety_filter | 0.9 | 1.3 | 13.9 | 154.9 | 15.5% |
-| kinematic_tracking_controller | 8.1 | 21.5 | 56.6 | 4184.0 | 418% |
-| RigidBodyModel.mass_matrix | 66.3 | 2444.6 | 3913.4 | 4413.9 | 441% |
-| RigidBodyModel.gravity_forces | 55.0 | 1320.1 | 3394.3 | 5192.6 | 519% |
+One call, on fixed shapes. The inputs are those written in the script: 9 values, 9 joints, and the
+Panda arm at the zero pose with `mass_matrix` and `gravity_forces` compiled with `jax.jit`.
 
-Every component has a median inside the 1 kHz budget of a robot control
-loop. The four that exceed it at the maximum are listed with the cause in
-`benchmarks/speed_log.md`.
+| component | median µs | p99 µs | p99.9 µs | max µs |
+|---|---|---|---|---|
+| rate_limited_follower (9 values) | 70.6 | 154.2 | 213.8 | 325.9 |
+| cbf_safety_filter | 0.6 | 1.0 | 1.4 | 33.4 |
+| kinematic_tracking_controller (9 joints) | 17.6 | 25.3 | 48.7 | 95.8 |
+| RigidBodyModel.mass_matrix (panda, jit) | 289.3 | 410.4 | 484.3 | 575.1 |
+| RigidBodyModel.gravity_forces (panda, jit) | 84.0 | 117.1 | 157.9 | 226.7 |
+
+Every median above is below 1 ms, the period of a 1 kHz control loop. Above it at the maximum:
+FwFMClassifier (k=4, 10 fields), HOFMClassifier (degree 3, k=2). A maximum on a laptop with a general-purpose system is not a
+guarantee for a control loop.
 
 ## Compiled core
 
@@ -69,6 +90,4 @@ From the repository root:
 
     python benchmarks/speed.py
 
-The script writes a JSON next to the working directory and prints the
-per-component table. It reads only the library under `dense_armor/` and
-the standard library.
+It writes `benchmarks/speed.json` and prints it. `benchmarks/speed_log.md` keeps the earlier runs.
