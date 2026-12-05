@@ -5,6 +5,8 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/).
 ## [Unreleased]
 
 ### Fixed
+- `FrameFeatures`, `PatchFeatures` and `BagOfVisualWords` read a dict with the key `frame` or `array`, as the other vision classes do. Before, `{"array": frame}` was counted as a missing frame, so `FrameAnomaly` fed with such dicts never saw them.
+- `FrameFeatures`, `PatchFeatures`, `BagOfVisualWords` and `PatchMemory` raise on a wrong input (`TypeError` for the wrong type, `ValueError` for the wrong keys or shape) instead of counting it. A missing or non-finite reading is still skipped and counted in `n_missing`.
 - A `NaN` or infinite label no longer becomes a class in any classifier: the base class skips the sample and counts it.
 - `OnlineVAR` no longer diverges to `nan` on data of large scale: the step `alpha / (1 + t)` is lowered to `1 / ||Phi||` when it would be above it. Where it was already below, the results are the same.
 - A sample with `NaN` or infinity no longer poisons a model for good: `OnlineGaussianNB`, `OnlineSoftmaxRegression`, `RecursiveLeastSquares`, `DriftAdaptiveClassifier`, `OnlinePlattScaling` and `ExponentiallyWeightedAverageRegressor` skip it and count it in `n_missing`; the running statistics, the correlations, the shrinkage covariance, `StudentT`, `GARCH11`, `OnlineGaussianMixture` and the quantile sketches treat infinity as they treat `NaN`. `AdaptiveRandomForestClassifier` and `ComplementNB` skip a `NaN` label.
