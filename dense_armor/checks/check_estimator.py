@@ -531,9 +531,15 @@ def check_roc_auc(est: Root) -> None:
     d = len(keys)
 
     rng = np.random.default_rng(0)
-    for _ in range(200):
+    for i in range(200):
         x = {k: float(v) for k, v in zip(keys, rng.normal(0.0, 1.0, d))}
-        est.learn_one(x)
+        try:
+            est.learn_one(x)
+        except (TypeError, ValueError) as e:
+            if i:
+                raise
+            not_checked(f"the detector refuses a flat dict: {type(e).__name__}")
+            return
 
     X = []
     y = []

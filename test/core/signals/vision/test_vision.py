@@ -388,10 +388,15 @@ def test_features_inputs_and_arguments():
     ff = FrameFeatures()
     img = np.zeros((8, 8), dtype=np.float32)
     assert ff.transform_one({"frame": img})["mean"] == 0.0
-    ff.transform_one({"other": 1})
-    ff.transform_one(object())
+    assert ff.transform_one({"array": img})["mean"] == 0.0
+    ff.transform_one(None)
+    ff.transform_one({"array": None})
     assert ff.n_missing == 2
-    ff.learn_one({"other": 1})
+    for bad, error in (({"other": 1}, ValueError), (object(), TypeError), (np.zeros(3), ValueError)):
+        with pytest.raises(error):
+            ff.transform_one(bad)
+        with pytest.raises(error):
+            ff.learn_one(bad)
     ff._reset()
     assert ff.n_missing == 0
     for kw in ({"n_bins": 0}, {"cells": (0, 1)}, {"flow_cells": (1, 0)}):

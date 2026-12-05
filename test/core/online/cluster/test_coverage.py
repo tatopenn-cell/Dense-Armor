@@ -52,8 +52,11 @@ def test_vocabulary_arguments_and_edge_frames():
             BagOfVisualWords(**kw)
     bow = BagOfVisualWords(n_words=2, patch_size=4, n_bins=4)
     assert bow.transform_one(np.zeros((8, 8), dtype=np.float32))["hist"] == [0.0, 0.0]
-    assert bow.transform_one(object())["hist"] == [0.0, 0.0]
-    assert bow.transform_one({"other": 1})["hist"] == [0.0, 0.0]
+    assert bow.transform_one(None)["hist"] == [0.0, 0.0]
+    with pytest.raises(TypeError):
+        bow.transform_one(object())
+    with pytest.raises(ValueError):
+        bow.transform_one({"other": 1})
     bow.learn_one(np.zeros((2, 2), dtype=np.float32))
     bow.learn_one(np.full((8, 8), np.nan, dtype=np.float32))
     rgb = np.zeros((8, 8, 3), dtype=np.float32)

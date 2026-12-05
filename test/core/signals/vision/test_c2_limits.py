@@ -43,6 +43,7 @@ def test_c2a_frame_anomaly_accepts_1ch_and_4ch():
         out = fa.transform_one({"array": fr})
         assert "anomaly" in out
         assert np.isfinite(out["anomaly"])
+    assert fa.patch_features.n_missing == 0
 
 
 def test_c2b_frame_window_resets_on_shape_change():
