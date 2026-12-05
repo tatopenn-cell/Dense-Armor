@@ -5,6 +5,10 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/).
 ## [Unreleased]
 
 ### Fixed
+- `ResidualDynamicsLearner` and `DriftAwareResidualDynamicsLearner` raise a `ValueError` when `q`, `qd`, `qdd` or `tau_measured` is not one number per joint. Before, a `tau_measured` of one number was used for every joint without saying it.
+- `PayloadEstimator` raises a `ValueError` on a dict or an array with none of the channels it reads; before, it counted it as a missing reading.
+
+### Fixed
 - A `NaN` or infinite label no longer becomes a class in any classifier: the base class skips the sample and counts it.
 - `OnlineVAR` no longer diverges to `nan` on data of large scale: the step `alpha / (1 + t)` is lowered to `1 / ||Phi||` when it would be above it. Where it was already below, the results are the same.
 - A sample with `NaN` or infinity no longer poisons a model for good: `OnlineGaussianNB`, `OnlineSoftmaxRegression`, `RecursiveLeastSquares`, `DriftAdaptiveClassifier`, `OnlinePlattScaling` and `ExponentiallyWeightedAverageRegressor` skip it and count it in `n_missing`; the running statistics, the correlations, the shrinkage covariance, `StudentT`, `GARCH11`, `OnlineGaussianMixture` and the quantile sketches treat infinity as they treat `NaN`. `AdaptiveRandomForestClassifier` and `ComplementNB` skip a `NaN` label.

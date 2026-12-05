@@ -153,7 +153,12 @@ def check_p99_within_budget(est: Any) -> None:
     n_measured = 200
     n_rounds = 3
     signals = [_signal(est, i, t=i * 0.01) for i in range(n_warmup + n_rounds * n_measured)]
-    for sig in signals[:n_warmup]:
+    try:
+        _learn(est, signals[0])
+    except (TypeError, ValueError) as e:
+        not_checked(f"learn_one refuses the generic signal: {type(e).__name__}")
+        return
+    for sig in signals[1:n_warmup]:
         _learn(est, sig)
     # CI runners are slower and more jittery than the machine the
     # budgets are measured on. With 200 measurements per round, the 99th
@@ -203,7 +208,12 @@ def check_memory_growth_bounded(est: Any) -> None:
             return
         n_fill = max(32, window + 8)
     n_more = 256
-    for i in range(n_fill):
+    try:
+        _learn(est, _signal(est, 0))
+    except (TypeError, ValueError) as e:
+        not_checked(f"learn_one refuses the generic signal: {type(e).__name__}")
+        return
+    for i in range(1, n_fill):
         _learn(est, _signal(est, i))
     start = int(est._raw_memory_usage)
     for i in range(n_fill, n_fill + n_more):

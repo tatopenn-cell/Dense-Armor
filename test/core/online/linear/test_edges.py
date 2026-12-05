@@ -120,6 +120,8 @@ def test_payload_rejects_unknown_link():
 def test_payload_extract_returns_none_on_missing_channels():
     model = RigidBodyModel("test/fixtures/urdf/panda.urdf")
     est = PayloadEstimator(model, link="panda_link7")
-    assert est.learn_one({"x": 1.0}) is est
+    with pytest.raises(ValueError, match="reads the keys"):
+        est.learn_one({"x": 1.0})
+    assert est.learn_one({"q_0": 1.0}) is est
     assert est.predict_one({}) == 0.0
     assert est.n_missing == 1
