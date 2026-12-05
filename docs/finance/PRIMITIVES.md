@@ -1,6 +1,6 @@
-# Finance primitives — the map the dashboard must expose
+# Finance primitives
 
-Modules: 13.  Public names: 25.
+Modules: 12.  Public names: 23.
 
 | module | kind | signature |
 |---|---|---|
@@ -12,8 +12,6 @@ Modules: 13.  Public names: 25.
 | `config` | class | `RingConfig()` |
 | `config` | class | `ScheduleConfig()` |
 | `config` | func | `load_config(path: 'str | Path') -> 'FinanceConfig'` |
-| `dashboard` | func | `create_app(config_path: 'str') -> 'Any'` |
-| `dashboard` | func | `main(argv: 'list[str] | None' = None) -> 'int'` |
 | `decision_log` | class | `DecisionLog(GENESIS_HASH, append, verify)` |
 | `decision_log` | func | `record_hash(seq: 'int', t: 'float', payload: 'Any', prev: 'str') -> 'str'` |
 | `demo` | func | `main(argv: 'list[str] | None' = None) -> 'int'` |

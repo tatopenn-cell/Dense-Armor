@@ -76,7 +76,7 @@ Models that classify transactions, network flows and customers as they arrive.
 
 ### Running the desk
 
-The parts that keep a desk running and auditable: configuration, logs, status, a dashboard and a red button, a demo, timing, queues.
+The parts that keep a desk running and auditable: configuration, logs, status, a demo, timing, queues.
 
 | Pipeline | What it is for | Page |
 |---|---|---|
@@ -84,13 +84,11 @@ The parts that keep a desk running and auditable: configuration, logs, status, a
 | **Decision log** | JSON lines with a SHA-256 hash chain; each record carries the hash of the previous one. | [Decision log](decision_log.md) |
 | **Audit table** | The decision log of F6 in a PostgreSQL table, with a migration and a trigger that forbids UPDATE and DELETE. | [Audit table](audit_db.md) |
 | **Status** | One JSON object with the configuration, the emergency stop, the feed and the log state. | [Status](status.md) |
-| **Dashboard** | Flask app with `GET /status`, `POST /emergency-stop`, `GET /decisions.svg`. | [Dashboard](dashboard.md) |
-| **Red button** | `GET /` serves a single HTML page with a red button that creates the stop file. | [Red button](emergency.md) |
 | **Demo** | A feed, a checker and a log in one command; one JSON line with counts, log state and schedule sum. | [Demo](demo.md) |
 | **Timing** | Median, IQR, p99 and p99/median of the time per sample, on a declared host. | [Timing](timing.md) |
 | **Ring buffer** | Fixed-capacity queue with preallocated storage; cost against `BoundedStream`. | [Ring buffer](ring.md) |
 | **Streaming** | A bounded queue with three policies and two lazy broker adapters. | [Streaming](streaming.md) |
-| **Primitives map** | The public names of the finance modules, with their signatures: the map that the dashboard must expose. | [Primitives map](PRIMITIVES.md) |
+| **Primitives map** | The public names of the finance modules, with their signatures. | [Primitives map](PRIMITIVES.md) |
 
 
 ## Architectural Integration & Layout Standard

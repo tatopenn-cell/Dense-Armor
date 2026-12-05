@@ -14,12 +14,10 @@ from dense_armor.core.finance.decision_log import DecisionLog
 def collect_status(config_path: str) -> dict:
     """Return the status of a configuration as a dict.
 
-    This is the function that the status command prints and that the
-    dashboard of G2 exposes on ``GET /status``. It reads the configuration
+    This is the function that the status command prints. It reads the configuration
     and three paths, and returns one dict. What :func:`load_config` raises
     (``FileNotFoundError``, ``ValueError``, ``RuntimeError``) is raised to
-    the caller: the command turns it into an error object, the dashboard
-    turns it into a ``ValueError`` at construction.
+    the caller: the command turns it into an error object.
 
     Args:
         config_path: the path of the TOML configuration.

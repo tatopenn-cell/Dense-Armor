@@ -88,8 +88,6 @@ test/test_bridge_reference.py::test_our_classifier_passes_river_check_estimator
 test/test_residualtree_consolidate.py::test_consolidate_runs
 test/test_residualtree_consolidate.py::test_second_consolidation_keeps_parent_and_reseeds
 test/core/online/tree/test_comparison.py::test_comparison_table
-test/utility/finance/test_dashboard_pages.py::test_every_category_has_pieces_that_open_and_run
-test/utility/finance/test_dashboard_pages.py::test_the_playground_runs_the_helpers_and_reports_a_failure_and_a_chart
 test/utility/finance/test_demo.py::test_demo_run
 test/utility/finance/test_ring.py::test_two_threads_50k_rows_in_order
 test/utility/stats/test_stable.py::test_accuracy_below_threshold

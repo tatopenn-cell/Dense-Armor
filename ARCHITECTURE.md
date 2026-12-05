@@ -759,8 +759,4 @@ model can be wrapped in `roles/Protected`, with a detector from `core/online/ano
 
 A table that is already complete is read at once by the classes of `ml/` with `fit`. A network of `core/deep/neural` is built from layers, joined in a `Sequential`, trained by a `Trainer` on mini-batches, and placed in a pipeline of `roles/` through `AsTransformer`.
 
-## Outside the package
-
-`tools/dashboard/` is the web application (the dashboard of the finance system: `app.py`, `chain.py`, `sections.py`, `templates/` and `static/`), in the second tree `tools/` as the dashboard of Dense-Evolution is. It is not a part of `dense_armor`: `pyproject.toml` lists only `dense_armor*` and `pipelines*` as packages, so the wheel on PyPI does not contain it. It imports the finance primitives of `core/finance/` and is not imported by them. It is imported as `dashboard` with `tools` on the path and runs with `python -m dashboard.app --config <file.toml>`.
-
 Compiled core. `setup.py` compiles `_adwin_core.py` and `_hst_core.py` only with `DENSE_ARMOR_CYTHON=1`; without it the package is pure Python and the classes use their Python code. The workflow `.github/workflows/wheels.yml` builds the compiled wheels (checked by `tools/wheel_check.py`), the pure wheel and the sdist; a tag `testpypi-<version>` uploads them to TestPyPI and a tag `v<version>` to PyPI. `benchmarks/compiled_core.py` measures the cost with the install in use.
