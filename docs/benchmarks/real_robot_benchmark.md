@@ -233,6 +233,36 @@ The dataset has no lidar recording: its files are the two arms, the Nicla sensor
 
 Each cell is the number of seeds that detected the fault and the median delay after its start. Before the faults start, Mahalanobis gives 13 false alarms in 1.67 h of the fault streams and ADWIN none. One scan, with the generator and both detectors, takes 343 µs. The Mahalanobis detector sees every fault but fires about 33 times an hour on a clean stream; ADWIN did not fire in 3.83 h of clean stream but does not see a slow drift or an obstacle that changes few beams. The numbers are in `benchmarks/lidar_sim.json`; the command is `python benchmarks/lidar_sim.py --seeds 5`.
 
+### Lidar, real recording on a moving robot
+
+**The result is negative: with these settings neither detector can be used on a lidar carried by a moving robot.** They raise an alarm every few tens of seconds on a recording with no fault, and no detection of a fault is shown.
+
+The data are the [Intel Research Lab log](http://ais.informatik.uni-freiburg.de/slamevaluation/datasets/intel.clf): a robot moving in a building, a front laser of 180 beams, 13,631 scans in 45 minutes. Readings out of range are in the log (81.83 m, 2.8% of the readings) and, as in the simulation, every reading is clipped to 10 m. The two detectors and their settings are those of the simulation, except that ADWIN reads the change of the mean range against the mean of the previous 10 s, since this robot has no cycle. Alarms are counted after 10 minutes, over 35 minutes, and are the mean of 5 seeds of the projection.
+
+By motion, from the odometry of the last 10 s (rotation: the heading changed by 20 degrees or more; straight: less than that and more than 1 m driven):
+
+| motion | time | Mahalanobis alarms | per hour | ADWIN alarms | per hour |
+|---|---|---|---|---|---|
+| rotation | 1,544 s | 62 | 145 | 34 | 79 |
+| straight | 542 s | 29 | 190 | 14 | 93 |
+| still or slow | 5 s | 0 | | 0 | |
+
+There are more alarms in rotation because the robot rotates for longer; per hour they are not more frequent there than on straight stretches.
+
+By scene. The log does not say where the rooms are, so these labels are our own rule, fixed before reading any alarm. A stable corridor is, over the last 10 s, a width (left plus right range) always under 3 m that varies by less than 0.6 m, a heading change under 20 degrees and more than 1 m driven; a change of scene is a width that varies by more than 1 m or a heading change over 45 degrees.
+
+| scene | time | Mahalanobis alarms | ADWIN alarms |
+|---|---|---|---|
+| stable corridor | 124 s | 10 | 5 |
+| change of scene | 1,848 s | 72 | 40 |
+| other | 120 s | 8 | 3 |
+
+The stable corridor is only 124 s: too small a sample for a rate per hour.
+
+The log has no faults, so the four faults of the simulation are injected in the real scans, each seed with its own start between minute 20 and minute 32. With alarms this frequent, an alarm after the start of a fault proves nothing by itself, so each delay is compared with the first alarm after the same instant in the recording without the fault. With the range drift the delays are practically those of the clean recording; with the obstacle and the dirt neither detector is consistently earlier. With the dropouts ADWIN fires at 3.1 s and 2.8 s in two seeds, where on the clean recording it fires at 33.1 s and 15.3 s: a hint, not a result, since in the other three seeds there is no such gain.
+
+The motion of the robot changes the scans all the time, and these detectors, which compare a scan with the recent past, take that for a change. One scan takes about 268 µs with both detectors. The numbers are in `benchmarks/lidar_intel.json`; the command is `python benchmarks/lidar_intel.py intel.clf`.
+
 ## 8. Comparison with CASPER
 
 CASPER (Kayan et al., 2023) trains a 1D-CNN on labelled normal IMU data
