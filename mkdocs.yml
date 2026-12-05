@@ -379,6 +379,7 @@ nav:
           - AdaGrad: optim/adagrad.md
           - Adam: optim/adam.md
           - FTRLProximal: optim/ftrl.md
+          - PerCoordinateFTRL: optim/percoordinate.md
           - OnlineNewtonStep: optim/newton.md
       - Linear models:
           - linear/index.md

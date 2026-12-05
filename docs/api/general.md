@@ -6,7 +6,7 @@ Complete map of every public class in Dense-Armor: description,
 base classes, public methods. When a class has a guide page,
 the link leads there for the full explanation and examples.
 
-**449 classes**, 3783 public methods, 241 public modules.
+**450 classes**, 3787 public methods, 242 public modules.
 
 ## Find a class by what you want to do
 
@@ -7854,6 +7854,21 @@ Public methods:
 - `init_state(dim: int)`
 - `step(weights: numpy.ndarray, gradient: numpy.ndarray)`
 - `update(state: dict[str, Any], weights: jax.Array, gradient: jax.Array)`
+
+### PerCoordinateFTRL
+
+
+*Module:* `dense_armor.core.online.optim.ftrl_per_coordinate`
+*Guide:* [optim/percoordinate.md](../optim/percoordinate.md)
+
+FTRL-Proximal with a learning rate for every coordinate, and L1 and L2.
+
+Public methods:
+
+- `init_state(dim: int)`
+- `step(weights: numpy.ndarray, gradient: numpy.ndarray)`
+- `update(state: dict[str, Any], weights: jax.Array, gradient: jax.Array)`
+- `weights(z: numpy.ndarray, n: numpy.ndarray)`
 
 ### OnlineNewtonStep
 

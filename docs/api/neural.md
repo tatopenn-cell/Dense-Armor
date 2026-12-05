@@ -214,4 +214,5 @@ Every public class and function of `dense_armor.core.deep.neural` and of the opt
 | `AdamW` | `AdamW(lr: float = 0.001, beta1: float = 0.9, beta2: float = 0.999, eps: float = 1e-08, weight_decay: float = 0.0) -> None` | Adam with weight decay decoupled from the gradient |
 | `AdaGrad` | `AdaGrad(lr: float = 0.1, eps: float = 1e-08) -> None` | AdaGrad with per-coordinate adaptive step sizes |
 | `FTRLProximal` | `FTRLProximal(alpha: float = 1.0, beta: float = 0.5, l1: float = 0.0, l2: float = 0.0) -> None` | FTRL with a quadratic + L1 + L2 regularizer |
+| `PerCoordinateFTRL` | `PerCoordinateFTRL(alpha: float = 0.1, beta: float = 1.0, l1: float = 0.0, l2: float = 0.0) -> None` | FTRL-Proximal with a learning rate for every coordinate, and L1 and L2 |
 | `OnlineNewtonStep` | `OnlineNewtonStep(gamma: float = 1.0, eps: float = 1e-06, D: float \| None = None) -> None` | Second-order online update with a rank-one running Hessian |
