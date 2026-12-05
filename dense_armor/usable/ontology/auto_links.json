@@ -1054,6 +1054,15 @@
    }
   ],
   [
+   "optim",
+   "PerCoordinateFTRL",
+   0.25,
+   {
+    "source": "catalog domain of the class",
+    "license": "Dense-Armor"
+   }
+  ],
+  [
    "vision",
    "FalseColor",
    0.25,

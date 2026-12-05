@@ -19,6 +19,7 @@ from dense_armor.core.online.optim.adagrad import AdaGrad
 from dense_armor.core.online.optim.adam import Adam
 from dense_armor.core.online.optim.adamw import AdamW
 from dense_armor.core.online.optim.ftrl import FTRLProximal
+from dense_armor.core.online.optim.ftrl_per_coordinate import PerCoordinateFTRL
 from dense_armor.core.online.optim.newton import OnlineNewtonStep
 from dense_armor.core.online.optim.rmsprop import RMSProp
 from dense_armor.core.online.optim.sgd import SGD
@@ -30,5 +31,6 @@ __all__ = [
     "AdamW",
     "FTRLProximal",
     "OnlineNewtonStep",
+    "PerCoordinateFTRL",
     "RMSProp",
 ]

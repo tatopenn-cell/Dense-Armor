@@ -4,6 +4,8 @@
 only the active ones are touched. ``FTRLProximal`` moves every coordinate at every step,
 because its rate depends on the step count, but the weight is a function of the accumulator
 ``z`` and of the step count alone: only ``z`` is updated, and a weight is computed when read.
+``PerCoordinateFTRL`` updates ``z`` and ``n`` of the active coordinates only, and its
+weights are likewise computed when read.
 """
 
 from typing import Any
@@ -12,6 +14,7 @@ import numpy as np
 
 from dense_armor.core.online.optim.adagrad import AdaGrad
 from dense_armor.core.online.optim.ftrl import FTRLProximal
+from dense_armor.core.online.optim.ftrl_per_coordinate import PerCoordinateFTRL
 from dense_armor.core.online.optim.sgd import SGD
 
 
@@ -19,15 +22,15 @@ def use_sparse(sparse: bool, optimizer: Any, l2: float, keys_ok: bool = True) ->
     """Whether a model takes the sparse path.
 
     It does when asked to and the results are those of the dense path: no
-    penalty in the model, ``AdaGrad``, ``FTRLProximal`` or ``SGD`` without
-    momentum, and the keys that the model needs. Otherwise the dense path is
+    penalty in the model, ``AdaGrad``, ``FTRLProximal``,
+    ``PerCoordinateFTRL`` or ``SGD`` without momentum, and the keys that the model needs. Otherwise the dense path is
     taken, with no error.
     """
     if not sparse or l2 > 0.0 or not keys_ok:
         return False
     if type(optimizer) is SGD:
         return optimizer.momentum == 0.0
-    return type(optimizer) in (AdaGrad, FTRLProximal)
+    return type(optimizer) in (AdaGrad, FTRLProximal, PerCoordinateFTRL)
 
 
 def _wide(array: np.ndarray, update: np.ndarray) -> np.ndarray:
@@ -45,6 +48,8 @@ def current(opt: Any, weights: np.ndarray, idx: np.ndarray) -> np.ndarray:
     """The weights at ``idx`` after the steps done so far."""
     if type(opt) is FTRLProximal and opt._t > 0:
         return _ftrl(opt, opt._z[idx])
+    if type(opt) is PerCoordinateFTRL and opt._z.size:
+        return opt.weights(opt._z[idx], opt._n[idx])
     return weights[idx]
 
 
@@ -52,6 +57,8 @@ def materialise(opt: Any, weights: np.ndarray) -> np.ndarray:
     """The whole vector of weights."""
     if type(opt) is FTRLProximal and opt._t > 0:
         return _ftrl(opt, opt._z)
+    if type(opt) is PerCoordinateFTRL and opt._z.size:
+        return opt.weights(opt._z, opt._n)
     return weights
 
 
@@ -65,6 +72,17 @@ def sparse_step(
         opt._z = _wide(opt._z, grad)
         opt._z[idx] += grad
         opt._t += 1
+        return _wide(weights, grad)
+    if type(opt) is PerCoordinateFTRL:
+        at = current(opt, weights, idx)
+        if opt._z.size == 0:
+            opt._z = np.zeros_like(weights)
+            opt._n = np.zeros_like(weights)
+        opt._z, opt._n = _wide(opt._z, grad), _wide(opt._n, grad)
+        n = opt._n[idx] + grad * grad
+        sigma = (np.sqrt(n) - np.sqrt(opt._n[idx])) / opt.alpha
+        opt._z[idx] = opt._z[idx] + grad - sigma * at
+        opt._n[idx] = n
         return _wide(weights, grad)
     weights = _wide(weights, grad)
     if type(opt) is AdaGrad:
