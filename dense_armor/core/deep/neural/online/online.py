@@ -22,7 +22,14 @@ import jax.numpy as jnp
 import numpy as np
 
 from dense_armor.core.deep.neural.training.clip import clip_grad_norm
+from dense_armor.core.deep.neural.training.compiled import (
+    _init_state,
+    _read_values,
+    _write_values,
+    make_step,
+)
 from dense_armor.core.deep.neural.layers.params import Param
+from dense_armor.core.deep.neural.losses import SoftmaxCrossEntropy
 from dense_armor.core.deep.neural.training.schedules import ConstantLR
 from dense_armor.roles import Classifier, Regressor
 from dense_armor.roles._util import require_some_key
@@ -111,7 +118,59 @@ def _unwrap(v: Any) -> Any:
     return v.obj if isinstance(v, _EqWrap) else v
 
 
-class OnlineNetRegressor(Regressor):
+class _ShapedLoss:
+    """A loss with the shapes of the online step, for the compiled one."""
+
+    def __init__(self, loss: Any, shape: Any) -> None:
+        self.loss = loss
+        self.shape = shape
+        self._pred_shape: tuple = ()
+
+    def forward(self, pred: jax.Array, target: jax.Array) -> jax.Array:
+        self._pred_shape = pred.shape
+        return self.loss.forward(self.shape(pred), target)
+
+    def backward(self) -> jax.Array:
+        return self.loss.backward().reshape(self._pred_shape)
+
+
+class _CompiledOnline:
+    """The ``compile=True`` path of the two online networks.
+
+    The step is traced on a copy of ``model_``, so the arrays cached by the
+    layers during tracing never reach ``model_``, which stays copyable. The
+    state of the optimizer is ``opt_state_``.
+    """
+
+    _step: Any = None
+
+    def _make_step(self) -> Any:
+        return make_step(
+            copy.deepcopy(self.model_),
+            _ShapedLoss(copy.deepcopy(self.loss), self._shape_pred),
+            self.optimizer,
+            self.schedule,
+            self.weight_decay,
+            self.decay,
+            self.clip_norm,
+        )
+
+    def _compiled_update(self, vec: jax.Array, target: jax.Array) -> None:
+        values = _read_values(self.model_)
+        if self._step is None:
+            self._step = self._make_step()
+        if self.n_seen_ == 0:
+            self.opt_state_ = _init_state(self.optimizer, values)
+        values, self.opt_state_, _ = self._step(
+            values, self.opt_state_, vec, target, float(self.n_seen_)
+        )
+        _write_values(self.model_, values)
+
+    def __getstate__(self) -> dict:
+        return {k: v for k, v in self.__dict__.items() if k != "_step"}
+
+
+class OnlineNetRegressor(_CompiledOnline, Regressor):
     """A network trained one sample at a time.
 
     ``learn_one(x, y)`` performs the same update as one batch of
@@ -135,6 +194,10 @@ class OnlineNetRegressor(Regressor):
             with the learning rate of ``optimizer``.
         weight_decay: the weight-decay coefficient, default 0.
         decay: ``"l2"`` (default) or ``"decoupled"``.
+        clip_norm: the global L2 threshold of the gradients, or None.
+        compile: if True the whole step is one ``jax.jit`` function, the
+            one of ``Trainer(compile=True)``. The weights differ from the
+            eager ones by rounding. Same limits on layers and optimizers.
 
     Examples:
         >>> import jax
@@ -163,6 +226,7 @@ class OnlineNetRegressor(Regressor):
         weight_decay: float = 0.0,
         decay: str = "l2",
         clip_norm: float | None = None,
+        compile: bool = False,
     ) -> None:
         if decay not in ("l2", "decoupled"):
             raise ValueError(f"decay must be 'l2' or 'decoupled', got {decay!r}")
@@ -183,11 +247,15 @@ class OnlineNetRegressor(Regressor):
         self.weight_decay = float(weight_decay)
         self.decay = decay
         self.clip_norm = clip_norm
+        self.compile = compile
+        self.opt_state_: Any = None
         self.model_ = copy.deepcopy(model)
         self.optimizers_ = [copy.deepcopy(optimizer) for _ in model.params()]
         self.n_seen_ = 0
         self.n_missing_ = 0
         self.feature_keys_: list[str] | None = None
+        if compile:
+            self._step = self._make_step()
 
     def __repr__(self) -> str:
         return (
@@ -210,6 +278,9 @@ class OnlineNetRegressor(Regressor):
             if k in d:
                 d[k] = _EqWrap(d[k])
         return d
+
+    def _shape_pred(self, pred: jax.Array) -> jax.Array:
+        return pred.reshape(-1, 1)
 
     def learn_one(self, x: dict, y: Any, t: float | None = None) -> OnlineNetRegressor:
         """One online step; returns ``self``."""
@@ -236,14 +307,18 @@ class OnlineNetRegressor(Regressor):
             return self
         if self.feature_keys is None:
             self.feature_keys_ = keys_used
+        y_arr = jnp.asarray([yv], dtype=jnp.float32).reshape(-1, 1)
+        if self.compile:
+            self._compiled_update(vec, y_arr)
+            self.n_seen_ += 1
+            return self
         lr_t = self.schedule(float(self.n_seen_))
         for opt in self.optimizers_:
             opt.lr = lr_t
         for p in self.model_.params():
             p.zero_grad()
         pred = self.model_.forward(vec, training=True)
-        y_arr = jnp.asarray([yv], dtype=jnp.float32)
-        self.loss.forward(pred.reshape(-1, 1), y_arr.reshape(-1, 1))
+        self.loss.forward(pred.reshape(-1, 1), y_arr)
         self.model_.backward(self.loss.backward())
         if self.clip_norm is not None:
             clip_grad_norm(self.model_.params(), self.clip_norm)
@@ -280,6 +355,7 @@ class OnlineNetRegressor(Regressor):
         return {
             "model_": copy.deepcopy(self.model_),
             "optimizers_": copy.deepcopy(self.optimizers_),
+            "opt_state_": self.opt_state_,
             "n_seen_": self.n_seen_,
             "n_missing_": self.n_missing_,
             "feature_keys_": (
@@ -291,6 +367,7 @@ class OnlineNetRegressor(Regressor):
         """Restore from ``state_dict()``."""
         self.model_ = copy.deepcopy(state["model_"])
         self.optimizers_ = copy.deepcopy(state["optimizers_"])
+        self.opt_state_ = state.get("opt_state_")
         self.n_seen_ = state["n_seen_"]
         self.n_missing_ = state["n_missing_"]
         self.feature_keys_ = (
@@ -317,24 +394,30 @@ class OnlineNetRegressor(Regressor):
         return set()
 
 
-class OnlineNetClassifier(Classifier):
+class OnlineNetClassifier(_CompiledOnline, Classifier):
     """A network classifier trained one sample at a time.
 
     Same operations, in the same order, as one batch of ``Trainer.fit``
     with a batch of one sample. The learning rate is
     ``schedule(n_seen_)`` (a sample is one unit of the schedule, our
-    choice). ``predict_proba_one`` uses ``BCEWithLogits`` for two
-    classes and ``SoftmaxCrossEntropy`` for more.
+    choice). With ``SoftmaxCrossEntropy`` the model has one output per
+    class, also with two classes. With ``BCEWithLogits`` (two classes)
+    it has one output, the logit of ``classes[1]``.
 
     Args:
         model: any object with ``forward``, ``backward``, ``params()``.
-        loss: ``BCEWithLogits`` (two classes) or ``SoftmaxCrossEntropy``.
+        loss: ``BCEWithLogits`` (two classes, one output) or
+            ``SoftmaxCrossEntropy`` (one output per class).
         optimizer: a prototype of ``dense_armor.core.online.optim``.
         classes: the class labels, at least two.
         feature_keys: the keys of the dict read as features, in order.
         schedule: a learning-rate schedule; default ``ConstantLR``.
         weight_decay: the weight-decay coefficient, default 0.
         decay: ``"l2"`` (default) or ``"decoupled"``.
+        clip_norm: the global L2 threshold of the gradients, or None.
+        compile: if True the whole step is one ``jax.jit`` function, the
+            one of ``Trainer(compile=True)``. The weights differ from the
+            eager ones by rounding. Same limits on layers and optimizers.
 
     Examples:
         >>> import jax
@@ -364,6 +447,7 @@ class OnlineNetClassifier(Classifier):
         weight_decay: float = 0.0,
         decay: str = "l2",
         clip_norm: float | None = None,
+        compile: bool = False,
     ) -> None:
         if decay not in ("l2", "decoupled"):
             raise ValueError(f"decay must be 'l2' or 'decoupled', got {decay!r}")
@@ -390,11 +474,15 @@ class OnlineNetClassifier(Classifier):
         self.weight_decay = float(weight_decay)
         self.decay = decay
         self.clip_norm = clip_norm
+        self.compile = compile
+        self.opt_state_: Any = None
         self.model_ = copy.deepcopy(model)
         self.optimizers_ = [copy.deepcopy(optimizer) for _ in model.params()]
         self.n_seen_ = 0
         self.n_missing_ = 0
         self.feature_keys_: list[str] | None = None
+        if compile:
+            self._step = self._make_step()
 
     def __repr__(self) -> str:
         return (
@@ -419,8 +507,25 @@ class OnlineNetClassifier(Classifier):
                 d[k] = _EqWrap(d[k])
         return d
 
+    @property
+    def _one_logit(self) -> bool:
+        """True for the binary case with a single output and a sigmoid."""
+        return len(self.classes) == 2 and not isinstance(self.loss, SoftmaxCrossEntropy)
+
+    def _check_outputs(self, pred: jnp.ndarray) -> None:
+        n = 1 if self._one_logit else len(self.classes)
+        if pred.size != n:
+            raise ValueError(
+                f"OnlineNetClassifier with {type(self.loss).__name__} and "
+                f"{len(self.classes)} classes needs {n} output(s), got {pred.size}"
+            )
+
+    def _shape_pred(self, pred: jax.Array) -> jax.Array:
+        self._check_outputs(pred)
+        return pred.reshape(-1, 1) if self._one_logit else pred.reshape(1, -1)
+
     def _target_vector(self, y: Any) -> jnp.ndarray:
-        if len(self.classes) == 2:
+        if self._one_logit:
             return jnp.asarray(
                 [1.0 if y == self.classes[1] else 0.0], dtype=jnp.float32
             )
@@ -428,7 +533,8 @@ class OnlineNetClassifier(Classifier):
         return jnp.asarray([idx], dtype=jnp.int32)
 
     def _proba_from_logits(self, logits: jnp.ndarray) -> list[float]:
-        if len(self.classes) == 2:
+        self._check_outputs(logits)
+        if self._one_logit:
             p1 = float(jax.nn.sigmoid(logits.reshape(-1)[0]))
             vals = [1.0 - p1, p1]
         else:
@@ -459,17 +565,17 @@ class OnlineNetClassifier(Classifier):
             return self
         if self.feature_keys is None:
             self.feature_keys_ = keys_used
+        if self.compile:
+            self._compiled_update(vec, self._target_vector(y))
+            self.n_seen_ += 1
+            return self
         lr_t = self.schedule(float(self.n_seen_))
         for opt in self.optimizers_:
             opt.lr = lr_t
         for p in self.model_.params():
             p.zero_grad()
         pred = self.model_.forward(vec, training=True)
-        if len(self.classes) == 2:
-            logits = pred.reshape(-1, 1)
-        else:
-            logits = pred.reshape(1, -1)
-        self.loss.forward(logits, self._target_vector(y))
+        self.loss.forward(self._shape_pred(pred), self._target_vector(y))
         g = self.loss.backward()
         self.model_.backward(g.reshape(-1))
         if self.clip_norm is not None:
@@ -509,6 +615,7 @@ class OnlineNetClassifier(Classifier):
         return {
             "model_": copy.deepcopy(self.model_),
             "optimizers_": copy.deepcopy(self.optimizers_),
+            "opt_state_": self.opt_state_,
             "n_seen_": self.n_seen_,
             "n_missing_": self.n_missing_,
             "feature_keys_": (
@@ -520,6 +627,7 @@ class OnlineNetClassifier(Classifier):
         """Restore from ``state_dict()``."""
         self.model_ = copy.deepcopy(state["model_"])
         self.optimizers_ = copy.deepcopy(state["optimizers_"])
+        self.opt_state_ = state.get("opt_state_")
         self.n_seen_ = state["n_seen_"]
         self.n_missing_ = state["n_missing_"]
         self.feature_keys_ = (

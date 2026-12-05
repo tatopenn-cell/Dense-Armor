@@ -4,6 +4,12 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+- `OnlineNetRegressor` and `OnlineNetClassifier` take `compile=True`: the step of one sample is one `jax.jit` function. On an 8-input network on CPU a sample took 0.19-0.26 ms where it took 1.2-4.7 ms; the weights after 300 samples differ by rounding (at most 2.6e-5, float32).
+
+### Fixed
+- `OnlineNetClassifier` with `SoftmaxCrossEntropy` and two classes learns, with one output per class; before, it failed with a `TypeError` inside JAX. A model with the wrong number of outputs for its loss raises a `ValueError` that says how many are needed.
+
 ### Fixed
 - `FrameFeatures`, `PatchFeatures` and `BagOfVisualWords` read a dict with the key `frame` or `array`, as the other vision classes do. Before, `{"array": frame}` was counted as a missing frame, so `FrameAnomaly` fed with such dicts never saw them.
 - `FrameFeatures`, `PatchFeatures`, `BagOfVisualWords` and `PatchMemory` raise on a wrong input (`TypeError` for the wrong type, `ValueError` for the wrong keys or shape) instead of counting it. A missing or non-finite reading is still skipped and counted in `n_missing`.
