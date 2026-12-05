@@ -47,6 +47,7 @@ import numpy as np
 
 from dense_armor._dtype import as_default_array, get_default_dtype
 from dense_armor.roles import Regressor
+from dense_armor.roles._util import require_some_key
 
 
 class PayloadEstimator(Regressor):
@@ -181,6 +182,8 @@ class PayloadEstimator(Regressor):
             self.
         """
         d = self._as_dict(x)
+        keys = [f"{c}_{j}" for c in ("q", "qd", "tau") for j in range(self._n)]
+        require_some_key("PayloadEstimator", d, keys)
         extracted = self._extract(d)
         if extracted is None:
             self.n_missing_ += 1

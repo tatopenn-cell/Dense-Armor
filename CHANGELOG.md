@@ -11,6 +11,10 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/).
 - `OnlineNetClassifier` with `SoftmaxCrossEntropy` and two classes learns, with one output per class; before, it failed with a `TypeError` inside JAX. A model with the wrong number of outputs for its loss raises a `ValueError` that says how many are needed.
 
 ### Fixed
+- `ResidualDynamicsLearner` and `DriftAwareResidualDynamicsLearner` raise a `ValueError` when `q`, `qd`, `qdd` or `tau_measured` is not one number per joint. Before, a `tau_measured` of one number was used for every joint without saying it.
+- `PayloadEstimator` raises a `ValueError` on a dict or an array with none of the channels it reads; before, it counted it as a missing reading.
+
+### Fixed
 - `FrameFeatures`, `PatchFeatures` and `BagOfVisualWords` read a dict with the key `frame` or `array`, as the other vision classes do. Before, `{"array": frame}` was counted as a missing frame, so `FrameAnomaly` fed with such dicts never saw them.
 - `FrameFeatures`, `PatchFeatures`, `BagOfVisualWords` and `PatchMemory` raise on a wrong input (`TypeError` for the wrong type, `ValueError` for the wrong keys or shape) instead of counting it. A missing or non-finite reading is still skipped and counted in `n_missing`.
 - A `NaN` or infinite label no longer becomes a class in any classifier: the base class skips the sample and counts it.

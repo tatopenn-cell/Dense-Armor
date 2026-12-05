@@ -192,6 +192,13 @@ class ResidualDynamicsLearner:
             for _ in range(self.n)
         ]
 
+    def _joint_vector(self, name, value) -> np.ndarray:
+        """``value`` as one number per joint; any other shape is an error."""
+        v = as_default_array(value)
+        if v.shape != (self.n,):
+            raise ValueError(f"{name} must have shape ({self.n},), got {v.shape}")
+        return v
+
     def _nominal_terms(self, q, qd, qdd):
         q_j = jnp.asarray(q)
         qd_j = jnp.asarray(qd)
@@ -211,10 +218,10 @@ class ResidualDynamicsLearner:
         }
 
     def learn_one(self, q, qd, qdd, tau_measured):
-        q = as_default_array(q)
-        qd = as_default_array(qd)
-        qdd = as_default_array(qdd)
-        tau = as_default_array(tau_measured)
+        q = self._joint_vector("q", q)
+        qd = self._joint_vector("qd", qd)
+        qdd = self._joint_vector("qdd", qdd)
+        tau = self._joint_vector("tau_measured", tau_measured)
         tau_nominal, g = self._nominal_terms(q, qd, qdd)
         residual = tau - tau_nominal
         for j in range(self.n):
@@ -224,9 +231,9 @@ class ResidualDynamicsLearner:
         return self
 
     def predict_torque(self, q, qd, qdd) -> np.ndarray:
-        q = as_default_array(q)
-        qd = as_default_array(qd)
-        qdd = as_default_array(qdd)
+        q = self._joint_vector("q", q)
+        qd = self._joint_vector("qd", qd)
+        qdd = self._joint_vector("qdd", qdd)
         tau_nominal, g = self._nominal_terms(q, qd, qdd)
         residual = np.zeros(self.n, dtype=get_default_dtype())
         for j in range(self.n):
@@ -349,10 +356,10 @@ class DriftAwareResidualDynamicsLearner(ResidualDynamicsLearner):
             rls.lam = value
 
     def learn_one(self, q, qd, qdd, tau_measured):
-        q = as_default_array(q)
-        qd = as_default_array(qd)
-        qdd = as_default_array(qdd)
-        tau = as_default_array(tau_measured)
+        q = self._joint_vector("q", q)
+        qd = self._joint_vector("qd", qd)
+        qdd = self._joint_vector("qdd", qdd)
+        tau = self._joint_vector("tau_measured", tau_measured)
         tau_nominal, g = self._nominal_terms(q, qd, qdd)
         residual = tau - tau_nominal
         self._seen += 1
