@@ -10,6 +10,7 @@ Needs the optional dependency: ``pip install dense-armor[sklearn]``.
 from __future__ import annotations
 
 import copy
+import inspect
 from typing import Any
 
 import numpy as np
@@ -389,6 +390,10 @@ class _DenseArmorAdapter(Estimator):
         self._buffer_rows: list[list[float]] = []
         self._buffer_y: list[Any] = []
         self._names: list[str] | None = None
+        self._takes_classes = (
+            self._has_partial
+            and "classes" in inspect.signature(est.partial_fit).parameters
+        )
         if self._has_partial:
             self._model = copy.deepcopy(est)
 
@@ -419,7 +424,9 @@ class _DenseArmorAdapter(Estimator):
 
     def learn_one(self, x: Any, y: Any, t: Any = None) -> _DenseArmorAdapter:
         row = self._ordered(x)
-        if self._has_partial:
+        if self._has_partial and not self._takes_classes:
+            self._model.partial_fit(np.asarray([row], dtype=float), np.asarray([y]))
+        elif self._has_partial:
             if not self._partial_ready:
                 if self._classes is not None:
                     self._model.partial_fit(
