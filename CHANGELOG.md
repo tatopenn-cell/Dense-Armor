@@ -4,6 +4,9 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/).
 
 ## [Unreleased]
 
+### Changed
+- `LinearRegression` (with `feature_keys`), the field-weighted and the higher-order factorization machines take the same sparse path as `LogisticRegression` and `FMClassifier`, with the same results up to rounding; `sparse=False` keeps the dense one. The field-aware factorization machine already updated only the features of the sample.
+
 ### Added
 - `PerCoordinateFTRL`: FTRL-Proximal with a rate for every coordinate, Algorithm 1 of McMahan and others (2013), with L1 and L2. It takes the sparse path of `LogisticRegression` and of the factorization machines. `FTRLProximal` does not change. With a factorization machine use `l1=0` and the `l2` of the optimizer: from `l1=0.05` all the factors stay at 0 on a small case.
 

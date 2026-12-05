@@ -7,6 +7,11 @@ import numpy as np
 
 from dense_armor._dtype import as_default_array, get_default_dtype
 from dense_armor.core.online.facto._common import _sigmoid
+from dense_armor.core.online.optim._sparse import (
+    SparseParameters,
+    current,
+    use_sparse,
+)
 from dense_armor.roles import Classifier, Regressor
 
 
@@ -51,7 +56,7 @@ def _anova_grad(p: np.ndarray, idx: np.ndarray, vals: np.ndarray, m: int) -> np.
     return out
 
 
-class _HOFMBase:
+class _HOFMBase(SparseParameters):
     """Shared code for HOFMClassifier and HOFMRegressor.
 
     The model is eq. (3) and eq. (6) of Blondel et al. (2016), page 2::
@@ -85,6 +90,12 @@ class _HOFMBase:
             the keys of the first dict seen.
         seed: seed of the initialiser.
         init_scale: standard deviation of the initialiser.
+        sparse: if True, the default, a sample costs in proportion to the
+            features it has, with the same results up to rounding. This is
+            possible with ``l2=0`` and ``AdaGrad``, ``FTRLProximal``,
+            ``PerCoordinateFTRL`` or ``SGD`` without momentum; in any
+            other case the dense path is taken. ``False`` keeps the dense path.
+            ``is_sparse`` says which one runs.
 
     Raises:
         ValueError: if ``m < 2``, ``k < 1`` or ``l2 < 0``.
@@ -102,6 +113,7 @@ class _HOFMBase:
         feature_keys: Sequence[str] | None = None,
         seed: int = 0,
         init_scale: float = 0.01,
+        sparse: bool = True,
     ) -> None:
         if m < 2:
             raise ValueError(f"m must be >= 2, got {m}")
@@ -118,9 +130,19 @@ class _HOFMBase:
         self.init_scale = float(init_scale)
         self._keys: list[str] | None = None
         self._key_index: dict[str, int] | None = None
-        self._theta: np.ndarray | None = None
+        self._sparse = use_sparse(sparse, optimizer, float(l2))
+        self.sparse = sparse
+        self._theta = None
         self.n_missing_: int = 0
         self.n_seen_: int = 0
+
+    @property
+    def _theta(self) -> np.ndarray | None:
+        return self._read()
+
+    @_theta.setter
+    def _theta(self, value: np.ndarray | None) -> None:
+        self._write(value)
 
     @property
     def n_missing(self) -> int:
@@ -149,7 +171,7 @@ class _HOFMBase:
         return self._keys
 
     def _ensure_state(self) -> None:
-        if self._theta is not None:
+        if self._store is not None:
             return
         assert self._keys is not None
         d = len(self._keys)
@@ -190,8 +212,10 @@ class _HOFMBase:
         return np.asarray(idx_list, dtype=int), as_default_array(val_list)
 
     def _y_hat(self, x: Any) -> float:
-        if self._theta is None:
+        if self._store is None:
             return 0.0
+        if self._sparse:
+            return self._score_sparse(x)[0]
         idx, vals = self._active(x)
         w = self._w()
         score = float(w[idx] @ vals)
@@ -202,6 +226,44 @@ class _HOFMBase:
                 a = _anova_forward(p_s, idx, vals, t)
                 score += float(a[len(idx), t])
         return score
+
+    def _score_sparse(self, x: Any) -> tuple:
+        """The score, and the parameters of the sample with their coordinates."""
+        assert self._keys is not None
+        d, k = len(self._keys), self.k
+        feats, vals = self._active(x)
+        nz = len(feats)
+        blocks = [
+            (d + (t - 2) * d * k + feats[:, None] * k + np.arange(k)).ravel()
+            for t in range(2, self.m + 1)
+        ]
+        idx = np.concatenate([feats.astype(np.intp), *blocks]).astype(np.intp)
+        values = current(self.optimizer, self._store, idx)
+        support = np.arange(nz)
+        P = [
+            values[nz + b * nz * k : nz + (b + 1) * nz * k].reshape(nz, k)
+            for b in range(self.m - 1)
+        ]
+        score = float(values[:nz] @ vals)
+        for t in range(2, self.m + 1):
+            for s in range(k):
+                a = _anova_forward(P[t - 2][:, s], support, vals, t)
+                score += float(a[nz, t])
+        return score, vals, idx, P
+
+    def _learn_sparse(self, x: Any, y: Any) -> None:
+        score, vals, idx, P = self._score_sparse(x)
+        err = self._loss_grad(score, y)
+        nz, k = len(vals), self.k
+        support = np.arange(nz)
+        grad = np.zeros(idx.size, dtype=self._store.dtype)
+        grad[:nz] = err * vals
+        for t in range(2, self.m + 1):
+            start = nz + (t - 2) * nz * k
+            for s in range(k):
+                g_p = _anova_grad(P[t - 2][:, s], support, vals, t)
+                grad[start + s : start + s + nz * k : k] += err * g_p
+        self._step_on(idx, grad)
 
     def _nan_in(self, x: Any, y: Any) -> bool:
         xv = self._as_dict(x)
@@ -229,6 +291,10 @@ class _HOFMBase:
             return
         self._resolve_keys(x)
         self._ensure_state()
+        if self._sparse:
+            self._learn_sparse(x, y)
+            self.n_seen_ += 1
+            return
         assert self._theta is not None
         assert self._keys is not None
         idx, vals = self._active(x)
@@ -264,6 +330,12 @@ class HOFMRegressor(_HOFMBase, Regressor):
         l2: L2 strength.
         feature_keys: explicit list of feature names.
         seed: seed of the initialiser.
+        sparse: if True, the default, a sample costs in proportion to the
+            features it has, with the same results up to rounding. This is
+            possible with ``l2=0`` and ``AdaGrad``, ``FTRLProximal``,
+            ``PerCoordinateFTRL`` or ``SGD`` without momentum; in any
+            other case the dense path is taken. ``False`` keeps the dense path.
+            ``is_sparse`` says which one runs.
 
     Examples:
         >>> from dense_armor.core.online.optim import SGD
@@ -313,6 +385,12 @@ class HOFMClassifier(_HOFMBase, Classifier):
         l2: L2 strength.
         feature_keys: explicit list of feature names.
         seed: seed of the initialiser.
+        sparse: if True, the default, a sample costs in proportion to the
+            features it has, with the same results up to rounding. This is
+            possible with ``l2=0`` and ``AdaGrad``, ``FTRLProximal``,
+            ``PerCoordinateFTRL`` or ``SGD`` without momentum; in any
+            other case the dense path is taken. ``False`` keeps the dense path.
+            ``is_sparse`` says which one runs.
 
     Examples:
         >>> from dense_armor.core.online.optim import SGD
@@ -342,13 +420,13 @@ class HOFMClassifier(_HOFMBase, Classifier):
 
         Before any ``learn_one`` call returns ``{}``.
         """
-        if self._theta is None:
+        if self._store is None:
             return {}
         p = _sigmoid(self._y_hat(x))
         return {0: 1.0 - p, 1: p}
 
     def predict_one(self, x: dict, t: float | None = None):
         """Predicted class, or ``None`` before any ``learn_one`` call."""
-        if self._theta is None:
+        if self._store is None:
             return None
         return 1 if _sigmoid(self._y_hat(x)) >= 0.5 else 0

@@ -85,7 +85,7 @@ def test_a_state_saved_before_the_sparse_path_still_loads():
     old = {
         k: v
         for k, v in vars(model).items()
-        if k not in ("_w_store", "_stale", "sparse", "_sparse", "_index")
+        if k not in ("_store", "_stale", "sparse", "_sparse", "_index")
     }
     old["_w"] = model._w
     other = LogisticRegression.__new__(LogisticRegression)
@@ -126,3 +126,18 @@ def test_pickle_adds_no_attribute(sparse):
     ):
         model.learn_one({"h1": 1.0}, 1)
         assert set(vars(pickle.loads(pickle.dumps(model)))) == set(vars(model))
+
+
+def test_a_factorization_machine_saved_before_the_sparse_path_still_loads():
+    model = FMClassifier(SGD(lr=0.1), sparse=False)
+    model.learn_one({"h1": 1.0}, 1)
+    old = {
+        k: v
+        for k, v in vars(model).items()
+        if k not in ("_theta_store", "_stale", "sparse", "_sparse")
+    }
+    old["_theta"] = model._theta
+    other = FMClassifier.__new__(FMClassifier)
+    other.__setstate__(old)
+    assert not other.is_sparse
+    assert other.predict_proba_one({"h1": 1.0}) == model.predict_proba_one({"h1": 1.0})

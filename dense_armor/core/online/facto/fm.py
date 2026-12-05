@@ -142,7 +142,7 @@ class _FMBase:
         return self._keys
 
     def _ensure_state(self, keys: list) -> None:
-        if self._theta is not None:
+        if self._theta_store is not None:
             return
         n = len(keys)
         rng = np.random.default_rng(self.seed)
@@ -243,8 +243,7 @@ class _FMBase:
             self.n_missing_ += 1
             return
         keys = self._resolve_keys(x)
-        if self._theta_store is None:
-            self._ensure_state(keys)
+        self._ensure_state(keys)
         if self._sparse:
             self._learn_sparse(x, y)
             self.n_seen_ += 1
