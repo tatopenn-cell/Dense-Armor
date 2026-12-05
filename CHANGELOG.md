@@ -4,6 +4,12 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+- `OnlineNetRegressor` and `OnlineNetClassifier` take `compile=True`: the step of one sample is one `jax.jit` function. On an 8-input network on CPU a sample took 0.19-0.26 ms where it took 1.2-4.7 ms; the weights after 300 samples differ by rounding (at most 2.6e-5, float32).
+
+### Fixed
+- `OnlineNetClassifier` with `SoftmaxCrossEntropy` and two classes learns, with one output per class; before, it failed with a `TypeError` inside JAX. A model with the wrong number of outputs for its loss raises a `ValueError` that says how many are needed.
+
 ### Fixed
 - A `NaN` or infinite label no longer becomes a class in any classifier: the base class skips the sample and counts it.
 - `OnlineVAR` no longer diverges to `nan` on data of large scale: the step `alpha / (1 + t)` is lowered to `1 / ||Phi||` when it would be above it. Where it was already below, the results are the same.
