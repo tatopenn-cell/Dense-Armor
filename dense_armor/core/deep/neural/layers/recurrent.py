@@ -13,6 +13,7 @@ time, with the peephole weights optionally removed.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
 
 import jax
@@ -52,7 +53,9 @@ def _stacked(xs: Any) -> Any:
     return xs
 
 
-def _over_time(f: Any, carry: Any, xs: Any, params: list, reverse: bool = False) -> tuple:
+def _over_time(
+    f: Any, carry: Any, xs: Any, params: list, reverse: bool = False
+) -> tuple:
     """``carry, ys = f(carry, x_t)`` for every time step of ``xs``, time first.
 
     ``f`` returns ``(carry, out)``, or ``(carry, (out, cache))`` going
@@ -93,6 +96,9 @@ class RNN:
         n_hidden: hidden state size.
         key: a ``jax.random`` key.
         activation: ``"tanh"`` (default) or ``"relu"``.
+        recurrent_init: ``(key, shape) -> array`` for the recurrent matrix ``U``, such as
+            :func:`~dense_armor.core.deep.neural.layers.init.orthogonal`.
+            ``None``, the default, is ``xavier_normal``, as for the input weights.
 
     Examples:
         >>> import jax
@@ -109,6 +115,7 @@ class RNN:
         n_hidden: int,
         key: Any,
         activation: str = "tanh",
+        recurrent_init: Callable | None = None,
     ) -> None:
         if activation not in ("tanh", "relu"):
             raise ValueError(f"activation must be 'tanh' or 'relu', got {activation!r}")
@@ -117,7 +124,8 @@ class RNN:
         self.activation = activation
         k1, k2 = jax.random.split(key)
         self.W = Param(xavier_normal(k1, (n_in, n_hidden)))
-        self.U = Param(xavier_normal(k2, (n_hidden, n_hidden)))
+        recur = recurrent_init or xavier_normal
+        self.U = Param(recur(k2, (n_hidden, n_hidden)))
         self.b = Param(zeros_bias(n_hidden))
         self._cache: Any = None
 
@@ -148,13 +156,17 @@ class RNN:
         del training
         seq, squeeze = _split_input(x)
         B, T, _ = seq.shape
-        h = jnp.zeros((B, self.n_hidden), dtype=jnp.result_type(seq.dtype, self.W.value.dtype))
+        h = jnp.zeros(
+            (B, self.n_hidden), dtype=jnp.result_type(seq.dtype, self.W.value.dtype)
+        )
 
         def one(h_prev, x_t):
             h = self._act(x_t @ self.W.value + h_prev @ self.U.value + self.b.value)
             return h, (h, (x_t, h_prev, h))
 
-        _, (ys, self._cache) = _over_time(one, h, jnp.swapaxes(seq, 0, 1), self.params())
+        _, (ys, self._cache) = _over_time(
+            one, h, jnp.swapaxes(seq, 0, 1), self.params()
+        )
         y = jnp.swapaxes(ys, 0, 1)
         return y[0] if squeeze else y
 
@@ -189,7 +201,11 @@ class RNN:
             return (da @ self.U.value.T, dW, dU, db), da @ self.W.value.T
 
         (_, dW, dU, db), dxs = _over_time(
-            one, carry, (jnp.swapaxes(g, 0, 1), self._cache), self.params(), reverse=True
+            one,
+            carry,
+            (jnp.swapaxes(g, 0, 1), self._cache),
+            self.params(),
+            reverse=True,
         )
         self.W.grad = self.W.grad + dW
         self.U.grad = self.U.grad + dU
@@ -210,6 +226,9 @@ class GRU:
         n_in: input features.
         n_hidden: hidden state size.
         key: a ``jax.random`` key.
+        recurrent_init: ``(key, shape) -> array`` for the recurrent matrices ``U_r``, ``U_z``, ``U``, such as
+            :func:`~dense_armor.core.deep.neural.layers.init.orthogonal`.
+            ``None``, the default, is ``xavier_normal``, as for the input weights.
 
     Examples:
         >>> import jax
@@ -220,16 +239,23 @@ class GRU:
         (4, 3)
     """
 
-    def __init__(self, n_in: int, n_hidden: int, key: Any) -> None:
+    def __init__(
+        self,
+        n_in: int,
+        n_hidden: int,
+        key: Any,
+        recurrent_init: Callable | None = None,
+    ) -> None:
+        recur = recurrent_init or xavier_normal
         self.n_in = n_in
         self.n_hidden = n_hidden
         keys = jax.random.split(key, 9)
         self.W_r = Param(xavier_normal(keys[0], (n_in, n_hidden)))
         self.W_z = Param(xavier_normal(keys[1], (n_in, n_hidden)))
         self.W = Param(xavier_normal(keys[2], (n_in, n_hidden)))
-        self.U_r = Param(xavier_normal(keys[3], (n_hidden, n_hidden)))
-        self.U_z = Param(xavier_normal(keys[4], (n_hidden, n_hidden)))
-        self.U = Param(xavier_normal(keys[5], (n_hidden, n_hidden)))
+        self.U_r = Param(recur(keys[3], (n_hidden, n_hidden)))
+        self.U_z = Param(recur(keys[4], (n_hidden, n_hidden)))
+        self.U = Param(recur(keys[5], (n_hidden, n_hidden)))
         self.b_r = Param(zeros_bias(n_hidden))
         self.b_z = Param(zeros_bias(n_hidden))
         self.b = Param(zeros_bias(n_hidden))
@@ -292,13 +318,17 @@ class GRU:
         del training
         seq, squeeze = _split_input(x)
         B, T, _ = seq.shape
-        h = jnp.zeros((B, self.n_hidden), dtype=jnp.result_type(seq.dtype, self.W.value.dtype))
+        h = jnp.zeros(
+            (B, self.n_hidden), dtype=jnp.result_type(seq.dtype, self.W.value.dtype)
+        )
 
         def one(h_prev, x_t):
             h, cache = self._step(x_t, h_prev)
             return h, (h, cache)
 
-        _, (ys, self._cache) = _over_time(one, h, jnp.swapaxes(seq, 0, 1), self.params())
+        _, (ys, self._cache) = _over_time(
+            one, h, jnp.swapaxes(seq, 0, 1), self.params()
+        )
         y = jnp.swapaxes(ys, 0, 1)
         return y[0] if squeeze else y
 
@@ -393,6 +423,12 @@ class LSTM:
         n_hidden: hidden state size.
         key: a ``jax.random`` key.
         peepholes: include the three peephole vectors, default True.
+        recurrent_init: ``(key, shape) -> array`` for the four recurrent matrices ``R``, such as
+            :func:`~dense_armor.core.deep.neural.layers.init.orthogonal`.
+            ``None``, the default, is ``xavier_normal``, as for the input weights.
+        forget_bias: starting value of the bias of the forget gate, default 0. A
+            positive value, such as 1, makes the cell keep its memory at the start
+            (Jozefowicz and others 2015).
 
     Examples:
         >>> import jax
@@ -409,7 +445,10 @@ class LSTM:
         n_hidden: int,
         key: Any,
         peepholes: bool = True,
+        recurrent_init: Callable | None = None,
+        forget_bias: float = 0.0,
     ) -> None:
+        recur = recurrent_init or xavier_normal
         self.n_in = n_in
         self.n_hidden = n_hidden
         self.peepholes = peepholes
@@ -418,13 +457,13 @@ class LSTM:
         self.W_i = Param(xavier_normal(keys[1], (n_in, n_hidden)))
         self.W_f = Param(xavier_normal(keys[2], (n_in, n_hidden)))
         self.W_o = Param(xavier_normal(keys[3], (n_in, n_hidden)))
-        self.R_z = Param(xavier_normal(keys[4], (n_hidden, n_hidden)))
-        self.R_i = Param(xavier_normal(keys[5], (n_hidden, n_hidden)))
-        self.R_f = Param(xavier_normal(keys[6], (n_hidden, n_hidden)))
-        self.R_o = Param(xavier_normal(keys[7], (n_hidden, n_hidden)))
+        self.R_z = Param(recur(keys[4], (n_hidden, n_hidden)))
+        self.R_i = Param(recur(keys[5], (n_hidden, n_hidden)))
+        self.R_f = Param(recur(keys[6], (n_hidden, n_hidden)))
+        self.R_o = Param(recur(keys[7], (n_hidden, n_hidden)))
         self.b_z = Param(zeros_bias(n_hidden))
         self.b_i = Param(zeros_bias(n_hidden))
-        self.b_f = Param(zeros_bias(n_hidden))
+        self.b_f = Param(zeros_bias(n_hidden) + forget_bias)
         self.b_o = Param(zeros_bias(n_hidden))
         if peepholes:
             self.p_i = Param(zeros_bias(n_hidden))
@@ -514,13 +553,17 @@ class LSTM:
         del training
         seq, squeeze = _split_input(x)
         B, T, _ = seq.shape
-        zero = jnp.zeros((B, self.n_hidden), dtype=jnp.result_type(seq.dtype, self.W_z.value.dtype))
+        zero = jnp.zeros(
+            (B, self.n_hidden), dtype=jnp.result_type(seq.dtype, self.W_z.value.dtype)
+        )
 
         def one(state, x_t):
             y, state, cache = self._step(x_t, state)
             return state, (y, cache)
 
-        _, (ys, self._cache) = _over_time(one, (zero, zero), jnp.swapaxes(seq, 0, 1), self.params())
+        _, (ys, self._cache) = _over_time(
+            one, (zero, zero), jnp.swapaxes(seq, 0, 1), self.params()
+        )
         out = jnp.swapaxes(ys, 0, 1)
         return out[0] if squeeze else out
 

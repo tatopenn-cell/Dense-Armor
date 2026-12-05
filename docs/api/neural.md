@@ -10,6 +10,7 @@ Every public class and function of `dense_armor.core.deep.neural` and of the opt
 | `fan_in` | `fan_in(shape: tuple[int, ...]) -> int` | The fan-in of a weight array: ``shape[0]`` |
 | `he_normal` | `he_normal(key: Any, shape: tuple[int, ...], a: float = 0.0) -> jax.Array` | Zero-mean Gaussian with standard deviation ``sqrt(2/((1+a**2) fan_in))`` |
 | `xavier_normal` | `xavier_normal(key: Any, shape: tuple[int, ...]) -> jax.Array` | Zero-mean Gaussian with standard deviation ``sqrt(1 / fan_in)`` |
+| `orthogonal` | `orthogonal(key: Any, shape: tuple[int, int], gain: float = 1.0) -> jax.Array` | A random matrix with orthonormal columns or rows |
 | `zeros_bias` | `zeros_bias(n: int) -> jax.Array` | Zero biases of length ``n`` |
 | `glorot_uniform` | `glorot_uniform(key: Any, shape: tuple[int, ...]) -> jax.Array` | Uniform initialisation of Glorot and Bengio (2010), Eqn.(16) p.5 |
 | `relu_forward` | `relu_forward(x: jax.Array) -> jax.Array` | ``max(x, 0)``. The derivative at 0 is 0 (choice of this code) |

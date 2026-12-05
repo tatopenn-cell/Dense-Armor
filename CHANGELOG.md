@@ -4,6 +4,9 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+- `orthogonal` among the initialisations of `core.deep`, and `recurrent_init` on `RNN`, `GRU` and `LSTM`, with `forget_bias` on `LSTM`. The defaults do not change.
+
 ## [2.0.0] - 2026-12-05
 
 A major version, because code that ran with 1.9.0 can now stop with an error, where it answered something wrong in silence.
