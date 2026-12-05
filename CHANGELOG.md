@@ -4,6 +4,9 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/).
 
 ## [Unreleased]
 
+### Changed
+- `LogisticRegression` (with `feature_keys`), `FMClassifier` and `FMRegressor` update and read only the features of the sample, when `l2=0` and the optimizer is `AdaGrad`, `FTRLProximal` or `SGD` without momentum: the results are the same up to rounding. With `LogisticRegression` and `FTRLProximal` on 10 active features of 16384, `learn_one` took 41 us where it took 4.2 ms (p50, local CPU). This is the default; where it is not possible the dense path is taken with no error, and `is_sparse` says which one runs. `sparse=False` keeps the dense path.
+
 ### Removed
 - The web dashboard of the finance system (`tools/dashboard/`), its installer, tests, documentation pages and `flask` among the optional packages. It is kept in the branch `archive/dashboard`. It was not part of the package on PyPI. Its emergency button did not stop the runs started from the dashboard itself. `core/finance` does not change.
 

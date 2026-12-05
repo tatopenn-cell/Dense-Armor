@@ -1,0 +1,78 @@
+"""One optimizer step on a few coordinates, with the results of the dense step.
+
+``AdaGrad`` and ``SGD`` without momentum leave a coordinate whose gradient is 0 as it is, so
+only the active ones are touched. ``FTRLProximal`` moves every coordinate at every step,
+because its rate depends on the step count, but the weight is a function of the accumulator
+``z`` and of the step count alone: only ``z`` is updated, and a weight is computed when read.
+"""
+
+from typing import Any
+
+import numpy as np
+
+from dense_armor.core.online.optim.adagrad import AdaGrad
+from dense_armor.core.online.optim.ftrl import FTRLProximal
+from dense_armor.core.online.optim.sgd import SGD
+
+
+def use_sparse(sparse: bool, optimizer: Any, l2: float, keys_ok: bool = True) -> bool:
+    """Whether a model takes the sparse path.
+
+    It does when asked to and the results are those of the dense path: no
+    penalty in the model, ``AdaGrad``, ``FTRLProximal`` or ``SGD`` without
+    momentum, and the keys that the model needs. Otherwise the dense path is
+    taken, with no error.
+    """
+    if not sparse or l2 > 0.0 or not keys_ok:
+        return False
+    if type(optimizer) is SGD:
+        return optimizer.momentum == 0.0
+    return type(optimizer) in (AdaGrad, FTRLProximal)
+
+
+def _wide(array: np.ndarray, update: np.ndarray) -> np.ndarray:
+    """``array`` in the dtype that the dense step would give it."""
+    dtype = np.result_type(array, update)
+    return array if array.dtype == dtype else array.astype(dtype)
+
+
+def _ftrl(opt: Any, z: np.ndarray) -> np.ndarray:
+    eta = opt.alpha / (opt._t**opt.beta)
+    return -np.sign(z) * np.maximum(np.abs(z) - opt.l1, 0.0) / (1.0 / eta + opt.l2)
+
+
+def current(opt: Any, weights: np.ndarray, idx: np.ndarray) -> np.ndarray:
+    """The weights at ``idx`` after the steps done so far."""
+    if type(opt) is FTRLProximal and opt._t > 0:
+        return _ftrl(opt, opt._z[idx])
+    return weights[idx]
+
+
+def materialise(opt: Any, weights: np.ndarray) -> np.ndarray:
+    """The whole vector of weights."""
+    if type(opt) is FTRLProximal and opt._t > 0:
+        return _ftrl(opt, opt._z)
+    return weights
+
+
+def sparse_step(
+    opt: Any, weights: np.ndarray, idx: np.ndarray, grad: np.ndarray
+) -> np.ndarray:
+    """One step with ``grad`` on the distinct coordinates ``idx``, 0 elsewhere."""
+    if type(opt) is FTRLProximal:
+        if opt._z.size == 0:
+            opt._z = np.zeros_like(weights)
+        opt._z = _wide(opt._z, grad)
+        opt._z[idx] += grad
+        opt._t += 1
+        return _wide(weights, grad)
+    weights = _wide(weights, grad)
+    if type(opt) is AdaGrad:
+        if opt._G.size == 0:
+            opt._G = np.zeros_like(weights)
+        opt._G = _wide(opt._G, grad)
+        opt._G[idx] += grad * grad
+        weights[idx] -= opt.lr * grad / (np.sqrt(opt._G[idx]) + opt.eps)
+    else:
+        weights[idx] -= opt.lr * grad
+    return weights
