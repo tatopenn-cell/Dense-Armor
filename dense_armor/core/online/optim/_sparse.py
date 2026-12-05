@@ -94,3 +94,43 @@ def sparse_step(
     else:
         weights[idx] -= opt.lr * grad
     return weights
+
+
+class SparseParameters:
+    """Keeps the parameters in ``_store`` and brings them up to date when read.
+
+    A model using it declares in ``_parameters`` the name under which its code
+    reads them. It goes before the estimator base class.
+    """
+
+    _parameters = "_theta"
+    _stale = False
+    _sparse = False
+    optimizer: Any
+
+    @property
+    def is_sparse(self) -> bool:
+        """True when the sparse path is the one in use."""
+        return self._sparse
+
+    def _read(self) -> np.ndarray | None:
+        if self._stale:
+            self._store = materialise(self.optimizer, self._store)
+            self._stale = False
+        return self._store
+
+    def _write(self, value: np.ndarray | None) -> None:
+        self._store = value
+        self._stale = False
+
+    def _step_on(self, idx: np.ndarray, grad: np.ndarray) -> None:
+        self._store = sparse_step(self.optimizer, self._store, idx, grad)
+        self._stale = True
+
+    def __setstate__(self, state: dict) -> None:
+        if self._parameters in state:
+            state = dict(state, _store=state[self._parameters], _stale=False)
+            del state[self._parameters]
+            state.setdefault("sparse", False)
+            state.setdefault("_sparse", False)
+        super().__setstate__(state)  # type: ignore[misc]

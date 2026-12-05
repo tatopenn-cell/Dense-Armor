@@ -7,10 +7,15 @@ import numpy as np
 
 from dense_armor._dtype import get_default_dtype
 from dense_armor.core.online.facto._common import _sigmoid
+from dense_armor.core.online.optim._sparse import (
+    SparseParameters,
+    current,
+    use_sparse,
+)
 from dense_armor.roles import Classifier, Regressor
 
 
-class _FwFMBase:
+class _FwFMBase(SparseParameters):
     """Shared code for FwFMClassifier and FwFMRegressor.
 
     The model is eq. (7) of Pan et al. (2018), page 3::
@@ -45,6 +50,12 @@ class _FwFMBase:
         feature_keys: explicit list of feature names. ``None`` sorts
             the keys of the first dict seen.
         seed: seed of the initialiser.
+        sparse: if True, the default, a sample costs in proportion to the
+            features it has, with the same results up to rounding. This is
+            possible with ``l2=0`` and ``AdaGrad``, ``FTRLProximal``,
+            ``PerCoordinateFTRL`` or ``SGD`` without momentum; in any
+            other case the dense path is taken. ``False`` keeps the dense path.
+            ``is_sparse`` says which one runs.
 
     Raises:
         ValueError: if ``k < 1`` or ``l2 < 0``.
@@ -62,6 +73,7 @@ class _FwFMBase:
         feature_keys: Sequence[str] | None = None,
         seed: int = 0,
         init_scale: float = 0.01,
+        sparse: bool = True,
     ) -> None:
         if k < 1:
             raise ValueError(f"k must be >= 1, got {k}")
@@ -78,9 +90,19 @@ class _FwFMBase:
         self._key_index: dict[str, int] | None = None
         self._field_names: list[str] | None = None
         self._field_index: dict[str, int] | None = None
-        self._theta: np.ndarray | None = None
+        self._sparse = use_sparse(sparse, optimizer, float(l2))
+        self.sparse = sparse
+        self._theta = None
         self.n_missing_: int = 0
         self.n_seen_: int = 0
+
+    @property
+    def _theta(self) -> np.ndarray | None:
+        return self._read()
+
+    @_theta.setter
+    def _theta(self, value: np.ndarray | None) -> None:
+        self._write(value)
 
     @property
     def n_missing(self) -> int:
@@ -112,7 +134,7 @@ class _FwFMBase:
         return self._keys
 
     def _ensure_state(self) -> None:
-        if self._theta is not None:
+        if self._store is not None:
             return
         assert self._keys is not None
         assert self._field_names is not None
@@ -159,8 +181,10 @@ class _FwFMBase:
         return out
 
     def _y_hat(self, x: Any) -> float:
-        if self._theta is None:
+        if self._store is None:
             return 0.0
+        if self._sparse:
+            return self._score_sparse(x)[0]
         w0, w, V, R = self._unpack()
         active = self._active(x)
         score = w0
@@ -170,6 +194,50 @@ class _FwFMBase:
                 lo, hi = (fi, fj) if fi <= fj else (fj, fi)
                 score += float(np.dot(V[i], V[j])) * xi * xj * R[lo, hi]
         return float(score)
+
+    def _score_sparse(self, x: Any) -> tuple:
+        """The score, and the parameters of the sample with their coordinates."""
+        assert self._keys is not None
+        assert self._field_names is not None
+        n, f, k = len(self._keys), len(self._field_names), self.k
+        active = self._active(x)
+        feats = np.array([i for i, _, _ in active], dtype=np.intp)
+        rows = (1 + n + feats[:, None] * k + np.arange(k)).ravel()
+        pairs = 1 + n + n * k + np.arange(f * f)
+        idx = np.concatenate([np.zeros(1, dtype=np.intp), 1 + feats, rows, pairs])
+        values = current(self.optimizer, self._store, idx)
+        m = len(active)
+        w = values[1 : 1 + m]
+        V = values[1 + m : 1 + m + m * k].reshape(m, k)
+        R = values[1 + m + m * k :].reshape(f, f)
+        score = float(values[0])
+        for a, (_, fi, xi) in enumerate(active):
+            score += w[a] * xi
+            for b in range(a + 1, m):
+                _, fj, xj = active[b]
+                lo, hi = (fi, fj) if fi <= fj else (fj, fi)
+                score += float(np.dot(V[a], V[b])) * xi * xj * R[lo, hi]
+        return float(score), active, idx, V, R
+
+    def _learn_sparse(self, x: Any, y: Any) -> None:
+        score, active, idx, V, R = self._score_sparse(x)
+        err = self._loss_grad(score, y)
+        m, k, f = len(active), self.k, R.shape[0]
+        base_v, base_r = 1 + m, 1 + m + m * k
+        grad = np.zeros(idx.size, dtype=self._store.dtype)
+        grad[0] = err
+        for a, (_, fi, xi) in enumerate(active):
+            grad[1 + a] += err * xi
+            for b in range(a + 1, m):
+                _, fj, xj = active[b]
+                lo, hi = (fi, fj) if fi <= fj else (fj, fi)
+                dot = float(np.dot(V[a], V[b]))
+                pair = err * xi * xj
+                r_ab = R[lo, hi]
+                grad[base_v + a * k : base_v + (a + 1) * k] += pair * r_ab * V[b]
+                grad[base_v + b * k : base_v + (b + 1) * k] += pair * r_ab * V[a]
+                grad[base_r + lo * f + hi] += err * dot * xi * xj
+        self._step_on(idx, grad)
 
     def _nan_in(self, x: Any, y: Any) -> bool:
         xv = self._as_dict(x)
@@ -197,6 +265,10 @@ class _FwFMBase:
             return
         self._resolve_keys(x)
         self._ensure_state()
+        if self._sparse:
+            self._learn_sparse(x, y)
+            self.n_seen_ += 1
+            return
         assert self._theta is not None
         _w0, _w, V, R = self._unpack()
         score = self._y_hat(x)
@@ -249,6 +321,12 @@ class FwFMClassifier(_FwFMBase, Classifier):
         l2: L2 strength.
         feature_keys: explicit list of feature names.
         seed: seed of the initialiser.
+        sparse: if True, the default, a sample costs in proportion to the
+            features it has, with the same results up to rounding. This is
+            possible with ``l2=0`` and ``AdaGrad``, ``FTRLProximal``,
+            ``PerCoordinateFTRL`` or ``SGD`` without momentum; in any
+            other case the dense path is taken. ``False`` keeps the dense path.
+            ``is_sparse`` says which one runs.
 
     Examples:
         >>> from dense_armor.core.online.optim import SGD
@@ -280,14 +358,14 @@ class FwFMClassifier(_FwFMBase, Classifier):
 
         Before any ``learn_one`` call returns ``{}``.
         """
-        if self._theta is None:
+        if self._store is None:
             return {}
         p = _sigmoid(self._y_hat(x))
         return {0: 1.0 - p, 1: p}
 
     def predict_one(self, x: dict, t: float | None = None):
         """Predicted class, or ``None`` before any ``learn_one`` call."""
-        if self._theta is None:
+        if self._store is None:
             return None
         return 1 if _sigmoid(self._y_hat(x)) >= 0.5 else 0
 
@@ -307,6 +385,12 @@ class FwFMRegressor(_FwFMBase, Regressor):
         l2: L2 strength.
         feature_keys: explicit list of feature names.
         seed: seed of the initialiser.
+        sparse: if True, the default, a sample costs in proportion to the
+            features it has, with the same results up to rounding. This is
+            possible with ``l2=0`` and ``AdaGrad``, ``FTRLProximal``,
+            ``PerCoordinateFTRL`` or ``SGD`` without momentum; in any
+            other case the dense path is taken. ``False`` keeps the dense path.
+            ``is_sparse`` says which one runs.
 
     Examples:
         >>> from dense_armor.core.online.optim import SGD

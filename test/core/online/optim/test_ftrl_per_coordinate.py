@@ -108,7 +108,9 @@ def test_l1_gives_zero_weights():
             x = {k: float(rng.integers(2)) for k in keys}
             m.learn_one(x, int(x["h0"] or x["h1"]))
         zeros.append(int(np.sum(m._w == 0.0)))
-        assert abs(m._w[1]) > 0.0 and abs(m._w[2]) > 0.0  # h0 and h1, the ones that count
+        assert (
+            abs(m._w[1]) > 0.0 and abs(m._w[2]) > 0.0
+        )  # h0 and h1, the ones that count
     assert zeros[0] == 0 and zeros[1] > 0
 
 
@@ -118,3 +120,11 @@ def test_l1_gives_zero_weights():
 def test_bad_parameters(kw):
     with pytest.raises(ValueError):
         PerCoordinateFTRL(**kw)
+
+
+def test_equality_and_repr():
+    a = PerCoordinateFTRL(alpha=0.2, beta=0.5, l1=0.1, l2=0.3)
+    b = PerCoordinateFTRL(alpha=0.2, beta=0.5, l1=0.1, l2=0.3)
+    a.step(np.zeros(2), np.ones(2))
+    assert a == b and a != PerCoordinateFTRL(alpha=0.3) and a != "a"
+    assert repr(a) == "PerCoordinateFTRL(alpha=0.2, beta=0.5, l1=0.1, l2=0.3)"
