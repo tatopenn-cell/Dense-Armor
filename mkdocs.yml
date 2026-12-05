@@ -160,6 +160,7 @@ nav:
           - Benchmarks:
               - benchmarks/index.md
               - Real robot arm (CASPER, UR3e): benchmarks/real_robot_benchmark.md
+              - Delayed conversions (Criteo): benchmarks/ctr_delayed_feedback.md
       - IoT:
           - Industrial telemetry guard: iot/industrial_telemetry_guard.md
       - Biomedical:
