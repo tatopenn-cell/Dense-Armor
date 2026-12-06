@@ -48,8 +48,12 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
 
+      # The leg that measures coverage runs the Python code of the two compiled parts,
+      # because coverage does not see a compiled module. The `core` job tests the compiled ones.
       - name: Install package + dev deps
         if: steps.changes.outputs.code == 'true'
+        env:
+          DENSE_ARMOR_CYTHON: ${{ matrix.python-version == '3.12' && matrix.os == 'ubuntu-latest' && '0' || '' }}
         run: pip install -e ".[dev,audio,data,mcp,ros]" opencv-python-headless pillow
 
       - name: Install torch (CPU) for the bridge tests
