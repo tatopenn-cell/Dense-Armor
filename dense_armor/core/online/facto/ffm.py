@@ -330,9 +330,12 @@ class FFMRegressor(_FFMBase, Regressor):
 
     def predict_one(
         self, x: dict, t: float | None = None, return_std: bool = False
-    ) -> float:
+    ) -> float | None:
         """Predict the target of a single sample.
 
-        Before any ``learn_one`` call returns ``0.0``.
+        Before any ``learn_one`` call returns ``0.0``. Returns ``None``
+        when the result is not a finite number (a model that has
+        diverged).
         """
-        return self._y_hat(x)
+        y = self._y_hat(x)
+        return y if np.isfinite(y) else None

@@ -163,14 +163,20 @@ class ExponentiallyWeightedAverageRegressor(Regressor):
         if not self.members_:
             return 0.0
         d = as_dict(x)
-        preds = []
-        for m in self.members_:
+        answered, preds = [], []
+        for i, m in enumerate(self.members_):
             try:
-                preds.append(float(m.predict_one(d)))
+                p = float(m.predict_one(d))
             except (AttributeError, TypeError, ValueError):
-                preds.append(0.0)
-        l_min = min(self.losses_)
-        w = as_default_array([math.exp(-self.eta * min(loss - l_min, 700.0)) for loss in self.losses_], copy=True)
+                continue
+            if math.isfinite(p):
+                answered.append(i)
+                preds.append(p)
+        if not answered:
+            return None
+        losses = [self.losses_[i] for i in answered]
+        l_min = min(losses)
+        w = as_default_array([math.exp(-self.eta * min(loss - l_min, 700.0)) for loss in losses], copy=True)
         z = float(w.sum())
         y_hat = float(np.dot(w, np.array(preds)) / z)
         if return_std:

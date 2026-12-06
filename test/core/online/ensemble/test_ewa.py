@@ -109,11 +109,18 @@ def test_return_std():
     assert s >= 0.0
 
 
-def test_member_predict_raises_is_zero():
+def test_member_predict_raises_answers_none():
     ewa = ExponentiallyWeightedAverageRegressor([_BadPredict])
     for _ in range(3):
         _ = ewa.learn_one({"x": 0.0}, 1.0)
-    assert ewa.predict_one({"x": 0.0}) == 0.0
+    assert ewa.predict_one({"x": 0.0}) is None
+
+
+def test_a_member_that_cannot_answer_is_left_out():
+    ewa = ExponentiallyWeightedAverageRegressor([_BadPredict, _Const(2.0)])
+    for _ in range(3):
+        _ = ewa.learn_one({"x": 0.0}, 1.0)
+    assert ewa.predict_one({"x": 0.0}) == 2.0
 
 
 def test_member_learn_raises_is_caught():

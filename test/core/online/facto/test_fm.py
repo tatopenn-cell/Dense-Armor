@@ -103,3 +103,10 @@ def test_check_estimator_classifier():
 def test_doctest():
     res = doctest.testmod(fm_module, verbose=False)
     assert res.failed == 0
+
+
+def test_a_diverged_fm_regressor_answers_none():
+    m = FMRegressor(optimizer=SGD(lr=0.05), k=2, seed=0)
+    for _ in range(200):
+        m.learn_one({"p": 1017.0, "q": 3.0}, 1.0)
+    assert m.predict_one({"p": 1017.0, "q": 3.0}) is None

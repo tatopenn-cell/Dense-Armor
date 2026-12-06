@@ -183,3 +183,11 @@ def test_check_estimator_regressor():
 def test_doctest():
     res = doctest.testmod(hofm_module, verbose=False)
     assert res.failed == 0
+
+
+def test_a_diverged_hofm_regressor_answers_none():
+    m = HOFMRegressor(optimizer=SGD(lr=0.05), m=3, k=2, seed=0)
+    x = {"a": 1017.0, "b": 3.0, "c": 5.0}
+    for _ in range(200):
+        m.learn_one(x, 1.0)
+    assert m.predict_one(x) is None

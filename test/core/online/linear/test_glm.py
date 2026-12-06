@@ -113,3 +113,12 @@ def test_classifier_empty_before_learning():
 def test_regressor_zero_before_learning():
     reg = LinearRegression(optimizer=SGD(lr=0.1))
     assert reg.predict_one({"x": 1.0}) == 0.0
+
+
+def test_a_diverged_regressor_answers_none():
+    reg = LinearRegression(optimizer=SGD(lr=0.01))
+    for _ in range(200):
+        reg.learn_one({"p": 1017.0}, 1.0)
+    assert reg.predict_one({"p": 1017.0}) is None
+    reg.learn_one({"p": 1.0}, 1.0)
+    assert reg.predict_one({"p": 1.0}) is None
