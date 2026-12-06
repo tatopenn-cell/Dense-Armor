@@ -204,7 +204,7 @@ benchmark records `sigma=0.054` against a naive standard deviation of
   of the neighbourhood is proportional to `learning_rate`.
 - The scale is parametrised as `log_sigma` to keep it positive without
   a constraint.
-- `merge` is a weighted average of the two states by `n_`. It is exact
+- `merge` returns a new `StudentT` and changes neither operand; it needs the same `nu` (`ValueError` otherwise). It is a weighted average of the two states by `n_`. It is exact
   for the count and approximate for the location and scale: the online
   update is not additive, so the merge of two partial states is not
   identical to the sequential pass over the union.

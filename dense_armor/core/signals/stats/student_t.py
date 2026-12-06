@@ -262,14 +262,39 @@ class StudentT(Transformer):
         return float(-self._logpdf(v))
 
     def merge(self, other: "StudentT") -> "StudentT":
-        """Combine two independent states by weighted averaging of ``n_``."""
+        """Combine two independent states by weighted averaging of ``n_``.
+
+        Args:
+            other: a ``StudentT`` with the same ``nu``.
+
+        Returns:
+            A new ``StudentT``; neither operand changes.
+
+        Raises:
+            TypeError: if ``other`` is not a ``StudentT``.
+            ValueError: if the two have different ``nu``.
+        """
+        if not isinstance(other, StudentT):
+            raise TypeError(f"merge expects StudentT, got {type(other).__name__}")
+        if self.nu != other.nu:
+            raise ValueError(f"merge needs the same nu, got {self.nu} and {other.nu}")
+        out = StudentT(
+            nu=self.nu,
+            mu_init=self.mu_init,
+            sigma_init=self.sigma_init,
+            learning_rate=self.learning_rate,
+            feature=self.feature,
+            dtype=self.dtype,
+        )
+        out.n_missing_ = self.n_missing_ + other.n_missing_
         n_total = self.n_ + other.n_
         if n_total == 0:
-            return self
+            out.mu_ = self.mu_
+            out.log_sigma_ = self.log_sigma_
+            return out
         w_self = self.n_ / n_total
         w_other = other.n_ / n_total
-        self.mu_ = w_self * self.mu_ + w_other * other.mu_
-        self.log_sigma_ = w_self * self.log_sigma_ + w_other * other.log_sigma_
-        self.n_ = n_total
-        self.n_missing_ += other.n_missing_
-        return self
+        out.mu_ = w_self * self.mu_ + w_other * other.mu_
+        out.log_sigma_ = w_self * self.log_sigma_ + w_other * other.log_sigma_
+        out.n_ = n_total
+        return out
