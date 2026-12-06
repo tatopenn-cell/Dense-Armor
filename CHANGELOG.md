@@ -4,17 +4,19 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+- `clip_gradient` on the factorization machines (`FMRegressor`, `FMClassifier`, `FFMRegressor`, `FFMClassifier`, `FwFMRegressor`, `FwFMClassifier`, `HOFMRegressor`, `HOFMClassifier`): `None`, the default, changes nothing; a number `c > 0` clips every component of the gradient to `[-c, c]` before the step. It prevents the overflow of the weights on large features, but it does not make a badly scaled model accurate: the scale of the features and the size of the step still matter, see the new section of the page of the factorization machine.
+- `orthogonal` among the initialisations of `core.deep`, and `recurrent_init` on `RNN`, `GRU` and `LSTM`, with `forget_bias` on `LSTM`. The defaults do not change.
+- Bridge to NautilusTrader, `dense_armor.bridges.nautilus`, with the extra `nautilus` (Python 3.12 or newer): `to_features` for quote ticks, trade ticks and bars, and `RiskGate`, which puts `PreTradeChecker` in front of order submission, releases the notional on fills, cancels, rejections, denials and expiries, and writes the decisions to `DecisionLog` in batches. Times come from `ts_event` only.
+
 ### Changed
 - The compiled core (Cython) is built by default from the sources, when Cython and a C compiler are found; before, it needed `DENSE_ARMOR_CYTHON=1`. If the build cannot be done, the install goes on with the Python code and a warning. `DENSE_ARMOR_CYTHON=0` never compiles; `DENSE_ARMOR_CYTHON=1` stops with an error if the build fails, so a published wheel is never built without it. `cython` is now a build requirement. The results are the same bit for bit, and the PyPI wheels were already compiled.
+- `HalfSpaceTrees` computes the adaptive threshold when `threshold` is read, not at every `learn_one`, and with a fixed `threshold` it no longer scores the sample while learning. The scores, the threshold and `is_outlier` are the same as before. Pure Python, 25 trees, 3 features, median of `learn_one`: 676 to 546 µs with the adaptive threshold, 542 to 381 µs with a fixed one. `state_dict()` now keeps the adaptive threshold, which was left at 1e9 after `load_state_dict()` until the next sample.
 - `predict_one` of `LinearRegression`, `FMRegressor`, `FFMRegressor`, `FwFMRegressor` and `HOFMRegressor` returns `None` when the result is not a finite number (a model that has diverged, or an input that overflows), where it returned `inf` or `NaN`. The metrics skip a `None` and count it in `n_missing`; they did not skip `inf`. Before any `learn_one` call these regressors still answer `0.0`. `ExponentiallyWeightedAverageRegressor` leaves out a member that cannot answer, instead of counting it as `0.0`, and answers `None` when no member can.
 - `StandardScaler` returns `0.0` for a feature that has no scale yet (seen fewer than twice, or with a std below `eps`). Before, it returned the raw value: a constant feature such as a pressure of 1017.0 reached `SGD` unscaled and made `LinearRegression` diverge to `inf`. The other scalers do not change.
 
 ### Fixed
 - `from_sklearn` on a scikit-learn regressor with `partial_fit`, such as `SGDRegressor`: the first sample raised `TypeError`, because `classes` was passed to it. Now only an estimator whose `partial_fit` takes `classes` gets them.
-
-### Added
-- `orthogonal` among the initialisations of `core.deep`, and `recurrent_init` on `RNN`, `GRU` and `LSTM`, with `forget_bias` on `LSTM`. The defaults do not change.
-- Bridge to NautilusTrader, `dense_armor.bridges.nautilus`, with the extra `nautilus` (Python 3.12 or newer): `to_features` for quote ticks, trade ticks and bars, and `RiskGate`, which puts `PreTradeChecker` in front of order submission, releases the notional on fills, cancels, rejections, denials and expiries, and writes the decisions to `DecisionLog` in batches. Times come from `ts_event` only.
 
 ## [2.0.0] - 2026-12-05
 

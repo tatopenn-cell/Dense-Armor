@@ -47,10 +47,14 @@ class _FFMBase:
         feature_keys: explicit list of feature names. ``None`` sorts
             the keys of the first dict seen.
         seed: seed of the initialiser.
+        clip_gradient: ``None`` for no clipping, or a number ``c > 0`` that clips each
+            gradient term to ``[-c, c]`` before the AdaGrad step.
 
     Raises:
         ValueError: if ``k < 1``, ``lr <= 0`` or ``l2 < 0``.
     """
+
+    clip_gradient: float | None = None
 
     budget_s: float = 2e-3
     memory_class: str = "O(n * f * k)"
@@ -63,7 +67,14 @@ class _FFMBase:
         l2: float = 0.0,
         feature_keys: Sequence[str] | None = None,
         seed: int = 0,
+        clip_gradient: float | None = None,
     ) -> None:
+        if clip_gradient is not None and not (
+            np.isfinite(clip_gradient) and clip_gradient > 0.0
+        ):
+            raise ValueError(
+                f"clip_gradient must be None or a finite number > 0, got {clip_gradient}"
+            )
         if k < 1:
             raise ValueError(f"k must be >= 1, got {k}")
         if lr <= 0.0:
@@ -76,6 +87,7 @@ class _FFMBase:
         self.l2 = float(l2)
         self.feature_keys = feature_keys
         self.seed = int(seed)
+        self.clip_gradient = clip_gradient
         self._keys: list[str] | None = None
         self._key_index: dict[str, int] | None = None
         self._field_names: list[str] | None = None
@@ -198,6 +210,9 @@ class _FFMBase:
                 else:
                     g_i = err * self._w[j, fi] * xi * xj
                     g_j = err * self._w[i, fj] * xi * xj
+                if self.clip_gradient is not None:
+                    g_i = np.clip(g_i, -self.clip_gradient, self.clip_gradient)
+                    g_j = np.clip(g_j, -self.clip_gradient, self.clip_gradient)
                 self._G[i, fj] += g_i * g_i
                 self._G[j, fi] += g_j * g_j
                 self._w[i, fj] -= self.lr * g_i / np.sqrt(self._G[i, fj])
@@ -230,6 +245,8 @@ class FFMClassifier(_FFMBase, Classifier):
         l2: L2 strength.
         feature_keys: explicit list of feature names.
         seed: seed of the initialiser.
+        clip_gradient: ``None`` for no clipping, or a number ``c > 0`` that clips each
+            gradient term to ``[-c, c]`` before the AdaGrad step.
 
     The label ``y`` of ``learn_one`` is ``1`` or ``0``, as in the other
     classifiers of the package, or ``+1`` or ``-1``, the labels of eq. (1)
@@ -304,6 +321,8 @@ class FFMRegressor(_FFMBase, Regressor):
         l2: L2 strength.
         feature_keys: explicit list of feature names.
         seed: seed of the initialiser.
+        clip_gradient: ``None`` for no clipping, or a number ``c > 0`` that clips each
+            gradient term to ``[-c, c]`` before the AdaGrad step.
 
     Examples:
         >>> from dense_armor.core.online.facto.ffm import FFMRegressor

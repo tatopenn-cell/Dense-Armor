@@ -31,9 +31,16 @@ class _FMBase:
         seed: int = 0,
         init_scale: float = 0.01,
         sparse: bool = True,
+        clip_gradient: float | None = None,
     ) -> None:
         if k < 1:
             raise ValueError(f"k must be >= 1, got {k}")
+        if clip_gradient is not None and not (
+            np.isfinite(clip_gradient) and clip_gradient > 0.0
+        ):
+            raise ValueError(
+                f"clip_gradient must be None or a finite number > 0, got {clip_gradient}"
+            )
         if l2 < 0.0:
             raise ValueError(f"l2 must be >= 0, got {l2}")
         self._sparse = use_sparse(sparse, optimizer, float(l2))
@@ -44,6 +51,7 @@ class _FMBase:
         self.feature_keys = feature_keys
         self.seed = int(seed)
         self.init_scale = float(init_scale)
+        self.clip_gradient = clip_gradient
         self._keys: list[str] | None = None
         self._key_index: dict[str, int] | None = None
         self._theta = None
@@ -73,6 +81,7 @@ class _FMBase:
             state = dict(state, _theta_store=state.pop("_theta"), _stale=False)
             state.setdefault("sparse", False)
             state.setdefault("_sparse", False)
+        state.setdefault("clip_gradient", None)
         super().__setstate__(state)
 
     def _active_parameters(self, x: Any) -> tuple:
@@ -112,6 +121,8 @@ class _FMBase:
             grad[1 + row] = err * val
             start = 1 + m + row * k
             grad[start : start + k] = err * (val * (s - V[row] * val))
+        if self.clip_gradient is not None:
+            np.clip(grad, -self.clip_gradient, self.clip_gradient, out=grad)
         self._theta_store = sparse_step(self.optimizer, self._theta_store, idx, grad)
         self._stale = True
 
@@ -251,6 +262,8 @@ class _FMBase:
         score = self._y_hat(x)
         err = self._loss_grad(score, y)
         grad = self._compute_gradient(x, err)
+        if self.clip_gradient is not None:
+            grad = np.clip(grad, -self.clip_gradient, self.clip_gradient)
         self._theta = self.optimizer.step(self._theta, grad)
         self.n_seen_ += 1
 
@@ -302,6 +315,11 @@ class FMRegressor(_FMBase, Regressor):
             possible with ``l2=0`` and ``AdaGrad``, ``FTRLProximal``,
             ``PerCoordinateFTRL`` or ``SGD`` without momentum; in any other case the dense path is taken.
             ``False`` keeps the dense path. ``is_sparse`` says which one runs.
+        clip_gradient: ``None``, the default, leaves the gradient as it is.
+            A number ``c > 0`` clips every component of the gradient to
+            ``[-c, c]`` before the step, so one very large error cannot send
+            the weights to infinity. A large ``c`` only prevents overflow:
+            the model stays useful only with scaled features and a small step.
 
     Raises:
         ValueError: if ``k < 1`` or ``l2 < 0``.
@@ -365,6 +383,11 @@ class FMClassifier(_FMBase, Classifier):
             possible with ``l2=0`` and ``AdaGrad``, ``FTRLProximal``,
             ``PerCoordinateFTRL`` or ``SGD`` without momentum; in any other case the dense path is taken.
             ``False`` keeps the dense path. ``is_sparse`` says which one runs.
+        clip_gradient: ``None``, the default, leaves the gradient as it is.
+            A number ``c > 0`` clips every component of the gradient to
+            ``[-c, c]`` before the step, so one very large error cannot send
+            the weights to infinity. A large ``c`` only prevents overflow:
+            the model stays useful only with scaled features and a small step.
 
     Raises:
         ValueError: if ``k < 1`` or ``l2 < 0``.

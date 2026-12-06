@@ -60,6 +60,7 @@ The model is eq. (4) of Juan et al.: the sum over the pairs of features of the d
 | `l2` | L2 strength | 0.0 |
 | `feature_keys` | explicit list of feature names | `None` |
 | `seed` | seed of the initialiser | 0 |
+| `clip_gradient` | `None` for no clipping, or a number `c > 0` that clips every component of the gradient to `[-c, c]` | `None` |
 
 `budget_s` is 0.002 s and `memory_class` is `O(n * f * k)`.
 
