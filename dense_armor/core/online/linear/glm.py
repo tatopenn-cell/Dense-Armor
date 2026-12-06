@@ -25,6 +25,7 @@ References:
     optimization. arXiv:1412.6980, Algorithm 1.
 """
 
+import math
 from collections.abc import Sequence
 from typing import Any
 
@@ -294,17 +295,21 @@ class LinearRegression(_SparseLinear, Regressor):
         x: dict,
         t: float | None = None,
         return_std: bool = False,
-    ) -> float:
+    ) -> float | None:
         """Predict the target of a single sample.
 
-        Before any learn_one call the prediction is 0.0.
+        Before any ``learn_one`` call the prediction is 0.0. Returns
+        ``None`` when the result is not a finite number (a model that
+        has diverged), so the metrics skip it and count it.
         """
         if self._store is None:
             return 0.0
         if self._sparse:
             idx, xv = self._sparse_row(x)
-            return float(current(self.optimizer, self._store, idx) @ xv)
-        return float(self._w @ self._row(x))
+            y = float(current(self.optimizer, self._store, idx) @ xv)
+        else:
+            y = float(self._w @ self._row(x))
+        return y if math.isfinite(y) else None
 
     def init_state(self, dim: int = 1) -> tuple:
         """Return the initial (weights, optimizer_state) pytree.

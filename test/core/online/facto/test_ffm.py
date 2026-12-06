@@ -189,3 +189,12 @@ def test_check_estimator_regressor():
 def test_doctest():
     res = doctest.testmod(ffm_module, verbose=False)
     assert res.failed == 0
+
+
+def test_an_ffm_regressor_answers_none_when_the_result_overflows():
+    m = FFMRegressor(fields=FIELDS, k=2, lr=0.1, l2=0.1, seed=0)
+    for _ in range(20):
+        m.learn_one({"a": 1.0, "b": 2.0, "c": 3.0}, 1.0)
+    with np.errstate(all="ignore"):
+        assert m.predict_one({"a": 1e200, "b": 2.0, "c": 1e200}) is None
+    assert np.isfinite(m.predict_one({"a": 1.0, "b": 2.0, "c": 3.0}))
