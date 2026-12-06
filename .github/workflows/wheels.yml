@@ -63,7 +63,11 @@ jobs:
           version=$(sed -n -E 's/^version = "(.*)"/\1/p' pyproject.toml)
           test "v$version" = "$GITHUB_REF_NAME" || { echo "::error::tag $GITHUB_REF_NAME, version $version"; exit 1; }
       - run: pip install build twine
+      # Pure Python, so the wheel is py3-none-any: with the default build the compiled core would
+      # make a linux_x86_64 wheel, which PyPI refuses.
       - run: python -m build
+        env:
+          DENSE_ARMOR_CYTHON: "0"
       - run: python -m twine check dist/*
       - uses: actions/upload-artifact@v4
         with:
@@ -103,3 +107,5 @@ jobs:
           path: dist
           merge-multiple: true
       - uses: pypa/gh-action-pypi-publish@v1.14.3
+        with:
+          skip-existing: true
