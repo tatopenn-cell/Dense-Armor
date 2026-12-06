@@ -4,6 +4,13 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/).
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-06
+
+### Upgrading from 2.0.0
+- **`predict_one` can now answer `None`** in `LinearRegression`, `FMRegressor`, `FFMRegressor`, `FwFMRegressor` and `HOFMRegressor`, when the result is not a finite number; before it returned `inf` or `NaN`. Code that does arithmetic on the answer must handle `None`, and the metrics already skip it.
+- **`StandardScaler` returns `0.0`** for a feature with no scale yet (seen fewer than twice, or with a std below `eps`), where it returned the raw value.
+- **Installing from the sources compiles the Cython core** when Cython and a C compiler are found (`DENSE_ARMOR_CYTHON=0` turns it off); the results are the same and the PyPI wheels were already compiled.
+
 ### Added
 - `clip_gradient` on the factorization machines (`FMRegressor`, `FMClassifier`, `FFMRegressor`, `FFMClassifier`, `FwFMRegressor`, `FwFMClassifier`, `HOFMRegressor`, `HOFMClassifier`): `None`, the default, changes nothing; a number `c > 0` clips every component of the gradient to `[-c, c]` before the step. It prevents the overflow of the weights on large features, but it does not make a badly scaled model accurate: the scale of the features and the size of the step still matter, see the new section of the page of the factorization machine.
 - `orthogonal` among the initialisations of `core.deep`, and `recurrent_init` on `RNN`, `GRU` and `LSTM`, with `forget_bias` on `LSTM`. The defaults do not change.

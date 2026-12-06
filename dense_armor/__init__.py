@@ -2,7 +2,7 @@
 Author: Salvatore Pennacchio (Napoli, 2026). Sister project: Dense-Evolution."""
 import logging
 
-__version__ = "2.0.0"
+__version__ = "2.1.0"
 
 from . import _compat
 
