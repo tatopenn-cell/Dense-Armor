@@ -4,6 +4,10 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/).
 
 ## [Unreleased]
 
+### Upgrading from 2.1.0
+- **`StudentT.merge` returns a new instance** and no longer changes `self`: use the returned value. It raises `TypeError` if `other` is not a `StudentT` and `ValueError` if the two have different `nu`.
+- **`transform_one` of `CountMinSketch`, `BloomFilter` and `SpaceSaving` no longer counts a missing item in `n_missing_`**: it only reads, and `learn_one` is the one that counts. Before, `learn_one(x)` followed by `transform_one(x)` on the same dict without the feature counted it twice.
+
 ## [2.1.0] - 2026-12-06
 
 ### Upgrading from 2.0.0

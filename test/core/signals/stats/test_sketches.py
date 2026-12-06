@@ -227,3 +227,12 @@ def test_check_estimator_spacesaving():
 
 def test_doctests():
     assert doctest.testmod(sketches_mod).failed == 0
+
+
+@pytest.mark.parametrize("cls", [CountMinSketch, BloomFilter, SpaceSaving])
+def test_transform_one_missing_does_not_count(cls):
+    s = cls(feature="w")
+    x = {"other": 1}
+    s.learn_one(x)
+    assert s.transform_one(x) == {}
+    assert s.n_missing_ == 1

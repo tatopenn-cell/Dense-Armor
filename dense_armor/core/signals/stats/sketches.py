@@ -206,7 +206,6 @@ class CountMinSketch(Transformer):
     def transform_one(self, x: dict, t: float | None = None) -> dict:
         item = _item_of(self, x)
         if item is _MISSING:
-            self.n_missing_ += 1
             return {}
         return {
             "count": self.n_,
@@ -512,7 +511,6 @@ class BloomFilter(Transformer):
     def transform_one(self, x: dict, t: float | None = None) -> dict:
         item = _item_of(self, x)
         if item is _MISSING:
-            self.n_missing_ += 1
             return {}
         return {
             "count": self.n_,
@@ -667,7 +665,6 @@ class SpaceSaving(Transformer):
     def transform_one(self, x: dict, t: float | None = None) -> dict:
         item = _item_of(self, x)
         if item is _MISSING:
-            self.n_missing_ += 1
             return {}
         return {
             "count": self.n_,

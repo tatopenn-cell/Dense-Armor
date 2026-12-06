@@ -103,20 +103,31 @@ def test_merge_counts_and_average():
         right.learn_one({"x": float(v)})
     mu_left, mu_right = left.mu_, right.mu_
     ls_left, ls_right = left.log_sigma_, right.log_sigma_
-    left.merge(right)
-    assert left.n_ == 200
-    # merge is a weighted average by n_ (both halves equal, weight 0.5)
-    assert abs(left.mu_ - 0.5 * (mu_left + mu_right)) < 1e-12
-    assert abs(left.log_sigma_ - 0.5 * (ls_left + ls_right)) < 1e-12
-    # the merged state is closer to both halves than either was
-    assert left.mu_ == pytest.approx(0.5 * (mu_left + mu_right), abs=1e-12)
+    out = left.merge(right)
+    assert out is not left and out is not right
+    assert out.n_ == 200
+    assert left.n_ == 100 and left.mu_ == mu_left
+    assert right.n_ == 100 and right.mu_ == mu_right
+    assert abs(out.mu_ - 0.5 * (mu_left + mu_right)) < 1e-12
+    assert abs(out.log_sigma_ - 0.5 * (ls_left + ls_right)) < 1e-12
+    assert out.learning_rate == left.learning_rate
 
 
 def test_merge_empty():
     a = StudentT(nu=5.0)
     b = StudentT(nu=5.0)
-    a.merge(b)
-    assert a.n_ == 0
+    out = a.merge(b)
+    assert out is not a
+    assert out.n_ == 0
+    assert out.mu_ == a.mu_ and out.log_sigma_ == a.log_sigma_
+
+
+def test_merge_type_and_nu_errors():
+    a = StudentT(nu=5.0)
+    with pytest.raises(TypeError):
+        a.merge(object())
+    with pytest.raises(ValueError):
+        a.merge(StudentT(nu=6.0))
 
 
 def test_state_dict_roundtrip():
