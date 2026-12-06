@@ -110,3 +110,36 @@ def test_a_diverged_fm_regressor_answers_none():
     for _ in range(200):
         m.learn_one({"p": 1017.0, "q": 3.0}, 1.0)
     assert m.predict_one({"p": 1017.0, "q": 3.0}) is None
+
+
+@pytest.mark.parametrize("sparse", [True, False])
+@pytest.mark.parametrize("cls", [FMRegressor, FMClassifier])
+def test_clip_gradient_keeps_the_weights_finite(cls, sparse):
+    x = {"p": 1017.0, "q": 3.0}
+    free = cls(optimizer=SGD(lr=0.05), k=2, seed=0, sparse=sparse)
+    clipped = cls(optimizer=SGD(lr=0.05), k=2, seed=0, sparse=sparse, clip_gradient=1e3)
+    for _ in range(200):
+        free.learn_one(x, 1.0)
+        clipped.learn_one(x, 1.0)
+    if cls is FMRegressor:
+        assert not np.isfinite(free._theta).all()
+    assert np.isfinite(clipped._theta).all()
+
+
+def test_clip_gradient_does_not_change_a_stream_that_never_reaches_it():
+    rng = np.random.default_rng(0)
+    plain = FMRegressor(optimizer=SGD(lr=0.01), k=2, seed=0)
+    clipped = FMRegressor(optimizer=SGD(lr=0.01), k=2, seed=0, clip_gradient=1e12)
+    for _ in range(100):
+        x = {"a": float(rng.normal()), "b": float(rng.normal())}
+        y = x["a"] - 2.0 * x["b"]
+        plain.learn_one(x, y)
+        clipped.learn_one(x, y)
+    assert np.array_equal(plain._theta, clipped._theta)
+
+
+@pytest.mark.parametrize("bad", [0.0, -1.0, float("nan"), float("inf")])
+def test_clip_gradient_must_be_none_or_a_positive_finite_number(bad):
+    with pytest.raises(ValueError):
+        FMRegressor(optimizer=SGD(lr=0.01), clip_gradient=bad)
+    assert FMRegressor(optimizer=SGD(lr=0.01)).clip_gradient is None

@@ -137,3 +137,24 @@ def test_a_diverged_fwfm_regressor_answers_none():
     for _ in range(200):
         m.learn_one(x, 1.0)
     assert m.predict_one(x) is None
+
+
+@pytest.mark.parametrize("sparse", [True, False])
+def test_clip_gradient_keeps_the_fwfm_weights_finite(sparse):
+    x = {"a": 1017.0, "b": 3.0, "c": 5.0}
+    free = FwFMRegressor(optimizer=SGD(lr=0.1), fields=FIELDS, k=2, seed=0, sparse=sparse)
+    clipped = FwFMRegressor(
+        optimizer=SGD(lr=0.1), fields=FIELDS, k=2, seed=0, sparse=sparse, clip_gradient=1e3
+    )
+    for _ in range(200):
+        free.learn_one(x, 1.0)
+        clipped.learn_one(x, 1.0)
+    assert not np.isfinite(free._theta).all()
+    assert np.isfinite(clipped._theta).all()
+
+
+@pytest.mark.parametrize("bad", [0.0, -1.0, float("nan"), float("inf")])
+def test_fwfm_clip_gradient_must_be_none_or_positive_and_finite(bad):
+    with pytest.raises(ValueError):
+        FwFMRegressor(optimizer=SGD(lr=0.1), fields=FIELDS, clip_gradient=bad)
+    assert FwFMRegressor(optimizer=SGD(lr=0.1), fields=FIELDS).clip_gradient is None

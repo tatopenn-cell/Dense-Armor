@@ -191,3 +191,24 @@ def test_a_diverged_hofm_regressor_answers_none():
     for _ in range(200):
         m.learn_one(x, 1.0)
     assert m.predict_one(x) is None
+
+
+@pytest.mark.parametrize("sparse", [True, False])
+def test_clip_gradient_keeps_the_hofm_weights_finite(sparse):
+    x = {"a": 1017.0, "b": 3.0, "c": 5.0}
+    free = HOFMRegressor(optimizer=SGD(lr=0.05), m=3, k=2, seed=0, sparse=sparse)
+    clipped = HOFMRegressor(
+        optimizer=SGD(lr=0.05), m=3, k=2, seed=0, sparse=sparse, clip_gradient=1e3
+    )
+    for _ in range(200):
+        free.learn_one(x, 1.0)
+        clipped.learn_one(x, 1.0)
+    assert not np.isfinite(free._theta).all()
+    assert np.isfinite(clipped._theta).all()
+
+
+@pytest.mark.parametrize("bad", [0.0, -1.0, float("nan"), float("inf")])
+def test_hofm_clip_gradient_must_be_none_or_positive_and_finite(bad):
+    with pytest.raises(ValueError):
+        HOFMRegressor(optimizer=SGD(lr=0.05), clip_gradient=bad)
+    assert HOFMRegressor(optimizer=SGD(lr=0.05)).clip_gradient is None
