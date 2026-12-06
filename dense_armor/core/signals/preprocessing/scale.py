@@ -95,8 +95,9 @@ class StandardScaler(Transformer):
 
     ``z_i = (x_i - mean_i) / std_i`` for each feature and, when the
     value is a vector, for each joint. A feature (or a joint) seen
-    fewer than twice, or whose std is below ``eps``, passes through
-    unchanged.
+    fewer than twice, or whose std is below ``eps``, has no scale yet
+    and is returned as ``0.0``, so a constant feature never reaches
+    the next step with its raw value.
 
     Memory grows with the number of features (and per-feature joints):
     each feature keeps two floats, so the total is ``O(d)`` for ``d``
@@ -105,7 +106,7 @@ class StandardScaler(Transformer):
     Args:
         features: the features to follow. ``None`` follows every feature
             that shows up, in sorted order.
-        eps: std floor below which the feature is left alone.
+        eps: std floor below which the feature is returned as ``0.0``.
 
     Nothing raises: a non-positive ``eps`` is replaced by ``1e-12``.
 
@@ -216,6 +217,8 @@ class StandardScaler(Transformer):
                 s = s_list[i]
                 if s.count >= 2 and s.std > _positive_eps(self.eps):
                     res[i] = (vec[i] - s.mean) / s.std
+                else:
+                    res[i] = 0.0
             out[k] = _write_out(res, is_scalar)
         return out
 

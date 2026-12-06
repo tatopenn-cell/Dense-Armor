@@ -138,3 +138,20 @@ def test_check_estimator_minmax():
 
 def test_check_estimator_robust():
     check_estimator(RobustScaler())
+
+
+def test_standard_scaler_constant_feature_is_zero_and_sgd_does_not_diverge():
+    from dense_armor.core.online.linear.glm import LinearRegression
+    from dense_armor.core.online.optim import SGD
+
+    rng = np.random.default_rng(0)
+    sc = StandardScaler()
+    model = LinearRegression(optimizer=SGD(lr=0.01))
+    for _ in range(300):
+        x = {"p": 1017.0, "t": float(rng.normal(10.0, 3.0))}
+        sc.learn_one(x)
+        xs = sc.transform_one(x)
+        assert xs["p"] == 0.0
+        model.learn_one(xs, 2.0 * x["t"])
+    pred = model.predict_one(sc.transform_one({"p": 1017.0, "t": 10.0}))
+    assert np.isfinite(pred)
