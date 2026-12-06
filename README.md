@@ -158,6 +158,7 @@ pip install "dense-armor[quantum]"      # + Dense-Evolution (NISQ simulator)
 pip install "dense-armor[sklearn]"      # + scikit-learn bridge
 pip install "dense-armor[torch]"        # + PyTorch bridge
 pip install "dense-armor[tensorflow]"   # + TensorFlow bridge
+pip install "dense-armor[nautilus]"     # + NautilusTrader bridge (Python 3.12+)
 ```
 
 Works on Python 3.10+. JAX is the backend for every estimator.
