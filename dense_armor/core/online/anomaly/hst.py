@@ -70,6 +70,7 @@ Ulrich, A., Krnavek, J., Senkerik, R., Kominkova Oplatkova, Z., Vala, R.
 
 from collections import deque
 from collections.abc import Sequence
+from typing import Any
 
 import numpy as np
 
@@ -379,6 +380,35 @@ class HalfSpaceTrees(AnomalyDetector):
         scale = float(self.n_trees * self.window)
         return scale / (scale + total)
 
+    _threshold_value: float
+    _threshold_stale: bool = False
+
+    @property
+    def threshold(self) -> float:
+        """The effective threshold. The adaptive one is computed when it is read."""
+        if self._threshold_stale:
+            self._threshold_value = float(
+                np.quantile(list(self._score_hist), self.threshold_quantile)
+            )
+            self._threshold_stale = False
+        return self._threshold_value
+
+    @threshold.setter
+    def threshold(self, value: float) -> None:
+        self._threshold_value = value
+        self._threshold_stale = False
+
+    def __setstate__(self, state: Any) -> None:
+        if (
+            isinstance(state, dict)
+            and "threshold" in state
+            and "_threshold_value" not in state
+        ):
+            state = dict(state)
+            state["_threshold_value"] = state.pop("threshold")
+            state["_threshold_stale"] = False
+        super().__setstate__(state)
+
     def _update_threshold(self, s: float) -> None:
         if self._threshold_fixed is not None:
             return
@@ -386,9 +416,7 @@ class HalfSpaceTrees(AnomalyDetector):
         if len(self._score_hist) < self.threshold_warmup:
             self.threshold = 1e9
             return
-        self.threshold = float(
-            np.quantile(list(self._score_hist), self.threshold_quantile)
-        )
+        self._threshold_stale = True
 
     def learn_one(self, x: dict, t: float | None = None) -> "HalfSpaceTrees":
         """Record one sample in the mass profile of the current window.
@@ -440,7 +468,7 @@ class HalfSpaceTrees(AnomalyDetector):
             self.n_missing_ += 1
             return self
         assert self._r is not None and self._l is not None
-        if self._ref_ready:
+        if self._ref_ready and self._threshold_fixed is None:
             self._update_threshold(self._raw_score(x))
         mass = self._l if self._ref_ready else self._r
         if self._fast_ok(x_norm):

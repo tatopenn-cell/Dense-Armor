@@ -4,6 +4,9 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/).
 
 ## [Unreleased]
 
+### Changed
+- `HalfSpaceTrees` computes the adaptive threshold when `threshold` is read, not at every `learn_one`, and with a fixed `threshold` it no longer scores the sample while learning. The scores, the threshold and `is_outlier` are the same as before. Pure Python, 25 trees, 3 features, median of `learn_one`: 676 to 546 µs with the adaptive threshold, 542 to 381 µs with a fixed one. `state_dict()` now keeps the adaptive threshold, which was left at 1e9 after `load_state_dict()` until the next sample.
+
 ### Added
 - `clip_gradient` on the factorization machines (`FMRegressor`, `FMClassifier`, `FFMRegressor`, `FFMClassifier`, `FwFMRegressor`, `FwFMClassifier`, `HOFMRegressor`, `HOFMClassifier`): `None`, the default, changes nothing; a number `c > 0` clips every component of the gradient to `[-c, c]` before the step. It prevents the overflow of the weights on large features, but it does not make a badly scaled model accurate: the scale of the features and the size of the step still matter, see the new section of the page of the factorization machine.
 
