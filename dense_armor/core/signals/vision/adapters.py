@@ -58,9 +58,11 @@ class TrackToSignal(Transformer):
         self.track_id = track_id
         self.units = dict(units or {})
         self._prev: dict | None = None
+        self._last: tuple[float, float, float] | None = None
 
     def _reset(self) -> None:
         self._prev = None
+        self._last = None
 
     def _unit_test_skips(self) -> set:
         return set()
@@ -85,6 +87,7 @@ class TrackToSignal(Transformer):
     def transform_one(self, x, t=None):
         tr = self._prev
         if tr is None:
+            self._last = None
             return Signal(
                 values=np.zeros(5, dtype=get_default_dtype()),
                 names=["cx", "cy", "w", "h", "speed"],
@@ -99,7 +102,7 @@ class TrackToSignal(Transformer):
         w = x1 - x0
         h = y1 - y0
         speed = 0.0
-        if hasattr(self, "_last") and self._last is not None:
+        if self._last is not None:
             dt = (float(t) if t is not None else 0.0) - self._last[2]
             if dt > 0:
                 dx = cx - self._last[0]

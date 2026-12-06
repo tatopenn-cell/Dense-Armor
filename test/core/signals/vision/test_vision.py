@@ -161,7 +161,7 @@ def test_features_rejects_bad_flow_levels():
 def test_features_nan_frame_counted_missing():
     ff = FrameFeatures()
     bad = np.full((16, 16), np.nan, dtype=np.float32)
-    _ = ff.transform_one(bad)
+    _ = ff.learn_one(bad)
     assert ff.n_missing >= 1
 
 
@@ -389,8 +389,9 @@ def test_features_inputs_and_arguments():
     img = np.zeros((8, 8), dtype=np.float32)
     assert ff.transform_one({"frame": img})["mean"] == 0.0
     assert ff.transform_one({"array": img})["mean"] == 0.0
-    ff.transform_one(None)
-    ff.transform_one({"array": None})
+    ff.learn_one(None)
+    ff.learn_one({"array": None})
+    assert ff.transform_one(None) == ff.transform_one({"array": None})
     assert ff.n_missing == 2
     for bad, error in (({"other": 1}, ValueError), (object(), TypeError), (np.zeros(3), ValueError)):
         with pytest.raises(error):
@@ -423,7 +424,7 @@ def test_reduce_missing_reset_and_arguments():
     pca.learn_one({"a": float("nan"), "b": 1.0})
     assert pca.transform_one({"a": 1.0}) == {"pc0": 0.0}
     assert pca.transform_one({"a": float("inf"), "b": 1.0}) == {"pc0": 0.0}
-    assert pca.n_missing == 4
+    assert pca.n_missing == 2
     pca._reset()
     assert pca.n_missing == 0 and pca.components_ is None
 
