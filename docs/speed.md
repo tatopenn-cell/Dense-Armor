@@ -69,10 +69,10 @@ Two small parts can be compiled, and the library uses them when they are there: 
 
 From version 1.9.0 the wheels on PyPI already hold the compiled parts for Linux (x86_64), Windows (x86_64) and macOS (Intel and Apple Silicon), Python 3.10 to 3.13: `pip install dense-armor` is enough there. The other platforms get the pure-Python wheel.
 
-To compile from the sources, with Cython and a C compiler installed, from the repository root:
+From the sources (`pip install .`, or `pip install git+https://github.com/tatopenn-cell/Dense-Armor`) the compiled parts are built by default, when Cython and a C compiler are found. If either is missing the build goes on without them, with no error, and the classes use their Python code. Two variables change this:
 
-    pip install cython
-    DENSE_ARMOR_CYTHON=1 pip install --no-build-isolation .
+    DENSE_ARMOR_CYTHON=0 pip install .    never compile
+    DENSE_ARMOR_CYTHON=1 pip install .    compile, and stop with an error if the build fails
 
 `python benchmarks/compiled_core.py` prints the cost with the install that you have. One run on a 2-core Xeon at 2.20 GHz (60000 updates of `ADWIN`, 1500 samples of `HalfSpaceTrees` after 300 of warm-up):
 

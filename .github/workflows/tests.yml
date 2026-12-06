@@ -103,3 +103,45 @@ jobs:
           files: coverage.xml
           token: ${{ secrets.CODECOV_TOKEN }}
           fail_ci_if_error: false
+
+  core:
+    name: ${{ matrix.mode }} core (Python 3.12)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - mode: compiled
+            flag: ""
+          - mode: pure
+            flag: "0"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install from the sources
+        env:
+          DENSE_ARMOR_CYTHON: ${{ matrix.flag }}
+        run: pip install -e ".[dev]"
+
+      - name: The core that is loaded is the one asked for
+        env:
+          MODE: ${{ matrix.mode }}
+        run: |
+          python - <<'PY'
+          import os
+          from dense_armor.core.online.anomaly import _hst_core
+          from dense_armor.core.online.drift import _adwin_core
+          want = os.environ["MODE"] == "compiled"
+          assert bool(_adwin_core.COMPILED) == want, ("adwin", _adwin_core.COMPILED)
+          assert bool(_hst_core.COMPILED) == want, ("hst", _hst_core.COMPILED)
+          print("ok:", os.environ["MODE"])
+          PY
+
+      - name: Run the tests of the two parts
+        run: pytest test/core/online/drift test/core/online/anomaly -q
+
