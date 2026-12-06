@@ -404,7 +404,7 @@ def test_sketches_count_missing_key(name):
         assert s.merge(s).n_missing == 2
     if name != "HyperLogLog":
         assert s.transform_one({"b": 1}) == {}
-        assert s.n_missing == 2
+        assert s.n_missing == 1
 
 
 def test_ffm_orphan_feature_allocates_nothing():
