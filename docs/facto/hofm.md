@@ -62,6 +62,7 @@ The model adds to the linear part the ANOVA kernels of degree 2 up to `m`: the i
 | `feature_keys` | explicit list of feature names | `None` |
 | `seed` | seed of the initialiser | 0 |
 | `init_scale` | standard deviation of the initialiser | 0.01 |
+| `clip_gradient` | `None` for no clipping, or a number `c > 0` that clips every component of the gradient to `[-c, c]` | `None` |
 
 `budget_s` is 0.015 s and `memory_class` is `O(d + (m - 1) * d * k)`.
 

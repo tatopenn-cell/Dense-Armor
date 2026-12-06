@@ -198,3 +198,21 @@ def test_an_ffm_regressor_answers_none_when_the_result_overflows():
     with np.errstate(all="ignore"):
         assert m.predict_one({"a": 1e200, "b": 2.0, "c": 1e200}) is None
     assert np.isfinite(m.predict_one({"a": 1.0, "b": 2.0, "c": 3.0}))
+
+
+def test_clip_gradient_bounds_the_adagrad_accumulator_of_ffm():
+    x = {"a": 1.0e3, "b": 2.0e3, "c": 3.0e3}
+    free = FFMRegressor(fields=FIELDS, k=2, lr=0.1, seed=0)
+    clipped = FFMRegressor(fields=FIELDS, k=2, lr=0.1, seed=0, clip_gradient=1.0)
+    for _ in range(20):
+        free.learn_one(x, 1.0)
+        clipped.learn_one(x, 1.0)
+    assert np.isfinite(clipped._w).all()
+    assert clipped._G.max() < free._G.max()
+
+
+@pytest.mark.parametrize("bad", [0.0, -1.0, float("nan"), float("inf")])
+def test_ffm_clip_gradient_must_be_none_or_positive_and_finite(bad):
+    with pytest.raises(ValueError):
+        FFMRegressor(fields=FIELDS, clip_gradient=bad)
+    assert FFMRegressor(fields=FIELDS).clip_gradient is None

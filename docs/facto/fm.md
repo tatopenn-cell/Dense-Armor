@@ -62,6 +62,7 @@ A factorization machine of degree two predicts the sum of a bias, a weight for e
 | `feature_keys` | explicit list of feature keys; `None` sorts the keys of the first dict seen | `None` |
 | `seed` | seed of the initialiser | 0 |
 | `init_scale` | standard deviation of the initialiser | 0.01 |
+| `clip_gradient` | `None` for no clipping, or a number `c > 0` that clips every component of the gradient to `[-c, c]` | `None` |
 
 Both classes raise `ValueError` if `k < 1` or `l2 < 0`. `budget_s` is 0.015 s and `memory_class` is `O(n * k)`.
 
@@ -172,6 +173,48 @@ The linear model is again near one half and the factorization machine learns the
 By default `FMClassifier` and `FMRegressor`, like the field-weighted and the higher-order machines, read and update only the parameters of the features of the sample, with the same results up to rounding. This happens with `l2=0` in the model and `AdaGrad`, `FTRLProximal`, `PerCoordinateFTRL` or `SGD` without momentum; in any other case the dense path is taken, with no error. `is_sparse` says which one runs, and `sparse=False` keeps the dense one. The field-aware machine has always updated only the features of the sample.
 
 With 10 features out of 16,384, one `learn_one` of the higher-order machine of degree 3 took 546 microseconds on the sparse path and 2,162 on the dense one, and the field-weighted machine 445 against 1,740 (p50, local CPU). With few possible features there is little or nothing to gain.
+
+## 7. When the features are large
+
+A large feature value can send the weights to infinity. The pair term is quadratic in the features, so the gradient grows with their cube; a pressure of 1017 next to a small feature is enough.
+
+```python
+from dense_armor.core.online.facto import FMRegressor
+from dense_armor.core.online.optim import SGD
+
+x = {"p": 1017.0, "q": 3.0}
+free = FMRegressor(optimizer=SGD(lr=0.05), k=2, seed=0)
+clipped = FMRegressor(optimizer=SGD(lr=0.05), k=2, seed=0, clip_gradient=1e3)
+for _ in range(200):
+    free.learn_one(x, 1.0)
+    clipped.learn_one(x, 1.0)
+print(free.predict_one(x), round(clipped.predict_one(x), 3))
+```
+
+```
+None -229762.875
+```
+
+The first model overflowed, so `predict_one` answers `None`: there is no finite number to give. `clip_gradient=1e3` keeps every weight finite, but the answer, -229762.875 for a target of 1.0, is not usable. A limit on the gradient only prevents the overflow; it does not make a model that is badly scaled accurate.
+
+What makes the model work is the scale of the features and the size of the step.
+
+```python
+from dense_armor.core.online.facto import FMRegressor
+from dense_armor.core.online.optim import SGD
+
+x = {"p": 1.017, "q": 0.003}
+m = FMRegressor(optimizer=SGD(lr=0.05), k=2, seed=0)
+for _ in range(200):
+    m.learn_one(x, 1.0)
+print(round(m.predict_one(x), 3))
+```
+
+```
+1.0
+```
+
+The same sample with its features divided by 1000 reaches the target. In a stream, a `StandardScaler` in front of the model does the division; a constant feature comes out as `0.0`. `clip_gradient` stays `None` by default, so a stream that never reaches the limit is learned exactly as before. The same parameter exists in `FFMRegressor`, `FwFMRegressor` and `HOFMRegressor`, and in the classifiers.
 
 ## API reference
 

@@ -62,6 +62,7 @@ The model is eq. (7) of Pan et al.: a bias, a weight for each feature and the su
 | `feature_keys` | explicit list of feature names | `None` |
 | `seed` | seed of the initialiser | 0 |
 | `init_scale` | standard deviation of the initialiser | 0.01 |
+| `clip_gradient` | `None` for no clipping, or a number `c > 0` that clips every component of the gradient to `[-c, c]` | `None` |
 
 `budget_s` is 0.002 s and `memory_class` is `O(n * k + f * f)`.
 

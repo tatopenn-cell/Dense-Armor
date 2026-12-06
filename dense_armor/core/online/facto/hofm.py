@@ -96,10 +96,17 @@ class _HOFMBase(SparseParameters):
             ``PerCoordinateFTRL`` or ``SGD`` without momentum; in any
             other case the dense path is taken. ``False`` keeps the dense path.
             ``is_sparse`` says which one runs.
+        clip_gradient: ``None``, the default, leaves the gradient as it is.
+            A number ``c > 0`` clips every component of the gradient to
+            ``[-c, c]`` before the step, so one very large error cannot send
+            the weights to infinity. A large ``c`` only prevents overflow:
+            the model stays useful only with scaled features and a small step.
 
     Raises:
         ValueError: if ``m < 2``, ``k < 1`` or ``l2 < 0``.
     """
+
+    clip_gradient: float | None = None
 
     budget_s: float = 1.5e-2
     memory_class: str = "O(d + (m - 1) * d * k)"
@@ -114,7 +121,14 @@ class _HOFMBase(SparseParameters):
         seed: int = 0,
         init_scale: float = 0.01,
         sparse: bool = True,
+        clip_gradient: float | None = None,
     ) -> None:
+        if clip_gradient is not None and not (
+            np.isfinite(clip_gradient) and clip_gradient > 0.0
+        ):
+            raise ValueError(
+                f"clip_gradient must be None or a finite number > 0, got {clip_gradient}"
+            )
         if m < 2:
             raise ValueError(f"m must be >= 2, got {m}")
         if k < 1:
@@ -128,6 +142,7 @@ class _HOFMBase(SparseParameters):
         self.feature_keys = feature_keys
         self.seed = int(seed)
         self.init_scale = float(init_scale)
+        self.clip_gradient = clip_gradient
         self._keys: list[str] | None = None
         self._key_index: dict[str, int] | None = None
         self._sparse = use_sparse(sparse, optimizer, float(l2))
@@ -263,6 +278,8 @@ class _HOFMBase(SparseParameters):
             for s in range(k):
                 g_p = _anova_grad(P[t - 2][:, s], support, vals, t)
                 grad[start + s : start + s + nz * k : k] += err * g_p
+        if self.clip_gradient is not None:
+            np.clip(grad, -self.clip_gradient, self.clip_gradient, out=grad)
         self._step_on(idx, grad)
 
     def _nan_in(self, x: Any, y: Any) -> bool:
@@ -313,6 +330,8 @@ class _HOFMBase(SparseParameters):
                 grad[start + s : start + s + d * self.k : self.k] += err * g_p
         if self.l2 > 0.0:
             grad = grad + self.l2 * self._theta
+        if self.clip_gradient is not None:
+            grad = np.clip(grad, -self.clip_gradient, self.clip_gradient)
         self._theta = self.optimizer.step(self._theta, grad)
         self.n_seen_ += 1
 
@@ -330,6 +349,8 @@ class HOFMRegressor(_HOFMBase, Regressor):
         l2: L2 strength.
         feature_keys: explicit list of feature names.
         seed: seed of the initialiser.
+        clip_gradient: ``None`` for no clipping, or a number ``c > 0`` that clips every
+            component of the gradient to ``[-c, c]`` before the step.
         sparse: if True, the default, a sample costs in proportion to the
             features it has, with the same results up to rounding. This is
             possible with ``l2=0`` and ``AdaGrad``, ``FTRLProximal``,
@@ -388,6 +409,8 @@ class HOFMClassifier(_HOFMBase, Classifier):
         l2: L2 strength.
         feature_keys: explicit list of feature names.
         seed: seed of the initialiser.
+        clip_gradient: ``None`` for no clipping, or a number ``c > 0`` that clips every
+            component of the gradient to ``[-c, c]`` before the step.
         sparse: if True, the default, a sample costs in proportion to the
             features it has, with the same results up to rounding. This is
             possible with ``l2=0`` and ``AdaGrad``, ``FTRLProximal``,
