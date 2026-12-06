@@ -153,6 +153,11 @@ class Registration(Transformer):
         return float(sx + dx_sub), float(sy + dy_sub), peak_val
 
     def transform_one(self, x, t=None):
+        """Return the shift of ``x`` from the reference.
+
+        When there is no reference yet, or the frame has another size,
+        ``x`` becomes the reference and the shift is zero.
+        """
         arr = x["array"] if isinstance(x, dict) else (
             x.array if hasattr(x, "array") else x
         )
@@ -277,6 +282,11 @@ class DifferenceImage(Transformer):
         return set()
 
     def transform_one(self, x, t=None):
+        """Return the difference of ``x`` from the reference.
+
+        When there is no reference yet, or the frame has another size,
+        ``x`` becomes the reference and the difference is zero.
+        """
         if isinstance(x, dict) and "frame" in x:
             frame = x["frame"]
         elif isinstance(x, dict) and "array" in x:

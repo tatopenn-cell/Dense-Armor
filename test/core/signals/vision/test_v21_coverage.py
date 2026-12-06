@@ -376,3 +376,52 @@ def test_stream_dtype_conversions_and_cube():
     assert len(CubeStream(cube)) == 6
     with pytest.raises(ValueError):
         CubeStream(np.zeros((4, 4)))
+
+
+def test_track_to_signal_reset_clears_last_position():
+    a = TrackToSignal()
+
+    def tr(x):
+        return [{"id": 1, "box": (x, 0, x + 2, 2)}]
+
+    a.learn_one(tr(0))
+    a.transform_one(None, t=0.0)
+    a.learn_one(tr(10))
+    assert a.transform_one(None, t=1.0)["speed"] == 10.0
+    a._reset()
+    a.learn_one(tr(500))
+    assert a.transform_one(None, t=2.0)["speed"] == 0.0
+
+
+def test_track_to_signal_speed_restarts_after_a_lost_track():
+    a = TrackToSignal(track_id=1)
+    a.learn_one([{"id": 1, "box": (0, 0, 2, 2)}])
+    a.transform_one(None, t=0.0)
+    a.learn_one([])
+    a.transform_one(None, t=1.0)
+    a.learn_one([{"id": 1, "box": (500, 0, 502, 2)}])
+    assert a.transform_one(None, t=9.0)["speed"] == 0.0
+
+
+def test_frame_joint_fusion_equal_timestamps_do_not_raise():
+    f = FrameJointFusion()
+    for i in range(12):
+        f._frames.append((1.0 if i < 8 else 1.0 + i, float(i % 3)))
+        f._joints.append((i * 0.1, float(i % 4)))
+    assert f.estimate() == {"lag_s": 0.0, "correlation": 0.0, "n": 12}
+
+
+def test_frame_features_and_pca_transform_one_do_not_count_missing():
+    from dense_armor.core.signals.vision.features import FrameFeatures
+    from dense_armor.core.signals.vision.reduce import IncrementalPCA
+
+    ff = FrameFeatures()
+    bad = np.full((8, 8), np.nan, dtype=np.float32)
+    ff.learn_one(bad)
+    ff.transform_one(bad)
+    assert ff.n_missing_ == 1
+    pca = IncrementalPCA(k=1, lr=0.5)
+    pca.learn_one({"a": 1.0, "b": 2.0})
+    pca.learn_one({"a": 1.0})
+    pca.transform_one({"a": 1.0})
+    assert pca.n_missing_ == 1

@@ -282,10 +282,8 @@ class IncrementalPCA(Transformer):
         try:
             v = self._to_vec(x)
         except (KeyError, ValueError, TypeError):
-            self.n_missing_ += 1
             return {f"pc{j}": 0.0 for j in range(self.k)}
         if not np.isfinite(v).all():
-            self.n_missing_ += 1
             return {f"pc{j}": 0.0 for j in range(self.k)}
         mean = self._mean
         V = self._V

@@ -199,6 +199,8 @@ class Sync(Transformer):
         a = (a - a.mean()) / (a.std() + 1e-9)
         b = (b - b.mean()) / (b.std() + 1e-9)
         dt = ts[1] - ts[0]
+        if dt <= 0.0:
+            return {"offset_s": 0.0, "correlation": 0.0}
         max_shift = int(round(self.max_offset_s / dt))
         best_shift = 0
         best = -2.0

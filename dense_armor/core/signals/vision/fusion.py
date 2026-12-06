@@ -176,6 +176,8 @@ class FrameJointFusion(Transformer):
         fv_n = (fv - fv.mean()) / (fv.std() + 1e-9)
         jv_n = (jv_at_f - jv_at_f.mean()) / (jv_at_f.std() + 1e-9)
         dt = float(np.median(np.diff(ft))) if len(ft) > 1 else 1.0 / self.frame_rate_hz
+        if dt <= 0.0:
+            return {"lag_s": 0.0, "correlation": 0.0, "n": len(fv)}
         max_shift = int(round(self.max_lag_s / dt))
         n = len(fv_n)
         best_shift = 0

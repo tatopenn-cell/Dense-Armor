@@ -443,7 +443,6 @@ class FrameFeatures(Transformer):
         _require_frame(type(self).__name__, x)
         img = _as_array(x)
         if not self._valid(img):
-            self.n_missing_ += 1
             return self._empty()
         assert img is not None
         lum = _to_gray(img)
