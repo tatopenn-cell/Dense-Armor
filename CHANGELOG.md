@@ -5,6 +5,7 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/).
 ## [Unreleased]
 
 ### Changed
+- The compiled core (Cython) is built by default from the sources, when Cython and a C compiler are found; before, it needed `DENSE_ARMOR_CYTHON=1`. If the build cannot be done, the install goes on with the Python code and a warning. `DENSE_ARMOR_CYTHON=0` never compiles; `DENSE_ARMOR_CYTHON=1` stops with an error if the build fails, so a published wheel is never built without it. `cython` is now a build requirement. The results are the same bit for bit, and the PyPI wheels were already compiled.
 - `predict_one` of `LinearRegression`, `FMRegressor`, `FFMRegressor`, `FwFMRegressor` and `HOFMRegressor` returns `None` when the result is not a finite number (a model that has diverged, or an input that overflows), where it returned `inf` or `NaN`. The metrics skip a `None` and count it in `n_missing`; they did not skip `inf`. Before any `learn_one` call these regressors still answer `0.0`. `ExponentiallyWeightedAverageRegressor` leaves out a member that cannot answer, instead of counting it as `0.0`, and answers `None` when no member can.
 - `StandardScaler` returns `0.0` for a feature that has no scale yet (seen fewer than twice, or with a std below `eps`). Before, it returned the raw value: a constant feature such as a pressure of 1017.0 reached `SGD` unscaled and made `LinearRegression` diverge to `inf`. The other scalers do not change.
 
