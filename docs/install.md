@@ -22,6 +22,7 @@ An extra adds the packages that one part of the library needs. Install it with t
 | `sklearn` | the scikit-learn bridge |
 | `torch` | the PyTorch bridge |
 | `tensorflow` | the TensorFlow bridge |
+| `nautilus` | the NautilusTrader bridge (Python 3.12 or newer) |
 
 Two extras go in one command with a comma: `pip install "dense-armor[audio,data]"`.
 
