@@ -164,11 +164,9 @@ class BagOfVisualWords(Transformer):
         _require_frame(type(self).__name__, x)
         img = _as_array(x)
         if img is None:
-            self.n_missing_ += 1
             return {"hist": [0.0] * self.n_words}
         descs = self._descriptors(img)
         if descs.shape[0] == 0:
-            self.n_missing_ += 1
             return {"hist": [0.0] * self.n_words}
         if self.kmeans_.centers_ is None:
             return {"hist": [0.0] * self.n_words}

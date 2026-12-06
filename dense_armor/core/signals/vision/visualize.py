@@ -228,14 +228,14 @@ class Overlay(Transformer):
             v = as_default_array(flow["v"])
             h, w = rgb.shape[:2]
             step = max(1, self.draw_flow_step)
-            for y in range(step // 2, h, step):
-                for x in range(step // 2, w, step):
-                    dx = int(round(u[y, x]))
-                    dy = int(round(v[y, x]))
-                    ny, nx = y + dy, x + dx
+            for py in range(step // 2, h, step):
+                for px in range(step // 2, w, step):
+                    dx = int(round(u[py, px]))
+                    dy = int(round(v[py, px]))
+                    ny, nx = py + dy, px + dx
                     if 0 <= ny < h and 0 <= nx < w:
-                        y0, y1 = min(y, ny), max(y, ny)
-                        x0, x1 = min(x, nx), max(x, nx)
+                        y0, y1 = min(py, ny), max(py, ny)
+                        x0, x1 = min(px, nx), max(px, nx)
                         rgb[y0:y1 + 1, x0:x1 + 1] = self.color_flow
         if tracks:
             for tr in tracks:
