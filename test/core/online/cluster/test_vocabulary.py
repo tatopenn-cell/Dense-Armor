@@ -45,3 +45,11 @@ def test_vocabulary_hist_normalised():
 
 def test_check_estimator_vocabulary():
     check_estimator(BagOfVisualWords(n_words=3, patch_size=8, n_bins=4))
+
+
+def test_transform_one_without_patches_does_not_count_missing():
+    bow = BagOfVisualWords(n_words=3, patch_size=8, n_bins=4)
+    tiny = np.zeros((2, 2), dtype=np.float32)
+    bow.learn_one(tiny)
+    assert bow.transform_one(tiny) == {"hist": [0.0, 0.0, 0.0]}
+    assert bow.n_missing_ == 1

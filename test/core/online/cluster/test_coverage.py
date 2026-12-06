@@ -64,4 +64,4 @@ def test_vocabulary_arguments_and_edge_frames():
     for _ in range(10):
         bow.learn_one(rgb)
     assert abs(sum(bow.transform_one(rgb)["hist"]) - 1.0) < 1e-9
-    assert bow.n_missing >= 3
+    assert bow.n_missing == 2
