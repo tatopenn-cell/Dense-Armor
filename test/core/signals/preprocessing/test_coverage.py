@@ -41,12 +41,13 @@ def test_scaler_edge_inputs(cls):
     assert out["x"] == "bad"
     assert len(out["q"]) == 3
     assert out["q"][0] != 1.0
-    assert out["q"][2] == 3.0
+    assert out["q"][2] == (0.0 if cls.__name__ == "StandardScaler" else 3.0)
     assert out["new"] == 1.0
     flat = cls()
     for _ in range(3):
         flat.learn_one({"q": [1.0, 1.0]})
-    assert flat.transform_one({"q": [1.0, 1.0]})["q"] == [1.0, 1.0]
+    expected = [0.0, 0.0] if cls.__name__ == "StandardScaler" else [1.0, 1.0]
+    assert flat.transform_one({"q": [1.0, 1.0]})["q"] == expected
     assert flat.transform_one({})== {}
 
 

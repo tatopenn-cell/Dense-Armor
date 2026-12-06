@@ -26,6 +26,23 @@ $$z = \frac{x - \bar x}{s}$$
 where $\bar x$ and $s$ are the running mean and standard deviation seen so far. Both are updated
 one sample at a time, so the scaler never needs to store the past values.
 
+A feature that has no scale yet, because it was seen once or because it has not changed, comes out as `0.0`. A constant pressure of 1017.0 would otherwise reach the next step with its raw value and, in a linear model trained by gradient descent, make it diverge.
+
+```python
+from dense_armor.core.signals.preprocessing.scale import StandardScaler
+
+sc = StandardScaler()
+for v in [1017.0, 1017.0, 1017.0]:
+    sc.learn_one({"p": v})
+print(sc.transform_one({"p": 1017.0}))
+```
+
+```
+{'p': 0.0}
+```
+
+The value is `0.0` for any feature whose standard deviation is below `eps`; as soon as the feature changes, it is standardised as above.
+
 ## 2. One statistic per joint
 
 A robot arm sends its joints as one vector; each joint gets its own mean and spread.

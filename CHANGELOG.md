@@ -4,6 +4,9 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/).
 
 ## [Unreleased]
 
+### Changed
+- `StandardScaler` returns `0.0` for a feature that has no scale yet (seen fewer than twice, or with a std below `eps`). Before, it returned the raw value: a constant feature such as a pressure of 1017.0 reached `SGD` unscaled and made `LinearRegression` diverge to `inf`. The other scalers do not change.
+
 ### Fixed
 - `from_sklearn` on a scikit-learn regressor with `partial_fit`, such as `SGDRegressor`: the first sample raised `TypeError`, because `classes` was passed to it. Now only an estimator whose `partial_fit` takes `classes` gets them.
 
