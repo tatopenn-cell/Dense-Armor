@@ -32,9 +32,9 @@ def _read_worker(args):
     proc = psutil.Process(pid)
     h = _handle
     _ = h[0]
-    before = proc.memory_full_info()
     rng = random.Random(seed)
     idx = rng.sample(range(len(h)), n_reads)
+    before = proc.memory_full_info()
     lat = []
     for i in idx[:1000]:
         t0 = time.perf_counter_ns()
