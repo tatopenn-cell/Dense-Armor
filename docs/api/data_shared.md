@@ -12,7 +12,7 @@ The benchmark builds 1,000,000 synthetic strings that look like paths, starts 4 
 python benchmarks/data_shared_memory.py --smoke
 ```
 
-The table below is the full run (1,000,000 items, 5 runs, median and IQR), from `benchmarks/data_shared_memory.json`. Under `fork` the plain list gives a worker `uss` of 104,611,840 bytes.
+The table below is the full run (1,000,000 items, 5 runs, median and IQR), from `benchmarks/data_shared_memory.json`. Under `fork` the plain list makes the `uss` of a worker grow by 64,372,736 bytes while it reads.
 
 ## 2. Use `SharedStrings` or `SharedList`
 
@@ -109,31 +109,31 @@ The 20 names are stored once. Each worker receives the handle, which weighs less
 
 ## Results
 
-`fork`, fraction 1.0 (every item read), 1,000,000 synthetic paths, 4 workers, 5 runs, median and IQR, from `benchmarks/data_shared_memory.py`:
+The memory column is the growth of the private memory (`uss`) of each worker while it reads every item, measured after the random order of the reads has been built, so it counts only what the reads themselves cost. `fork`, fraction 1.0 (every item read, the worst case for copy-on-access), 1,000,000 synthetic paths, 4 workers, 5 runs, median and IQR, on Linux with 4 CPUs, from `benchmarks/data_shared_memory.py`:
 
 | Contender | USS median (B) | USS IQR (B) | PSS median (B) | Latency median (µs) |
 |---|---:|---:|---:|---:|
-| plain list | 104,611,840 | 4,096 | 91,772,928 | 6.24 |
-| numpy object array | 112,594,944 | 8,192 | 99,753,984 | 6.70 |
-| `Manager().list` | 48,320,512 | 2,048 | 48,307,200 | 131.86 |
-| `ShareableList` | 80,461,824 | 8,192 | 76,823,552 | 13.15 |
-| `SharedStrings` | 48,349,184 | 8,192 | 49,253,888 | 2.66 |
-| `SharedList` | 48,353,280 | 20,480 | 51,175,936 | 3.67 |
+| plain list | 64,372,736 | 4,096 | 50,653,696 | 3.11 |
+| numpy object array | 64,421,888 | 0 | 50,259,968 | 3.50 |
+| `Manager().list` | 118,784 | 8,192 | 102,912 | 239.59 |
+| `ShareableList` | 32,231,424 | 6,144 | 32,068,608 | 7.07 |
+| `SharedStrings` | 131,072 | 0 | 5,661,184 | 1.92 |
+| `SharedList` | 147,456 | 8,192 | 8,668,672 | 2.67 |
 
-`spawn`, same data (the plain list is passed to each worker as an argument, so each worker holds its own copy):
+`spawn`, same data (the plain list is passed to each worker as an argument, so each worker holds its own copy and the reads do not grow it):
 
 | Contender | USS median (B) | USS IQR (B) | PSS median (B) | Latency median (µs) |
 |---|---:|---:|---:|---:|
-| plain list | 46,698,496 | 200,704 | 46,697,984 | 0.64 |
-| `ShareableList` | 48,109,568 | 2,048 | 54,135,296 | 5.18 |
-| `SharedStrings` | 40,157,184 | 0 | 45,694,464 | 2.74 |
-| `SharedList` | 40,157,184 | 0 | 48,697,344 | 3.70 |
+| plain list | 32,768 | 0 | 32,768 | 0.39 |
+| `ShareableList` | 49,152 | 0 | 6,616,064 | 3.41 |
+| `SharedStrings` | 53,248 | 0 | 5,605,376 | 1.91 |
+| `SharedList` | 53,248 | 0 | 8,605,696 | 2.60 |
 
 The three claims were declared before the run (`ISTRUZIONI.md`, item C) and are read from the two tables:
 
-1. **Worker `uss` of `SharedStrings` and `SharedList` below 0.5 times that of the plain list under `fork`: holds.** 48,349,184 / 104,611,840 = 0.462 and 48,353,280 / 104,611,840 = 0.462.
-2. **Read latency: holds, on both parts.** `SharedStrings` is within 10 times of the plain list: 2.66 µs against 6.24 µs under `fork` (0.43), and 4.1 times against the plain list under `spawn` (2.74 µs against 0.64 µs). The plain list reads in 6.24 µs under `fork` and 0.64 µs under `spawn`; the benchmark does not isolate the reason for the difference, so both ratios are given. `SharedList` is at least 10 times faster than `Manager().list`: 131.86 µs against 3.67 µs, 36.0 times.
-3. **`spawn` result within 20% of the `fork` result: holds with `fork` as the reference, does not hold with `spawn` as the reference.** The `uss` of `SharedStrings` is 48,349,184 under `fork` and 40,157,184 under `spawn`: the difference is 16.9% of the `fork` value and 20.4% of the `spawn` value. `SharedList` gives 17.0% and 20.4%. The claim did not say which of the two is the reference.
+1. **Worker `uss` of `SharedStrings` and `SharedList` below 0.5 times that of the plain list under `fork`: holds.** 131,072 / 64,372,736 = 0.0020 and 147,456 / 64,372,736 = 0.0023.
+2. **Read latency: holds, on both parts.** `SharedStrings` is within 10 times of the plain list: 1.92 µs against 3.11 µs under `fork` (0.62), and 5.0 times against the plain list under `spawn` (1.91 µs against 0.39 µs). The benchmark does not isolate the reason for the difference between the two start methods, so both ratios are given. `SharedList` is at least 10 times faster than `Manager().list`: 239.59 µs against 2.67 µs, 89.6 times.
+3. **`spawn` result within 20% of the `fork` result: does not hold.** The `uss` of `SharedStrings` is 131,072 under `fork` and 53,248 under `spawn`, a difference of 59.4% of the `fork` value; `SharedList` gives 63.9%. Both values are below 150 KB, so the relative difference is a few tens of KB; the criterion was written for values of tens of MB and says little at this scale.
 
 ## Details
 

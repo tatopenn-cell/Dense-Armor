@@ -1,84 +1,84 @@
 {
   "plain_list": {
     "fork_1.0": {
-      "uss_median": 104611840.0,
+      "uss_median": 64372736.0,
       "uss_iqr": 4096.0,
-      "pss_median": 91772928.0,
-      "pss_iqr": 11264.0,
-      "lat_median_us": 6.23625
+      "pss_median": 50653696.0,
+      "pss_iqr": 276480.0,
+      "lat_median_us": 3.11
     },
     "spawn_1.0": {
-      "uss_median": 46698496.0,
-      "uss_iqr": 200704.0,
-      "pss_median": 46697984.0,
-      "pss_iqr": 198144.0,
-      "lat_median_us": 0.64075
+      "uss_median": 32768.0,
+      "uss_iqr": 0.0,
+      "pss_median": 32768.0,
+      "pss_iqr": 0.0,
+      "lat_median_us": 0.385
     }
   },
   "numpy_object": {
     "fork_1.0": {
-      "uss_median": 112594944.0,
-      "uss_iqr": 8192.0,
-      "pss_median": 99753984.0,
-      "pss_iqr": 6144.0,
-      "lat_median_us": 6.69925
+      "uss_median": 64421888.0,
+      "uss_iqr": 0.0,
+      "pss_median": 50259968.0,
+      "pss_iqr": 494080.0,
+      "lat_median_us": 3.495
     }
   },
   "manager_list": {
     "fork_1.0": {
-      "uss_median": 48320512.0,
-      "uss_iqr": 2048.0,
-      "pss_median": 48307200.0,
-      "pss_iqr": 1536.0,
-      "lat_median_us": 131.85525
+      "uss_median": 118784.0,
+      "uss_iqr": 8192.0,
+      "pss_median": 102912.0,
+      "pss_iqr": 9216.0,
+      "lat_median_us": 239.58525
     }
   },
   "shareable_list": {
     "fork_1.0": {
-      "uss_median": 80461824.0,
-      "uss_iqr": 8192.0,
-      "pss_median": 76823552.0,
-      "pss_iqr": 11776.0,
-      "lat_median_us": 13.148
+      "uss_median": 32231424.0,
+      "uss_iqr": 6144.0,
+      "pss_median": 32068608.0,
+      "pss_iqr": 529408.0,
+      "lat_median_us": 7.065
     },
     "spawn_1.0": {
-      "uss_median": 48109568.0,
-      "uss_iqr": 2048.0,
-      "pss_median": 54135296.0,
-      "pss_iqr": 273920.0,
-      "lat_median_us": 5.1775
+      "uss_median": 49152.0,
+      "uss_iqr": 0.0,
+      "pss_median": 6616064.0,
+      "pss_iqr": 0.0,
+      "lat_median_us": 3.41
     }
   },
   "shared_strings": {
     "fork_1.0": {
-      "uss_median": 48349184.0,
-      "uss_iqr": 8192.0,
-      "pss_median": 49253888.0,
-      "pss_iqr": 601088.0,
-      "lat_median_us": 2.6575
+      "uss_median": 131072.0,
+      "uss_iqr": 0.0,
+      "pss_median": 5661184.0,
+      "pss_iqr": 2560.0,
+      "lat_median_us": 1.915
     },
     "spawn_1.0": {
-      "uss_median": 40157184.0,
+      "uss_median": 53248.0,
       "uss_iqr": 0.0,
-      "pss_median": 45694464.0,
+      "pss_median": 5605376.0,
       "pss_iqr": 1024.0,
-      "lat_median_us": 2.73525
+      "lat_median_us": 1.90525
     }
   },
   "shared_list": {
     "fork_1.0": {
-      "uss_median": 48353280.0,
-      "uss_iqr": 20480.0,
-      "pss_median": 51175936.0,
-      "pss_iqr": 356352.0,
-      "lat_median_us": 3.66525
+      "uss_median": 147456.0,
+      "uss_iqr": 8192.0,
+      "pss_median": 8668672.0,
+      "pss_iqr": 1536.0,
+      "lat_median_us": 2.67475
     },
     "spawn_1.0": {
-      "uss_median": 40157184.0,
+      "uss_median": 53248.0,
       "uss_iqr": 0.0,
-      "pss_median": 48697344.0,
-      "pss_iqr": 7680.0,
-      "lat_median_us": 3.7005
+      "pss_median": 8605696.0,
+      "pss_iqr": 1024.0,
+      "lat_median_us": 2.6
     }
   },
   "n_elements": 1000000,
@@ -87,6 +87,6 @@
   "claims": {
     "claim1_uss_0.5x": "holds",
     "claim2_latency": "holds",
-    "claim3_spawn_20pct": "holds"
+    "claim3_spawn_20pct": "does not hold"
   }
 }
