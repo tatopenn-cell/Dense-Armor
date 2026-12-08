@@ -8,6 +8,9 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/).
 - `SharedStrings` and `SharedList` are `collections.abc.Sequence`: they have `index` and `count`.
 - `SharedStrings` accepts a list whose strings are all empty, which raised `ValueError`.
 
+### Fixed
+- `SharedDict` reads a key in `O(log n)` again: the digest of the key was passed to `np.searchsorted` as a Python integer, so for about half of the keys NumPy converted the whole digest array at every read. With 200,000 keys a read goes from about 290 to 9 microseconds.
+
 ## [2.2.0] - 2026-12-08
 
 ### Upgrading from 2.1.0

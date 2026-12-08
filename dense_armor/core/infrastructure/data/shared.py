@@ -515,7 +515,7 @@ class SharedDict(Mapping):
 
     def __getitem__(self, key):
         kb = pickle.dumps(key, protocol=5)
-        d = int.from_bytes(hashlib.blake2b(kb, digest_size=8).digest(), "little")
+        d = np.uint64(int.from_bytes(hashlib.blake2b(kb, digest_size=8).digest(), "little"))
         pos = np.searchsorted(self._digest_arr, d)
         if pos < len(self._digest_arr) and self._digest_arr[pos] == d:
             while pos < len(self._digest_arr) and self._digest_arr[pos] == d:
