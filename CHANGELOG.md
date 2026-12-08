@@ -4,6 +4,8 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/).
 
 ## [Unreleased]
 
+## [2.2.1] - 2026-12-08
+
 ### Changed
 - `SharedStrings` and `SharedList` are `collections.abc.Sequence`: they have `index` and `count`.
 - `SharedStrings` accepts a list whose strings are all empty, which raised `ValueError`.
