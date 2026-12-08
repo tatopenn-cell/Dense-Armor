@@ -36,6 +36,7 @@ References:
 import numpy as np
 
 from dense_armor._dtype import get_default_dtype
+from dense_armor.core.signals.vision._frame import frame_array
 from dense_armor.core.signals.vision.patches import PatchFeatures, PatchMemory
 from dense_armor.roles import Transformer
 
@@ -142,11 +143,7 @@ class SceneChange(Transformer):
         return set()
 
     def _prep(self, img) -> np.ndarray:
-        if isinstance(img, dict):
-            img = img["array"]
-        elif hasattr(img, "array"):
-            img = img.array
-        g = _to_gray(np.asarray(img))
+        g = _to_gray(np.asarray(frame_array(img)))
         if self.downsample > 1:
             f = self.downsample
             h, w = g.shape[0] // f, g.shape[1] // f

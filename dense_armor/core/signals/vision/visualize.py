@@ -28,6 +28,7 @@ from pathlib import Path
 import numpy as np
 
 from dense_armor._dtype import as_default_array
+from dense_armor.core.signals.vision._frame import frame_array
 from dense_armor.roles import Transformer
 
 
@@ -130,9 +131,7 @@ class FalseColor(Transformer):
         return set()
 
     def transform_one(self, x, t=None):
-        arr = x["array"] if isinstance(x, dict) else (
-            x.array if hasattr(x, "array") else x
-        )
+        arr = frame_array(x)
         g = np.asarray(arr, dtype=np.float32)
         if g.ndim == 3:
             g = g[..., 0]
@@ -208,16 +207,11 @@ class Overlay(Transformer):
                 rgb[y0:y1 + 1, x1 - k] = color
 
     def transform_one(self, x, t=None):
-        if isinstance(x, dict) and "array" in x:
-            rgb = _to_rgb(np.asarray(x["array"], dtype=np.float32)).copy()
-            tracks = x.get("tracks")
-            flow = x.get("flow")
-            mask = x.get("mask")
-        else:
-            rgb = _to_rgb(np.asarray(x, dtype=np.float32)).copy()
-            tracks = None
-            flow = None
-            mask = None
+        rgb = _to_rgb(np.asarray(frame_array(x), dtype=np.float32)).copy()
+        extra = x if isinstance(x, dict) else {}
+        tracks = extra.get("tracks")
+        flow = extra.get("flow")
+        mask = extra.get("mask")
         if mask is not None:
             m = np.asarray(mask, dtype=bool)
             if m.shape == rgb.shape[:2]:

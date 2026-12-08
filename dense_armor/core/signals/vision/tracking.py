@@ -42,6 +42,7 @@ import numpy as np
 
 from dense_armor._dtype import as_default_array, get_default_dtype
 from dense_armor.core.online.timeseries.kalman import KalmanFilter
+from dense_armor.core.signals.vision._frame import frame_array
 from dense_armor.roles import Transformer
 
 
@@ -437,16 +438,14 @@ class MovingObjectTracker(Transformer):
         return self._step(dets)
 
     def transform_one(self, x, t=None):
-        arr = x["array"] if isinstance(x, dict) else (
-            x.array if hasattr(x, "array") else x)
+        arr = frame_array(x)
         gray = _to_gray(np.asarray(arr))
         dets = self._detect(gray)
         det_arr = [np.array([b[0], b[1], b[2], b[3], 1.0]) for b in dets]
         return self._step(det_arr)
 
     def learn_one(self, x, y=None, t=None):
-        arr = x["array"] if isinstance(x, dict) else (
-            x.array if hasattr(x, "array") else x)
+        arr = frame_array(x)
         gray = _to_gray(np.asarray(arr))
         self._history.append(gray)
         if len(self._history) > self.history:

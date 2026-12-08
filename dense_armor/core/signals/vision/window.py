@@ -18,6 +18,7 @@ requirement of any causal estimate).
 import numpy as np
 
 from dense_armor.core.signals.stats.quantiles import DDSketch
+from dense_armor.core.signals.vision._frame import frame_array
 from dense_armor.roles import Transformer
 
 
@@ -26,7 +27,7 @@ def _unpack(x):
     if hasattr(x, "array"):
         return np.asarray(x.array), float(getattr(x, "t", 0.0))
     if isinstance(x, dict):
-        return np.asarray(x["array"]), float(x.get("t", 0.0))
+        return np.asarray(frame_array(x)), float(x.get("t", 0.0))
     return np.asarray(x), 0.0
 
 

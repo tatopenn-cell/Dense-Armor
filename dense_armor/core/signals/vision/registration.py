@@ -32,6 +32,7 @@ References:
 import numpy as np
 
 from dense_armor._dtype import get_default_dtype
+from dense_armor.core.signals.vision._frame import frame_array
 from dense_armor.roles import Transformer
 
 
@@ -100,9 +101,7 @@ class Registration(Transformer):
 
     def set_reference(self, img) -> None:
         """Set the reference frame."""
-        arr = img["array"] if isinstance(img, dict) else (
-            img.array if hasattr(img, "array") else img
-        )
+        arr = frame_array(img)
         g = _to_gray(np.asarray(arr)).astype(get_default_dtype())
         g = g - g.mean()
         if self.window > 0:
@@ -158,9 +157,7 @@ class Registration(Transformer):
         When there is no reference yet, or the frame has another size,
         ``x`` becomes the reference and the shift is zero.
         """
-        arr = x["array"] if isinstance(x, dict) else (
-            x.array if hasattr(x, "array") else x
-        )
+        arr = frame_array(x)
         cur = _to_gray(np.asarray(arr)).astype(get_default_dtype())
         cur = cur - cur.mean()
         if self.window > 0:
@@ -218,9 +215,7 @@ class Stabilizer(Transformer):
         return set()
 
     def transform_one(self, x, t=None):
-        arr = x["array"] if isinstance(x, dict) else (
-            x.array if hasattr(x, "array") else x
-        )
+        arr = frame_array(x)
         arr = np.asarray(arr, dtype=np.float32)
         out = self.registration.transform_one(x, t=t)
         if arr.ndim == 2:
