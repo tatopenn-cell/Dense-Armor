@@ -4,9 +4,19 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/).
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-08
+
 ### Upgrading from 2.1.0
 - **`StudentT.merge` returns a new instance** and no longer changes `self`: use the returned value. It raises `TypeError` if `other` is not a `StudentT` and `ValueError` if the two have different `nu`.
 - **`transform_one` of `CountMinSketch`, `BloomFilter` and `SpaceSaving` no longer counts a missing item in `n_missing_`**: it only reads, and `learn_one` is the one that counts. Before, `learn_one(x)` followed by `transform_one(x)` on the same dict without the feature counted it twice.
+- **`transform_one` of `BagOfVisualWords`, `FrameFeatures` and `IncrementalPCA` no longer counts a missing item in `n_missing_`**: `learn_one` counts it, so `learn_one(x)` followed by `transform_one(x)` on the same input counted it twice. `PatchFeatures` and `RandomProjection` do not change: their `learn_one` does nothing, so `transform_one` is the only place that counts.
+
+### Fixed
+- `TrackToSignal` clears the last position in `_reset()` and when the track is lost, so the first speed after a reset or an occlusion is `0.0`, not a jump over the time since the old position.
+- `FrameJointFusion.estimate` and `Sync.estimate` answer `lag_s` or `offset_s` of `0.0` when the time step is not positive; with more than half of the timestamps equal, the first raised `ZeroDivisionError`.
+- `Overlay.transform_one`: the loop that draws the optical flow no longer reuses the name of its input `x`. The result is the same.
+- The 2.1.0 upload to PyPI stopped after the wheels for Python 3.10 and 3.11: the wheels for 3.12 and 3.13, the pure wheel and the source package were missing.
+- The benchmark of `SharedStrings` and `SharedList` takes its first memory reading after the read order is built, so the growth of `uss` counts only the reads; the tables of the page are measured again.
 
 ## [2.1.0] - 2026-12-06
 
