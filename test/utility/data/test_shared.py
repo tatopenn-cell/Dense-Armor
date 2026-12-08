@@ -108,6 +108,21 @@ def test_shared_dict_roundtrip():
         assert set(sd) == {"a", "b"}
 
 
+def test_shared_dict_lookup_does_not_convert_the_digests(monkeypatch):
+    seen = []
+    real = np.searchsorted
+
+    def spy(a, v, *args, **kwargs):
+        seen.append(np.result_type(a.dtype, np.asarray(v).dtype))
+        return real(a, v, *args, **kwargs)
+
+    d = {f"k{i}": i for i in range(200)}
+    with SharedDict(d) as sd:
+        monkeypatch.setattr(np, "searchsorted", spy)
+        assert all(sd[k] == v for k, v in d.items())
+    assert set(seen) == {np.dtype(np.uint64)}
+
+
 def test_shared_dict_empty():
     with pytest.raises(ValueError):
         SharedDict({})
