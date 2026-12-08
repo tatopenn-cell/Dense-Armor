@@ -27,6 +27,7 @@ from collections import deque
 import numpy as np
 
 from dense_armor._dtype import get_default_dtype
+from dense_armor.core.signals.vision._frame import frame_array
 from dense_armor.roles import Transformer
 
 
@@ -80,9 +81,7 @@ class FrameQuality(Transformer):
         return set()
 
     def transform_one(self, x, t=None):
-        arr = x["array"] if isinstance(x, dict) else (
-            x.array if hasattr(x, "array") else x
-        )
+        arr = frame_array(x)
         g = _to_gray(np.asarray(arr))
         # sharpness: variance of the Laplacian
         pg = np.pad(g, 1, mode="edge")

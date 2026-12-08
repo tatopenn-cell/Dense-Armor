@@ -49,6 +49,7 @@ from typing import Any
 import numpy as np
 
 from dense_armor._dtype import as_default_array
+from dense_armor.core.signals.vision._frame import frame_array
 from dense_armor.roles import Transformer
 
 
@@ -149,11 +150,7 @@ class DenseFlow(Transformer):
         return set()
 
     def _prepare(self, x) -> np.ndarray:
-        arr = (
-            x["array"]
-            if isinstance(x, dict)
-            else (x.array if hasattr(x, "array") else x)
-        )
+        arr = frame_array(x)
         return _to_gray(np.asarray(arr)).astype(np.float32)
 
     def _jax_solve(self, g1: np.ndarray, g2: np.ndarray) -> tuple:

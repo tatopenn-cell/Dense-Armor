@@ -46,16 +46,13 @@ References:
 import numpy as np
 
 from dense_armor._dtype import get_default_dtype
+from dense_armor.core.signals.vision._frame import frame_array
 from dense_armor.roles import Transformer
 
 
 def _unpack(x):
     """Return the array from a dict, a Frame or an array."""
-    if isinstance(x, dict):
-        return np.asarray(x["array"])
-    if hasattr(x, "array"):
-        return np.asarray(x.array)
-    return np.asarray(x)
+    return np.asarray(frame_array(x))
 
 def _to_gray(img: np.ndarray) -> np.ndarray:
     a = np.asarray(img, dtype=np.float32)

@@ -28,6 +28,7 @@ from collections import deque
 import numpy as np
 
 from dense_armor.core.signals.stream.merge import merge_by_time
+from dense_armor.core.signals.vision._frame import frame_array
 from dense_armor.core.signals.vision.motion import GlobalMotion
 from dense_armor.roles import Transformer
 
@@ -121,9 +122,7 @@ class FrameJointFusion(Transformer):
 
     def add_frame(self, frame, t: float) -> None:
         """Register a frame at time ``t``."""
-        arr = frame["array"] if isinstance(frame, dict) else (
-            frame.array if hasattr(frame, "array") else frame
-        )
+        arr = frame_array(frame)
         tt = float(t)
         out = self._motion.transform_one(arr, t=tt)
         _ = self._motion.learn_one(arr)
@@ -197,8 +196,9 @@ class FrameJointFusion(Transformer):
         return self.estimate()
 
     def learn_one(self, x, y=None, t=None):
-        if hasattr(x, "array") or (hasattr(x, "get") and "frame" in x):
-            frame = x if hasattr(x, "array") else x["frame"]
-            tt = float(t) if t is not None else float(getattr(x, "t", 0.0))
-            self.add_frame(frame, tt)
+        keyed = isinstance(x, dict) and ("array" in x or "frame" in x)
+        if keyed or hasattr(x, "array"):
+            stamp = x.get("t", 0.0) if keyed else getattr(x, "t", 0.0)
+            tt = float(t) if t is not None else float(stamp)
+            self.add_frame(frame_array(x), tt)
         return self

@@ -24,6 +24,7 @@ the flags, in one dict, for the caller that wants them.
 
 import numpy as np
 
+from dense_armor.core.signals.vision._frame import frame_array
 from dense_armor.roles import Transformer
 
 
@@ -118,8 +119,8 @@ class FrameNormalizer(Transformer):
         if hasattr(x, "array"):
             arr = x.array
             tt = float(x.t) if x.t is not None else 0.0
-        elif isinstance(x, dict) and "array" in x:
-            arr = x["array"]
+        elif isinstance(x, dict) and ("array" in x or "frame" in x):
+            arr = frame_array(x)
             tt = float(x.get("t", t if t is not None else 0.0))
         else:
             arr = x

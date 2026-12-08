@@ -9,6 +9,7 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/).
 - `SharedStrings` accepts a list whose strings are all empty, which raised `ValueError`.
 
 ### Fixed
+- The classes of `core.signals.vision` accept the dict of `Frame.to_dict()`: most read only the key `array`, and `to_dict()` gives `frame`. `FrameJointFusion.learn_one` also reads the key `array` and the time `t` of a dict, and `Overlay` accepts a `Frame`.
 - `SharedDict` reads a key in `O(log n)` again: the digest of the key was passed to `np.searchsorted` as a Python integer, so for about half of the keys NumPy converted the whole digest array at every read. With 200,000 keys a read goes from about 290 to 9 microseconds.
 
 ## [2.2.0] - 2026-12-08
