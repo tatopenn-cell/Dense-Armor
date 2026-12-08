@@ -2,7 +2,7 @@ import hashlib
 import pickle
 import sys
 import weakref
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from multiprocessing import resource_tracker, shared_memory
 from typing import Any
 
@@ -123,7 +123,7 @@ class SharedArray:
         self.close()
 
 
-class SharedStrings:
+class SharedStrings(Sequence):
     """A list of strings as one UTF-8 blob plus int64 offsets.
 
     Source: `papers/pr_191555.md` (the design); `papers/issue_13246.md`,
@@ -133,9 +133,8 @@ class SharedStrings:
     Linux; on Windows `unlink()` does nothing.
 
     Args:
-        strings: A non-empty list of `str`. An empty list raises
-            `ValueError`, and so does a list whose strings are all empty
-            (a `SharedMemory` block cannot have size 0).
+        strings: A non-empty list of `str`; the strings may be empty. An
+            empty list raises `ValueError`.
     """
 
     def __init__(self, strings: list[str]) -> None:
@@ -146,10 +145,10 @@ class SharedStrings:
         self._offsets: np.ndarray = np.zeros(self._n + 1, dtype=np.int64)
         self._offsets[1:] = np.cumsum([len(e) for e in encoded])
         total_bytes = int(self._offsets[-1])
-        if total_bytes == 0:
-            raise ValueError("zero bytes")
 
-        self._shm_data = shared_memory.SharedMemory(create=True, size=total_bytes)
+        self._shm_data = shared_memory.SharedMemory(
+            create=True, size=max(1, total_bytes)
+        )
         self._shm_offsets = shared_memory.SharedMemory(
             create=True, size=int(self._offsets.nbytes)
         )
@@ -227,7 +226,7 @@ class SharedStrings:
         self.close()
 
 
-class SharedList:
+class SharedList(Sequence):
     """A flat buffer of pickled items plus int64 offsets.
 
     Source: `papers/pr_191555.md` (the design). The `multiprocessing`

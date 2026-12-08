@@ -2,6 +2,7 @@ import gc
 import multiprocessing as mp
 import pickle
 import sys
+from collections.abc import Sequence
 from pathlib import Path
 
 import numpy as np
@@ -287,9 +288,29 @@ def test_shared_list_safe_tuple_and_list_roundtrip():
         assert sl[:] == items
 
 
-def test_shared_strings_all_empty_raises():
-    with pytest.raises(ValueError):
-        SharedStrings(["", ""])
+def test_shared_strings_all_empty():
+    with SharedStrings(["", ""]) as ss:
+        assert len(ss) == 2
+        assert list(ss) == ["", ""]
+        other = pickle.loads(pickle.dumps(ss))
+        assert other[:] == ["", ""]
+        other.close()
+    with to_shared([""]) as ss:
+        assert isinstance(ss, SharedStrings) and ss[0] == ""
+
+
+@pytest.mark.parametrize("cls", [SharedStrings, SharedList])
+def test_shared_lists_are_sequences(cls):
+    items = ["a", "b", "a", ""]
+    with cls(items) as s:
+        assert isinstance(s, Sequence)
+        assert s.index("a") == 0
+        assert s.index("a", 1) == 2
+        assert s.count("a") == 2
+        assert list(reversed(s)) == items[::-1]
+        assert "b" in s and "z" not in s
+        with pytest.raises(ValueError):
+            s.index("z")
 
 
 def test_to_shared_empty_list_raises():

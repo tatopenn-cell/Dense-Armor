@@ -151,7 +151,8 @@ The three claims were declared before the run (`ISTRUZIONI.md`, item C) and are 
 - The creator owns the blocks and unlinks them (at `unlink()`, at the end of a `with`, at garbage collection or at exit). An attached handle only closes. On Linux with Python 3.10 to 3.12 an attached handle is removed from the resource tracker; with Python 3.13 it attaches with `track=False`. On Windows there is no resource tracker, and `unlink()` does nothing: the block disappears when the last handle closes.
 - `SharedArray.array` is read-only.
 - `allow_pickle=False` restricts what is written at construction to `None`, `bool`, `int`, `float`, `str`, `bytes` and `tuple` or `list` of these. Reading still unpickles, so every local process that can attach the blocks is trusted.
-- An empty list or dict raises `ValueError`, and so does a list of strings that are all empty: a `SharedMemory` block cannot have size 0.
+- An empty list or dict raises `ValueError`. A list of strings that are all empty is accepted.
+- `SharedStrings` and `SharedList` are `Sequence`s: `index`, `count`, `in`, `reversed` and slices work as on a list.
 - `uss` and `pss` are measured, `rss` is not.
 
 ### Declared limitation of `SharedDict`
