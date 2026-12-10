@@ -1,0 +1,32 @@
+# Dense-Armor
+
+> Low-level learning toolkit in JAX on three levels - online, deep and machine learning - with graph ontology, audio, vision and video, robot motion control, drift and anomaly detection, and finance blocks with a verifiable decision log.
+
+Dense-Armor installs with `pip install dense-armor` (Python 3.10+; core dependencies: NumPy, JAX, SciPy, psutil). Optional extras include `dynamics`, `vision`, `ros`, `audio`, `data`, `graph`, `mcp`, `quantum`, `sklearn`, `torch`, `tensorflow`, and `nautilus`.
+
+## Three Levels & Orchestration
+
+- `dense_armor.core.online`: sample-by-sample streaming classifiers, regressors, trees, forests, bandits, clustering, anomaly/drift detectors, and time series
+- `dense_armor.ml`: batch `fit`/`predict` machine learning models, ensembles, statistics, and preprocessing
+- `dense_armor.core.deep.neural`: layers, attention, convolutional/recurrent blocks, continual learning, and decoder models
+- `Orca` orchestrator & `Armor` guards + MCP Server (`guard_series`, `guard_model`, `detect_drift`)
+
+## Documentation
+
+- [Documentation Home](https://tatopenn-cell.github.io/Dense-Armor/): Overview, architecture map, and subsystem index
+- [Install](https://tatopenn-cell.github.io/Dense-Armor/install/): Core install and optional dependency extras
+- [Full API Reference](https://tatopenn-cell.github.io/Dense-Armor/api/general/): Complete index of 450 public classes and modules
+- [Online Learning](https://tatopenn-cell.github.io/Dense-Armor/online/): Streaming estimators (`learn_one` / `predict_one` / `transform_one`)
+- [Machine Learning](https://tatopenn-cell.github.io/Dense-Armor/ml/): Batch estimators (`fit` / `predict`)
+- [Deep Learning Overview](https://tatopenn-cell.github.io/Dense-Armor/neural/overview/): Neural blocks, training, and continual learning
+- [MCP Server](https://tatopenn-cell.github.io/Dense-Armor/mcp/): Model Context Protocol server exposing guards and drift detection
+- [Applications](https://tatopenn-cell.github.io/Dense-Armor/applications/): Domain pipelines for finance, robotics, drones, IoT, vision, and biomedical
+- [Robot Control & Dynamics](https://tatopenn-cell.github.io/Dense-Armor/robot/): Control, dynamics, and benchmarks
+- [Finance Pipelines](https://tatopenn-cell.github.io/Dense-Armor/finance/): Market surveillance, risk, and regime pipelines
+- [Graph Ontology](https://tatopenn-cell.github.io/Dense-Armor/ontology/): Graph types, rules, spectra, recovery, and causality
+
+## Optional
+
+- [Why Dense-Armor](https://tatopenn-cell.github.io/Dense-Armor/why/): Project background and design motivation
+- [Contributing](https://tatopenn-cell.github.io/Dense-Armor/contributing/): Development checks and estimator conventions
+- [GitHub Repository](https://github.com/tatopenn-cell/Dense-Armor): Source code, benchmarks, and issue tracker
