@@ -1414,6 +1414,15 @@
    }
   ],
   [
+   "signals",
+   "HurwitzZeta",
+   0.25,
+   {
+    "source": "catalog domain of the class",
+    "license": "Dense-Armor"
+   }
+  ],
+  [
    "stats",
    "HyperLogLog",
    0.25,
@@ -1659,6 +1668,15 @@
   [
    "neural",
    "LearnedPositions",
+   0.25,
+   {
+    "source": "catalog domain of the class",
+    "license": "Dense-Armor"
+   }
+  ],
+  [
+   "signals",
+   "LerchTranscendent",
    0.25,
    {
     "source": "catalog domain of the class",
@@ -2451,6 +2469,15 @@
   [
    "metrics",
    "PointAdjustedF1",
+   0.25,
+   {
+    "source": "catalog domain of the class",
+    "license": "Dense-Armor"
+   }
+  ],
+  [
+   "signals",
+   "Polylogarithm",
    0.25,
    {
     "source": "catalog domain of the class",
