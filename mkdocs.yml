@@ -334,6 +334,7 @@ nav:
           - Text into any primitive: preprocessing/text_input.md
           - Features and rare events: preprocessing/features.md
       - Padua points: signals/padua.md
+      - Special functions (Hurwitz zeta, Lerch, polylog): signals/special.md
   - Machine learning:
       - Overview: ml/index.md
       - scikit-learn tools: ml/sklearn.md

@@ -215,6 +215,7 @@ Dense-Armor also provides other online utilities:
 - LLM bridge (embeddings as features, estimators as JSON tools)
 - Bridges: scikit-learn, PyTorch and TensorFlow, and an optional [Boost.Math bridge](docs/bridges/boost_math.md) for the Padua points that uses the compiled module if it is installed and NumPy if not (no pip extra)
 - [Padua points](docs/signals/padua.md): interpolation and cubature on a rectangle or a box from a few samples
+- [Special functions](docs/signals/special.md): the Hurwitz zeta function, the Lerch transcendent and the polylogarithm for complex arguments, with an estimate of the error and NaN where no answer is good enough
 - Checks (`check_estimator`, p99 budget, memory growth, clone, pickle, state dict, roc_auc)
 - Core engine (`UniversalMemoryGuard`, `AdaptiveSignalStabilizer`, `AIHardwareProfiler`)
 

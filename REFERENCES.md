@@ -1,6 +1,6 @@
 # Bibliographic references
 
-**Dense-Armor** cites **237 works**, extracted from the module docstrings, including the audio section and the ontology (the graph package). Each entry is the paper cited by one or more modules of the library. The papers by the author that describe parts of the library are listed after the references.
+**Dense-Armor** cites **241 works**, extracted from the module docstrings, including the audio section and the ontology (the graph package). Each entry is the paper cited by one or more modules of the library. The papers by the author that describe parts of the library are listed after the references.
 
 ## References
 
@@ -241,6 +241,10 @@
 235. Kahn, A. B. (1962). Topological sorting of large networks. Communications of the ACM 5(11), 558-562.
 236. Cheney, J., Chiticariu, L., Tan, W.-C. (2009). Provenance in Databases: Why, How, and Where. Foundations and Trends in Databases 1(4).
 237. Caliari, M., De Marchi, S., Sommariva, A., Vianello, M. (2008). Near-optimal interpolation and quadrature in two variables: the Padua points. Poster, 5th European Congress of Mathematics, Amsterdam, 14-18 July.
+238. Johansson, F. (2013). Rigorous high-precision computation of the Hurwitz zeta function and its derivatives. arXiv:1309.2877.
+239. Dekker, T. J. (1971). A floating-point technique for extending the available precision. Numerische Mathematik 18, 224-242.
+240. Hasse, H. (1930). Ein Summierungsverfahren fuer die Riemannsche zeta-Reihe. Mathematische Zeitschrift 32, 458-464.
+241. Erdelyi, A., Magnus, W., Oberhettinger, F., Tricomi, F. G. (1953). Higher Transcendental Functions, Volume I. McGraw-Hill.
 
 ## Papers by the author
 
@@ -249,3 +253,4 @@ The papers that describe, with the measurements, kernels and classes of the libr
 1. Pennacchio, S. (2026). The Padua points in two variables, a fast implementation, and stacks of Padua curves in three variables. [Paper and PDF](https://tatopenn-cell.github.io/Dense-Evolution-Discovery/papers/padua_points/). Classes: `Padua2DInterpolator` and `Padua3DStackInterpolator` (`dense_armor/core/signals/padua.py`) and the bridge `BoostPadua2DInterpolator` (`dense_armor/bridges/boost_math.py`).
 2. Pennacchio, S. (2026). Variance in float32 with a first-element shift, a local centring and a compensated tree sum. [Paper](https://tatopenn-cell.github.io/Dense-Evolution-Discovery/papers/float32_variance/). Function: `stable_var` (`dense_armor/core/signals/stats/stable.py`).
 3. Pennacchio, S. (2026). Making the offline split of a regression tree online without changing its result. [Page](https://tatopenn-cell.github.io/Dense-Evolution-Discovery/ebst_lagrange_reference/), Dense-Armor v1.1.31, October 2026. Code: the splitter `"ebst"` of the regression trees (`dense_armor/core/online/tree/splitters.py`).
+4. Pennacchio, S. (2026). The Hurwitz zeta function and the Lerch transcendent for complex arguments in double-double arithmetic, in C++17, with an estimate of their own error. [Paper and PDF](https://tatopenn-cell.github.io/Dense-Evolution-Discovery/papers/hurwitz_lerch/). Classes: `HurwitzZeta`, `LerchTranscendent` and `Polylogarithm` (`dense_armor/core/signals/special.py`).
