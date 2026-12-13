@@ -311,3 +311,113 @@ def test_docstring_examples():
     results = doctest.testmod(special_module, optionflags=doctest.ELLIPSIS)
     assert results.failed == 0
     assert results.attempted >= 6
+
+
+def test_digamma_and_its_nan():
+    assert abs(special_module.digamma(1.5)[0] - 0.03648997397857652) < 1e-15
+    assert np.isnan(special_module.digamma(-1.0)[0])
+
+
+def test_hurwitz_total_zero_is_refused(monkeypatch):
+    zero = ((0.0, 0.0), (0.0, 0.0))
+    monkeypatch.setattr(
+        special_module, "hurwitz_regular", lambda *a, **k: (zero, 1.0, 3)
+    )
+    value, kappa, est, _ = hurwitz_zeta(3.0, 1.0)
+    assert np.isnan(value)
+    assert np.isinf(kappa) and np.isinf(est)
+
+
+def test_hurwitz_regular_gives_up_and_overflow_is_caught(monkeypatch):
+    assert special_module.hurwitz_regular(3.0, -1.0) is None
+    assert special_module.hurwitz_regular(500.0, 1.0) is None
+
+    def boom(*a, **k):
+        raise OverflowError
+
+    monkeypatch.setattr(special_module, "hurwitz_regular", boom)
+    assert np.isnan(hurwitz_zeta(3.0, 1.0)[0])
+    monkeypatch.setattr(special_module, "hurwitz_regular", lambda *a, **k: None)
+    assert np.isnan(hurwitz_zeta(3.0, 1.0)[0])
+    assert np.isnan(special_module.digamma(1.5)[0])
+
+
+def test_lerch_direct_does_not_converge_or_sums_to_zero():
+    assert special_module.lerch_direct(0.99 + 0j, 0j, 1.0, max_k=5) is None
+    assert special_module.lerch_direct(-1.0 + 0j, 0j, 1.0, max_k=2) is None
+
+
+def test_gamma_out_of_range_returns_nan():
+    assert np.isnan(gamma(0j))
+    assert np.isnan(gamma(-1000.0 + 0j))
+    assert np.isnan(gamma(200.0 + 0j))
+    assert np.isnan(gamma(1000.0 + 0j))
+    assert np.isnan(gamma(-5.0 + 900.0j))
+    assert abs(gamma(0.5 + 0j) - np.sqrt(np.pi)) < 1e-15
+
+
+def test_erdelyi_refuses_what_it_cannot_do(monkeypatch):
+    z, s, a = LERCH[-1][:3]
+    assert lerch_erdelyi(2.0 + 0j, s, a) is None
+    assert lerch_erdelyi(z, s, 500.0) is None
+    monkeypatch.setattr(
+        special_module, "hurwitz_zeta", lambda *a, **k: (complex("nan"), 0.0, 0.0, 0)
+    )
+    assert lerch_erdelyi(z, s, a) is None
+    monkeypatch.undo()
+    monkeypatch.setattr(special_module, "gamma", lambda *a, **k: complex("nan"))
+    assert lerch_erdelyi(z, s, a) is None
+    monkeypatch.undo()
+    assert lerch_erdelyi(z, s, a, max_k=3) is None
+
+
+def test_erdelyi_positive_integer_order_with_nan_digamma(monkeypatch):
+    monkeypatch.setattr(special_module, "digamma", lambda a: (complex("nan"), 0.0))
+    assert lerch_erdelyi(1.0 + 0.2j, 2.0 + 0j, 1.0) is None
+
+
+def test_inversion_refuses(monkeypatch):
+    assert special_module.polylog_inversion(2.0 + 0j, 0.5 + 0j) is None
+    assert special_module.polylog_inversion(2.0 + 0j, 2.0 + 0j) is None
+    monkeypatch.setattr(special_module, "gamma", lambda *a, **k: 0j)
+    assert special_module.polylog_inversion(3.0 + 0.5j, 3j) is None
+    monkeypatch.undo()
+    monkeypatch.setattr(
+        special_module,
+        "lerch_phi",
+        lambda *a, **k: (complex("nan"), "none", np.inf, np.inf, 0),
+    )
+    assert special_module.polylog_inversion(3.0 + 0.5j, 3j) is None
+
+
+def test_hasse_refuses_what_it_cannot_do():
+    assert special_module.lerch_hasse_dd(0.5 + 0j, 2.0 + 0j, -1.0) is None
+    assert special_module.lerch_hasse_dd(2.0 + 0j, 2.0 + 0j, 1.0) is None
+    assert special_module.lerch_hasse_dd(-0.8 + 0.1j, 2.0 + 0j, 1.0 + 1j) is None
+    assert special_module.lerch_hasse_dd(-0.8 + 0.1j, 2.0 + 0j, 1.0, max_n=5) is None
+
+
+def test_uniform_ml_refuses_small_a_and_large_s():
+    assert special_module.lerch_uniform_ml(1.5 + 0.5j, 3.0 + 0j, 10.0) is None
+    assert special_module.lerch_uniform_ml(1.5 + 0.5j, 300.0 + 0j, 300.0) is None
+    assert special_module.lerch_uniform_ml(0.9 + 0j, 3.0 + 1j, 300.0) is None
+
+
+def test_selector_reports_the_best_estimate_when_none_is_good(monkeypatch):
+    f = LerchTranscendent(tol=1e-30)
+    value, est, kappa, way = f.estimate(0.3 + 0.2j, 2.5 + 1.0j, 1.5)
+    assert np.isnan(value)
+    assert way == "none"
+    assert est > 1e-30
+    monkeypatch.setattr(special_module, "lerch_direct", lambda *a, **k: None)
+    assert lerch_phi(0.3 + 0.2j, 2.5 + 1.0j, 1.5)[1] in ("hasse_dd", "none")
+
+
+def test_polylog_returns_the_inversion_estimate_when_it_is_too_loose():
+    out = polylog(3.0 + 0.5j, 3j, tol=1e-30)
+    assert np.isnan(out[0])
+    assert out[1] == "none"
+
+
+def test_hurwitz_regular_gives_up_when_n_is_too_large():
+    assert special_module.hurwitz_regular(-300.0 + 300.0j, 0.01 + 0j) is None
