@@ -78,6 +78,16 @@ The surface of this example is smooth (a quadratic in the strike, exponentials i
 
 `Padua3DStackInterpolator(degree, domain, rotations)` takes the box `(a1, b1, a2, b2, a3, b3)`. A drone flies in a volume of 20 m by 10 m by 5 m, and a smooth field (a concentration, a wind component, a potential) is sampled at the 1771 nodes of degree 20.
 
+First the nodes. The plot below is interactive: drag it to rotate, scroll to zoom, and use the buttons to switch between five sets of 286 points (degree 10): the stack of Padua curves with Leja heights, which is what `Padua3DStackInterpolator` uses, the same stack with Lobatto heights, a parity lattice, the approximate Fekete points and their permutation-symmetric selection. The last four are the constructions that the paper compares the stack with. The colour is the height `z`. The plot loads Plotly from a CDN, so it needs a connection.
+
+<iframe src="../../assets/padua/cube_geometric.html" width="100%" height="560" style="border: 1px solid #ccc;" title="Interactive 3D plot of the point sets for degree 10"></iframe>
+
+![A stack of Padua curves with Leja heights for degree 10: the curve of each layer, from the layer of degree 10 at the top to the single point of degree 0, and the 286 points on them](../assets/padua/stack_n10.png)
+
+The same stack, one layer per height, and the other constructions of the paper at degree 8 (165 points):
+
+![The point sets for degree 8: stacked Padua layers, approximate Fekete points and the Fekete points forced to be symmetric under permutations of the coordinates; each set has 165 points](../assets/padua/points_n8.png)
+
 ```python
 import time
 import numpy as np
@@ -133,6 +143,10 @@ for n in (12, 16, 20):
 
 The columns are the degree, the number of nodes, the relative error of the integral, the sum of the absolute values of the weights, and the time of the weights. The error falls to the machine epsilon at degree 20 for this function.
 
+![Left: the error of the integral of exp(x+y+z) over the cube against the degree, layer by layer and with the dense solve, with one family and with the cycle of four rotations; the dotted line is the machine epsilon times the integral. Right: the time of the weights against the number of nodes](../assets/padua/cubature.png)
+
+The figure is the measurement of the paper up to degree 30 (5456 nodes): the error comes within a few units of the machine epsilon from degree 20 and stays there, the layer-by-layer weights are more accurate than the dense ones, and the time of the weights grows much more slowly than that of the dense solve.
+
 ## Details
 
 ### References
@@ -158,3 +172,7 @@ On the machine of this page: the 3D fit at degree 20 (1771 nodes) takes 0.04 s. 
 - **The Lebesgue constant of the stack** was measured, not proved: between 0.67 and 1.19 times that of the approximate Fekete points for degrees 4 to 30 (737 against 784 at degree 30). It is a lower bound taken at test points.
 - **Degrees above 30** in three variables were not run. The interpolation error of a function that is not smooth (a kink, a jump) is not reduced by the degree as fast as the examples above, and was not measured.
 - **The choice of Leja heights and of the rotation cycle** was made by measuring (paper); nothing in the library or the paper explains it.
+
+The Lebesgue constant of the stack against the degree, measured up to degree 30, with the approximate Fekete points in black (a lower bound at test points; the parity lattice was measured with earlier test points, as the legend of the figure says): the stack with Leja heights follows it, the stacks with Lobatto or Gauss-Chebyshev heights and the parity lattice do not.
+
+![The Lebesgue constant of the stacks of Padua curves, of the parity lattice and of the approximate Fekete points against the degree](../assets/padua/geometric_convergence.png)
