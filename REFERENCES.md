@@ -1,6 +1,6 @@
 # Bibliographic references
 
-**Dense-Armor** cites **236 works**, extracted from the module docstrings, including the audio section and the ontology (the graph package). Each entry is the paper cited by one or more modules of the library.
+**Dense-Armor** cites **237 works**, extracted from the module docstrings, including the audio section and the ontology (the graph package). Each entry is the paper cited by one or more modules of the library. The papers by the author that describe parts of the library are listed after the references.
 
 ## References
 
@@ -240,3 +240,12 @@
 234. Hammond, D. K., Vandergheynst, P., Gribonval, R. (2011). Wavelets on graphs via spectral graph theory. Applied and Computational Harmonic Analysis 30(2), 129-150.
 235. Kahn, A. B. (1962). Topological sorting of large networks. Communications of the ACM 5(11), 558-562.
 236. Cheney, J., Chiticariu, L., Tan, W.-C. (2009). Provenance in Databases: Why, How, and Where. Foundations and Trends in Databases 1(4).
+237. Caliari, M., De Marchi, S., Sommariva, A., Vianello, M. (2008). Near-optimal interpolation and quadrature in two variables: the Padua points. Poster, 5th European Congress of Mathematics, Amsterdam, 14-18 July.
+
+## Papers by the author
+
+The papers that describe, with the measurements, kernels and classes of the library. They are published on the site of Dense-Evolution-Discovery; the first two are also LaTeX packages with a standalone program in the `papers/` folder of its repository. The status of each one (written, submitted) is on the page of the papers of that site.
+
+1. Pennacchio, S. (2026). The Padua points in two variables, a fast implementation, and stacks of Padua curves in three variables. [Paper and PDF](https://tatopenn-cell.github.io/Dense-Evolution-Discovery/papers/padua_points/). Classes: `Padua2DInterpolator` and `Padua3DStackInterpolator` (`dense_armor/core/signals/padua.py`) and the bridge `BoostPadua2DInterpolator` (`dense_armor/bridges/boost_math.py`).
+2. Pennacchio, S. (2026). Variance in float32 with a first-element shift, a local centring and a compensated tree sum. [Paper](https://tatopenn-cell.github.io/Dense-Evolution-Discovery/papers/float32_variance/). Function: `stable_var` (`dense_armor/core/signals/stats/stable.py`).
+3. Pennacchio, S. (2026). Making the offline split of a regression tree online without changing its result. [Page](https://tatopenn-cell.github.io/Dense-Evolution-Discovery/ebst_lagrange_reference/), Dense-Armor v1.1.31, October 2026. Code: the splitter `"ebst"` of the regression trees (`dense_armor/core/online/tree/splitters.py`).
