@@ -415,6 +415,15 @@
    }
   ],
   [
+   "bridges",
+   "BoostPadua2DInterpolator",
+   0.25,
+   {
+    "source": "catalog domain of the class",
+    "license": "Dense-Armor"
+   }
+  ],
+  [
    "ml",
    "BoostingClassifier",
    0.25,
@@ -2316,6 +2325,24 @@
   [
    "neural",
    "PRelu",
+   0.25,
+   {
+    "source": "catalog domain of the class",
+    "license": "Dense-Armor"
+   }
+  ],
+  [
+   "signals",
+   "Padua2DInterpolator",
+   0.25,
+   {
+    "source": "catalog domain of the class",
+    "license": "Dense-Armor"
+   }
+  ],
+  [
+   "signals",
+   "Padua3DStackInterpolator",
    0.25,
    {
     "source": "catalog domain of the class",
