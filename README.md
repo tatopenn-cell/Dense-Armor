@@ -213,7 +213,8 @@ Dense-Armor also provides other online utilities:
 - Progressive model validation
 - Model pipelines
 - LLM bridge (embeddings as features, estimators as JSON tools)
-- Bridges: scikit-learn, PyTorch and TensorFlow
+- Bridges: scikit-learn, PyTorch and TensorFlow, and an optional [Boost.Math bridge](docs/bridges/boost_math.md) for the Padua points that uses the compiled module if it is installed and NumPy if not (no pip extra)
+- [Padua points](docs/signals/padua.md): interpolation and cubature on a rectangle or a box from a few samples
 - Checks (`check_estimator`, p99 budget, memory growth, clone, pickle, state dict, roc_auc)
 - Core engine (`UniversalMemoryGuard`, `AdaptiveSignalStabilizer`, `AIHardwareProfiler`)
 

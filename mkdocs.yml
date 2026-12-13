@@ -333,6 +333,7 @@ nav:
           - Text vectorizer: preprocessing/text_vectorizer.md
           - Text into any primitive: preprocessing/text_input.md
           - Features and rare events: preprocessing/features.md
+      - Padua points: signals/padua.md
   - Machine learning:
       - Overview: ml/index.md
       - scikit-learn tools: ml/sklearn.md
@@ -525,6 +526,7 @@ nav:
       - MQTT: bridges/mqtt.md
       - NautilusTrader: bridges/nautilus.md
       - LLM agents: bridges/llm.md
+      - Boost.Math: bridges/boost_math.md
   - Library:
       - Getting Started: getting-started.md
       - Speed: speed.md
