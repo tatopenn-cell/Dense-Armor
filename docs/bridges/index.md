@@ -17,6 +17,7 @@ A bridge does not replace an algorithm. It makes a Dense-Armor object usable whe
 | MQTT | [mqtt](mqtt.md) | `pip install dense-armor[mqtt]` |
 | NautilusTrader | [nautilus](nautilus.md) | `pip install dense-armor[nautilus]` (Python 3.12 or newer) |
 | LLM agents | [llm](llm.md) | none: `embed` is supplied by the caller |
+| Boost.Math (Padua points) | [boost_math](boost_math.md) | none: it uses the compiled `boost.math.interpolators` if it is installed, and NumPy if not |
 | scikit-learn tools on the classes of `ml/` | [ml/sklearn](../ml/sklearn.md) | `pip install dense-armor[sklearn]` |
 
-The imports of a bridge are optional: `import dense_armor` works without the other library installed, and the bridge module raises a `ModuleNotFoundError` that names the extra when the other library is missing.
+The imports of a bridge are optional: `import dense_armor` works without the other library installed, and the bridge module raises a `ModuleNotFoundError` that names the extra when the other library is missing. The Boost.Math bridge is the exception: without the compiled module it falls back to NumPy.

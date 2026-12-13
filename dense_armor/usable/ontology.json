@@ -948,7 +948,8 @@
         "core",
         "facto",
         "bayes",
-        "cluster"
+        "cluster",
+        "signals"
       ],
       "modules": []
     },
